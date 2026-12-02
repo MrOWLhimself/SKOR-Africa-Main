@@ -35,7 +35,7 @@ export const myPrintOrders = () => call('skor_my_print_orders');
 export const adminPrintOrders = (status) => call('skor_admin_print_orders', { p_status: status || null });
 export const adminUpdatePrintOrder = (id, status, note) => call('skor_admin_print_order_update', { p_id: id, p_status: status, p_note: note || null });
 export async function payPrintOrder(orderId) {
-  const { data, error } = await supabase.functions.invoke('paystack-init', { body: { payment_type: 'certificate_print', order_id: orderId, callback_url: `${window.location.origin}/certificates/orders?paid=1` } });
+  const { data, error } = await supabase.functions.invoke('cert-print-checkout', { body: { order_id: orderId, callback_url: `${window.location.origin}/certificates/orders?paid=1` } });
   if (error) throw error;
   if (!data?.success || !data?.authorization_url) throw new Error(data?.error || 'Could not start payment');
   window.location.href = data.authorization_url;

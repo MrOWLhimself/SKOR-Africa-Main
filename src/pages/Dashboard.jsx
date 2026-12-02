@@ -1,4 +1,5 @@
 import {WaugOrganizerCards} from "@/components/waug/WaugOrganizerWorkspace";
+import CertificateNudge from "@/components/certificates/CertificateNudge";
 import { getMyCompetitionEntries } from "@/lib/playerContacts";
 import AthleteGamesHistory from '@/components/player/AthleteGamesHistory';
 import React, { useState, useEffect } from "react";
@@ -9,7 +10,7 @@ import { Link, Navigate } from "react-router-dom";
 import OfficialBanner from "@/components/referees/OfficialBanner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trophy, Search, Users, Paintbrush, Shield, MapPin, BarChart2, Pencil, CreditCard, TrendingUp, Building2, ExternalLink, Settings, ShieldCheck, Radio, CalendarDays, Newspaper, ChevronRight, Activity, Target, Share2, Zap } from "lucide-react";
+import { Plus, Trophy, Search, Users, Paintbrush, Shield, MapPin, BarChart2, Pencil, CreditCard, TrendingUp, Building2, ExternalLink, Settings, ShieldCheck, Radio, CalendarDays, Newspaper, ChevronRight, Activity, Target, Share2, Zap, Award, Frame } from "lucide-react";
 import CreateEventModal from "@/components/dashboard/CreateEventModal";
 import TournamentReportModal from "@/components/dashboard/TournamentReportModal";
 import { SPORT_ICONS, STATUS_COLORS } from "@/lib/constants";
@@ -208,10 +209,11 @@ export default function Dashboard() {
     { label: "Scout Players", icon: Users, to: "/scout" },
     { label: "Graphics Studio", icon: Paintbrush, to: "/graphics" },
     { label: "My Cards", icon: Share2, to: "/my-cards" },
+    { label: "My Certificates", icon: Award, to: "/certificates" },
     { label: "Earnings", icon: TrendingUp, to: "/earnings" },
     { label: "Campaign Links", icon: Share2, to: "/organizer/referrals" },
     { label: "Club Manager", icon: Building2, to: "/club-manager-dashboard" },
-    ...(isAdmin ? [{ label: "Admin", icon: Shield, to: "/admin" }] : []),
+    ...(isAdmin ? [{ label: "Admin", icon: Shield, to: "/admin" }, { label: "Print orders", icon: Frame, to: "/admin/print-orders" }] : []),
   ];
 
   // Player / default dashboard (everyone sees this unless they switch to organizer mode)
@@ -219,7 +221,7 @@ export default function Dashboard() {
 
     return (
       <div className="min-h-screen bg-[#0A0A0A] text-white pb-20">
-        <div className="max-w-7xl mx-auto px-4 pt-6 space-y-3"><OfficialBanner /><WaugOrganizerCards/></div>
+        <div className="max-w-7xl mx-auto px-4 pt-6 space-y-3"><CertificateNudge /><OfficialBanner /><WaugOrganizerCards/></div>
         {/* Dashboard Mode Switcher */}
         <div className="flex justify-end px-4 pt-4 gap-2">
           <div className="flex gap-2 flex-wrap">
@@ -330,7 +332,7 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_10%_0%,rgba(191,254,0,.09),transparent_27%),radial-gradient(circle_at_90%_15%,rgba(59,130,246,.07),transparent_24%)]">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <div className="mb-7"><WaugOrganizerCards/></div>
+    <div className="mb-7 space-y-3"><CertificateNudge /><WaugOrganizerCards/></div>
     {/* Welcome & Dashboard Mode Switcher */}
     <div className="mb-7 overflow-hidden rounded-3xl border border-primary/20 bg-[#0b0f0c] p-6 sm:p-8 relative">
      <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full border-[30px] border-primary/5" />

@@ -1,4 +1,5 @@
 import PlayerSportsStats, { hasSportStats } from '@/components/player/PlayerSportsStats';
+import PlayerCertificatesList from "@/components/certificates/PlayerCertificatesList";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -121,6 +122,7 @@ export default function PlayerPage({ profileRef }) {
 
           <Link to={`/player/cv/${encodeURIComponent(p.slug)}`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#BFFE00]/40 bg-[#BFFE00]/10 text-sm font-black text-[#BFFE00]"><FileText className="h-4 w-4" />Player CV · download or share</Link>
           {p.is_owner && <PlayerQRCode profile={{ id: p.id }} />}
+          <PlayerCertificatesList playerRef={p.slug || p.id} />
 
           <div className="grid grid-cols-3 gap-2">
             {stats.map(([l, v, hi]) => <div key={l} className="rounded-2xl border border-white/10 bg-[#0D1310] p-3 text-center"><p className={`font-heading text-3xl leading-none ${hi ? "text-[#BFFE00]" : ""}`}>{v}</p><p className="mt-1 text-[9px] font-black uppercase tracking-[.12em] text-white/50">{l}</p></div>)}

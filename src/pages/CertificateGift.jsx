@@ -55,7 +55,7 @@ export default function CertificateGift() {
                 <div className="border border-[#c2a24f] px-3 py-5 text-center text-[#0f3d2a]"><div className="text-lg font-bold tracking-[.2em]" style={serif}>CERTIFICATE</div><div className="mt-3 text-sm font-bold text-black" style={serif}>{c.player_name}</div></div>
               </div>
             </>}
-            <div className="absolute bottom-0 left-1/2 -translate-x-1/2"><Box opening={stage === "opening"} /></div>
+            <div className="absolute bottom-0 left-1/2 -translate-x-1/2"><Box opening={stage === "opening"} branded={c.skor_branding !== false} label={c.competition} /></div>
           </div>
           <h1 className="mt-10 text-[28px] leading-tight text-white" style={serif}>{stage === "opening" ? "For every moment you gave." : <>{firstName}, this one<br />is yours.</>}</h1>
           {stage === "closed" && <><p className="mt-2 text-sm text-white/50">Earned on the pitch.</p>
@@ -64,7 +64,7 @@ export default function CertificateGift() {
       ) : (
         <div className="w-full max-w-md" style={{ animation: "skorFade .8s ease-out both" }}>
           <article className="rounded-[20px] bg-[#fbf8f0] px-6 py-8 text-[15.5px] leading-[1.7] text-[#2a2722]" style={serif}>
-            <img src="/icon-192.png" alt="" className="mx-auto mb-5 h-10 w-10 rounded-[10px]" />
+            {c.skor_branding !== false ? <img src="/icon-192.png" alt="" className="mx-auto mb-5 h-10 w-10 rounded-[10px]" /> : c.template?.logo_url ? <img src={c.template.logo_url} alt="" className="mx-auto mb-5 h-12 w-12 object-contain" /> : null}
             {paragraphs.map((p, i) => {
               if (p.startsWith("P.S.")) return <p key={i} className="mt-3 text-[13px] italic text-[#8a7a55]">{p}</p>;
               if (/^With (pride|gratitude|love)/.test(p) || i === paragraphs.length - 1 && !p.startsWith("Dear")) return <p key={i} className="mt-4 whitespace-pre-line italic text-[#0f3d2a]">{p}</p>;
@@ -89,14 +89,14 @@ function Dark({ children }) {
   return <main className="flex min-h-screen flex-col items-center justify-center px-5 py-10" style={{ background: "radial-gradient(ellipse 60% 40% at 50% 46%,rgba(214,186,120,.14),transparent 70%),#0a0a0a" }}>{children}</main>;
 }
 
-function Box({ opening, small }) {
+function Box({ opening, small, branded = true, label = "" }) {
   const w = small ? 150 : 220;
   return (
     <div style={{ width: w }}>
       <div style={{ height: small ? 30 : 44, borderRadius: "6px 6px 3px 3px", background: "linear-gradient(180deg,#2a2a2a,#151515)", border: "1px solid rgba(214,186,120,.55)", animation: opening ? "skorLid .9s ease-in .1s forwards" : undefined, margin: "0 auto" }} />
       <div className="relative" style={{ height: small ? 100 : 150, borderRadius: "3px 3px 8px 8px", background: "linear-gradient(180deg,#141414,#0d0d0d)", border: "1px solid rgba(214,186,120,.25)", borderTop: "none", boxShadow: "0 40px 60px rgba(0,0,0,.7)" }}>
-        <img src="/icon-512.png" alt="" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-xl" style={{ width: small ? 44 : 62, mixBlendMode: "screen" }} />
-        <div className="absolute inset-x-0 bottom-4 text-center tracking-[.4em]" style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: small ? 10 : 14, color: "rgba(214,186,120,.85)" }}>SKÔR AFRICA</div>
+        {branded && <img src="/icon-512.png" alt="" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-xl" style={{ width: small ? 44 : 62, mixBlendMode: "screen" }} />}
+        <div className="absolute inset-x-3 bottom-4 truncate text-center tracking-[.4em]" style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: small ? 10 : 14, color: "rgba(214,186,120,.85)" }}>{branded ? "SKÔR AFRICA" : label}</div>
       </div>
     </div>
   );
