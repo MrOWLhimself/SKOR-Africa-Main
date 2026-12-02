@@ -185,6 +185,11 @@ if ($entity === 'article' && $news !== null) {
   foreach (($content['sections'][0]['links'] ?? []) as $i => $l) $items[] = ['@type' => 'ListItem', 'position' => $i + 1, 'url' => 'https://skor.africa' . ($l['href'] ?? ''), 'name' => (string) ($l['label'] ?? '')];
   $schema = ['@context' => 'https://schema.org', '@type' => 'CollectionPage', 'name' => (string) ($content['title'] ?? $meta['title']), 'description' => $meta['description'], 'url' => $meta['url'], 'publisher' => $publisher, 'mainEntity' => ['@type' => 'ItemList', 'itemListElement' => array_slice($items, 0, 30)]];
 }
+// Pages whose structured data comes from the database (venues, coaches, player CVs).
+if (is_array($content) && ($content['found'] ?? false) && is_array($content['schema'] ?? null)) {
+  $schema = array_merge(['@context' => 'https://schema.org', 'name' => $meta['title'], 'description' => $meta['description'], 'url' => $meta['url']], $content['schema']);
+  if (($schema['@type'] ?? '') !== 'CollectionPage' && ($schema['@type'] ?? '') !== 'ProfilePage') $schema['mainEntityOfPage'] = $meta['url'];
+}
 if ($sportPage !== null) {
   $faq = [];
   foreach ($sportPage['faq'] as $qa) $faq[] = ['@type' => 'Question', 'name' => $qa[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $qa[1]]];
@@ -268,7 +273,7 @@ if ($sportPage !== null) {
     </nav>
     <?php endif; ?>
     <nav aria-label="SKOR Africa public pages" style="display:flex;gap:18px;flex-wrap:wrap;margin-top:36px">
-      <a href="/sports" style="color:#bffe00">Sports</a><a href="/competitions" style="color:#bffe00">Competitions</a><a href="/players" style="color:#bffe00">Players</a><a href="/clubs" style="color:#bffe00">Clubs</a><a href="/compare" style="color:#bffe00">Compare</a><a href="/match-centre" style="color:#bffe00">Match centre</a><a href="/predict" style="color:#bffe00">Predictions</a><a href="/newsroom" style="color:#bffe00">News</a>
+      <a href="/sports" style="color:#bffe00">Sports</a><a href="/competitions" style="color:#bffe00">Competitions</a><a href="/players" style="color:#bffe00">Players</a><a href="/clubs" style="color:#bffe00">Clubs</a><a href="/coaches" style="color:#bffe00">Coaches</a><a href="/venues" style="color:#bffe00">Venues</a><a href="/compare" style="color:#bffe00">Compare</a><a href="/match-centre" style="color:#bffe00">Match centre</a><a href="/predict" style="color:#bffe00">Predictions</a><a href="/newsroom" style="color:#bffe00">News</a>
     </nav>
   </main>
 </body>

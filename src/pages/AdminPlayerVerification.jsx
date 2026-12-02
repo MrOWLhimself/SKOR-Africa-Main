@@ -45,7 +45,7 @@ function Request({ r }) {
       <div className="flex flex-wrap items-start gap-3">
         <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-secondary">{r.photo && <img src={r.photo} alt="" className="h-full w-full object-cover" />}</div>
         <div className="min-w-0 flex-1">
-          <p className="font-bold">{r.profile_name} <Link to={`/player/cv?id=${encodeURIComponent(r.slug)}`} className="ml-1 inline-flex items-center gap-1 text-xs font-bold text-primary">CV <ExternalLink className="h-3 w-3" /></Link></p>
+          <p className="font-bold">{r.profile_name} <Link to={`/player/cv/${encodeURIComponent(r.slug)}`} className="ml-1 inline-flex items-center gap-1 text-xs font-bold text-primary">CV <ExternalLink className="h-3 w-3" /></Link></p>
           <p className="text-xs text-muted-foreground">{r.matches} matches · {r.teams || "no team"}</p>
           <p className="text-xs text-muted-foreground">Requested {fmt(r.requested_at)}{r.reviewed_at ? ` · decided ${fmt(r.reviewed_at)}` : ""}</p>
         </div>

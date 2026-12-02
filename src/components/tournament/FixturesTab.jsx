@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import VenueInput from "@/components/venues/VenueInput";
 import { Link } from "react-router-dom";
 import { publicClubPath } from "@/lib/publicEntityRoutes";
 import { Button } from "@/components/ui/button";
@@ -111,7 +112,7 @@ export default function FixturesTab({ matches, isOrganizer, tournamentId, tourna
                       </div>
                       <div className="flex flex-col gap-1">
                         <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Venue</span>
-                        <Input value={scheduleForm.venue} onChange={e => setScheduleForm(f => ({ ...f, venue: e.target.value }))} placeholder="Venue" className="h-7 text-xs bg-card w-40" />
+                        <VenueInput value={scheduleForm.venue} onChange={v => setScheduleForm(f => ({ ...f, venue: v }))} placeholder="Venue" className="w-40" inputClassName="flex h-7 w-full rounded-md border border-input bg-card px-2 text-xs" />
                       </div>
                       <div className="flex gap-1">
                         <Button size="sm" onClick={() => handleSaveSchedule(m)} className="bg-primary text-primary-foreground h-7 text-xs">Save</Button>

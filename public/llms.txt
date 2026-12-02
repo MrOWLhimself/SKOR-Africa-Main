@@ -8,7 +8,19 @@
 - [Competitions](https://skor.africa/competitions): leagues, cups and university games
 - [Players](https://skor.africa/players): public player profiles and statistics
 - [Rankings](https://skor.africa/rankings): player and team rankings
+- [Clubs](https://skor.africa/clubs): club pages with squads, results and history
+- [Coaches](https://skor.africa/coaches): coach profiles and the teams they lead
+- [Venues](https://skor.africa/venues): stadiums, campus fields and pitches, with the matches played at each
 - [Newsroom](https://skor.africa/newsroom): match reports and sports news
+
+## Pages about one player, team, coach or venue
+- Athlete profile: https://skor.africa/athlete/{name}. Career statistics across competitions.
+- Player CV: https://skor.africa/player/cv/{name}. A one-page football CV (appearances, goals, honours, verified status).
+- Coach: https://skor.africa/coach/{name}. Teams coached, records and honours.
+- Venue: https://skor.africa/venue/{name}. Address, matches played there and upcoming fixtures.
+- Match: https://skor.africa/matches/{id}. Score, events, line-ups and statistics.
+- Competition: https://skor.africa/competition/{name}. Fixtures, results, tables and leaders.
+- "Verified" on a player means SKOR has checked their identity document.
 
 ## Sports
 - [All sports](https://skor.africa/sports): every sport engine on SKOR

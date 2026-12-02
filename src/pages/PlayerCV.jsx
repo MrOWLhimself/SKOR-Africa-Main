@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, ChevronLeft, Download, Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
@@ -13,7 +13,7 @@ const n = (v) => Number(v || 0);
 const fmt = (d) => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
 const short = (d) => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
 
-export const cvUrl = (slug) => `${window.location.origin}/player/cv?id=${encodeURIComponent(slug)}`;
+export const cvUrl = (slug) => `${window.location.origin}/player/cv/${encodeURIComponent(slug)}`;
 
 function Check({ ok, children }) {
   return (
@@ -33,7 +33,8 @@ function Section({ title, children }) {
 
 export default function PlayerCV() {
   const [params] = useSearchParams();
-  const ref = params.get("id") || "";
+  const { slug } = useParams();
+  const ref = slug || params.get("id") || "";
   const [qr, setQr] = useState("");
   const { data, isLoading, error } = useQuery({
     queryKey: ["player-cv", ref], enabled: !!ref, retry: false,
@@ -50,7 +51,7 @@ export default function PlayerCV() {
   usePageMeta(data ? {
     title: `${p.name} — Player CV | SKOR Africa`,
     description: `${p.name}${p.position ? `, ${p.position}` : ""}: ${n(career.matches)} matches, ${n(t.g)} goals, ${n(t.a)} assists in ${n(career.competitions)} competitions. Player CV from verified SKOR Africa match records.`,
-    url: p.slug ? cvUrl(p.slug) : undefined, type: "profile",
+    url: p.slug ? `https://skor.africa/player/cv/${encodeURIComponent(p.slug)}` : undefined, type: "profile",
   } : { title: "Player CV | SKOR Africa" });
 
   const share = async () => {

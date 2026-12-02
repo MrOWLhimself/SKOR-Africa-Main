@@ -119,7 +119,7 @@ export default function PlayerPage({ profileRef }) {
               : <a href="#scout" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white/[.08] text-xs font-black"><Search className="h-4 w-4" />Scout</a>}
           </div>
 
-          <Link to={`/player/cv?id=${encodeURIComponent(p.slug)}`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#BFFE00]/40 bg-[#BFFE00]/10 text-sm font-black text-[#BFFE00]"><FileText className="h-4 w-4" />Player CV · download or share</Link>
+          <Link to={`/player/cv/${encodeURIComponent(p.slug)}`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#BFFE00]/40 bg-[#BFFE00]/10 text-sm font-black text-[#BFFE00]"><FileText className="h-4 w-4" />Player CV · download or share</Link>
           {p.is_owner && <PlayerQRCode profile={{ id: p.id }} />}
 
           <div className="grid grid-cols-3 gap-2">

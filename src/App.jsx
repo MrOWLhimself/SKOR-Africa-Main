@@ -809,6 +809,8 @@ const Coaches = React.lazy(() => import("@/pages/Coaches"));
 const CoachCV = React.lazy(() => import("@/pages/CoachCV"));
 const CoachHub = React.lazy(() => import("@/pages/CoachHub"));
 const OpponentReport = React.lazy(() => import("@/pages/OpponentReport"));
+const Venues = React.lazy(() => import("@/pages/Venues"));
+const VenuePage = React.lazy(() => import("@/pages/VenuePage"));
 const MOTMRecords = React.lazy(() => import("@/pages/MOTMRecords"));
 const ScoutingPro = React.lazy(() => import("@/pages/ScoutingPro"));
 const SeasonReview = React.lazy(() => import("@/pages/SeasonReview"));
@@ -933,6 +935,7 @@ const AnimatedRoutes = () => {
             />
             <Route path="/player" element={<PlayerRoute />} />
             <Route path="/player/cv" element={<PlayerCV />} />
+            <Route path="/player/cv/:slug" element={<PlayerCV />} />
             <Route path="/blog" element={<BlogToNewsroom />} />
             <Route path="/blog/:slug" element={<BlogPost />} />
             <Route path="/about" element={<About />} />
@@ -998,6 +1001,8 @@ const AnimatedRoutes = () => {
             <Route path="/coach" element={<ProtectedRoute><CoachHub /></ProtectedRoute>} />
             <Route path="/coach/report" element={<ProtectedRoute><OpponentReport /></ProtectedRoute>} />
             <Route path="/coach/:id" element={<CoachCV />} />
+            <Route path="/venues" element={<Venues />} />
+            <Route path="/venue/:slug" element={<VenuePage />} />
             <Route path="/records" element={<RecordsHub />} />
             <Route path="/records/motm" element={<MOTMRecords />} />
             <Route path="/sport-history" element={<SportHistoryCenter />} />

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import VenueInput from "@/components/venues/VenueInput";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -220,7 +221,7 @@ export default function ManualMatchModal({
           {/* Venue */}
           <div>
             <Label className="text-sm font-semibold mb-1.5 block">Venue (optional)</Label>
-            <Input value={form.venue} onChange={e => update("venue", e.target.value)} placeholder="e.g. National Stadium" className="bg-secondary" />
+            <VenueInput value={form.venue} onChange={v => update("venue", v)} placeholder="e.g. National Stadium" />
           </div>
 
           {/* Group / Stage (optional) */}

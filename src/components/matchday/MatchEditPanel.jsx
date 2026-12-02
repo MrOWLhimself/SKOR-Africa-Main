@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { skor } from "@/api/skorClient";
+import VenueInput from "@/components/venues/VenueInput";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Settings, User, MapPin, FileText, ImageDown, Share2 } from "lucide-react";
@@ -555,8 +556,7 @@ export default function MatchEditPanel({ match, tournamentId, tournament }) {
             <label className="text-xs font-bold uppercase tracking-wider mb-1 block" style={{ color:"rgba(255,255,255,0.4)" }}>
               <MapPin className="w-3.5 h-3.5 inline mr-1"/> Venue
             </label>
-            <Input value={form.venue} onChange={e => setForm(f => ({ ...f, venue: e.target.value }))}
-              placeholder="Stadium / pitch name" className="bg-secondary"/>
+            <VenueInput value={form.venue} onChange={v => setForm(f => ({ ...f, venue: v }))} placeholder="Stadium / pitch name" />
           </div>
           <div>
             <label className="text-xs font-bold uppercase tracking-wider mb-1 block" style={{ color:"rgba(255,255,255,0.4)" }}>
