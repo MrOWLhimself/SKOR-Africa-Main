@@ -4,7 +4,7 @@ import { skor } from "@/api/skorClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Mail, Lock, Loader2, Users, Trophy, Megaphone, Eye, Shield, Upload, AlertTriangle, UserRound, EyeOff } from "lucide-react";
+import { Mail, Lock, Loader2, Users, Trophy, Megaphone, Eye, Shield, Upload, AlertTriangle, UserRound, EyeOff, ClipboardList } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import AuthLayout from "@/components/AuthLayout";
 import { toast } from "@/components/ui/use-toast";
@@ -17,6 +17,7 @@ const ROLES = [
   { id: "player", label: "Player", icon: Users, description: "Build your player identity" },
   { id: "organizer", label: "Organizer", icon: Trophy, description: "Run competitions and events" },
   { id: "referee", label: "Referee", icon: Megaphone, description: "Manage assigned matches" },
+  { id: "coach", label: "Coach", icon: ClipboardList, description: "Lead your team, scout opponents, build your coach CV" },
   { id: "club_manager", label: "Club Manager", icon: Shield, description: "Create or manage a club" },
 ];
 
@@ -65,9 +66,12 @@ export default function Register() {
   }, []);
 
   const setClub = (key, val) => setClubForm(f => ({ ...f, [key]: val }));
+  // Coaches get a normal account, then go straight to the Coach Hub to ask to join their team.
+  const accountRole = selectedRole === "coach" ? "fan" : selectedRole;
+  const afterSignup = selectedRole === "coach" ? "/coach" : "/dashboard";
 
   const completeOnboarding = async () => {
-    const res = await skor.functions.invoke('completeUserOnboarding', { role: selectedRole, full_name: fullName.trim() });
+    const res = await skor.functions.invoke('completeUserOnboarding', { role: accountRole, full_name: fullName.trim() });
     return res?.data;
   };
 
@@ -79,11 +83,11 @@ export default function Register() {
     if (password !== confirmPassword) { setError("Passwords do not match."); return; }
     setLoading(true);
     try {
-      const result = await skor.auth.register(email.trim().toLowerCase(), password, { full_name: fullName.trim(), name: fullName.trim(), role: selectedRole });
+      const result = await skor.auth.register(email.trim().toLowerCase(), password, { full_name: fullName.trim(), name: fullName.trim(), role: accountRole });
       if (result?.session?.access_token) {
         await completeOnboarding();
         if (selectedRole === "club_manager") { setClubForm(f => ({ ...f, manager_name: fullName.trim() })); setShowClubSetup(true); return; }
-        window.location.href = "/dashboard";
+        window.location.href = afterSignup;
         return;
       }
       setShowOtp(true);
@@ -95,8 +99,8 @@ export default function Register() {
     setError("");
     setGoogleLoading(true);
     try {
-      localStorage.setItem("skor_signup_role", selectedRole);
-      localStorage.setItem("skor_auth_next", selectedRole === "club_manager" ? "/register?club_setup=1" : "/dashboard");
+      localStorage.setItem("skor_signup_role", accountRole);
+      localStorage.setItem("skor_auth_next", selectedRole === "club_manager" ? "/register?club_setup=1" : afterSignup);
       await skor.auth.loginWithGoogle(`${window.location.origin}/auth/callback`);
     } catch (err) { setError(err.message || "Google sign up could not start."); setGoogleLoading(false); }
   };
@@ -110,7 +114,7 @@ export default function Register() {
         await completeOnboarding();
         if (selectedRole === "club_manager") { setClubForm(f => ({ ...f, manager_name: fullName.trim() })); setShowOtp(false); setShowClubSetup(true); return; }
       }
-      window.location.href = "/dashboard";
+      window.location.href = afterSignup;
     } catch (err) { setError(err.message || "Invalid verification code"); }
     finally { setLoading(false); }
   };
