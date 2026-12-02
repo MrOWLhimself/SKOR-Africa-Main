@@ -540,6 +540,11 @@ const FanLeagueCheckin = React.lazy(() => import("@/pages/FanLeagueCheckin.jsx")
 const PlayerPage = React.lazy(() => import("@/pages/PlayerPage.jsx"));
 const PlayerCV = React.lazy(() => import("@/pages/PlayerCV.jsx"));
 const AdminPlayerVerification = React.lazy(() => import("@/pages/AdminPlayerVerification.jsx"));
+const CertificateVerify = React.lazy(() => import("@/pages/CertificateVerify.jsx"));
+const CertificateGift = React.lazy(() => import("@/pages/CertificateGift.jsx"));
+const MyCertificates = React.lazy(() => import("@/pages/MyCertificates.jsx"));
+const CompleteProfile = React.lazy(() => import("@/pages/CompleteProfile.jsx"));
+const AdminPrintOrders = React.lazy(() => import("@/pages/AdminPrintOrders.jsx"));
 const BallersHome = React.lazy(() => import("@/pages/BallersHome.jsx"));
 const StreetSetPage = React.lazy(() => import("@/pages/StreetSetPage.jsx"));
 const OrganizerMatchDay = React.lazy(() => import("@/pages/OrganizerMatchDay.jsx"));
@@ -999,6 +1004,11 @@ const AnimatedRoutes = () => {
             <Route path="/referee/:id" element={<RefereeProfilePublic />} />
             <Route path="/coaches" element={<Coaches />} />
             <Route path="/coach" element={<ProtectedRoute><CoachHub /></ProtectedRoute>} />
+            <Route path="/certificate/:code" element={<CertificateVerify />} />
+            <Route path="/certificates" element={<ProtectedRoute><MyCertificates /></ProtectedRoute>} />
+            <Route path="/certificates/orders" element={<ProtectedRoute><MyCertificates /></ProtectedRoute>} />
+            <Route path="/certificates/:id" element={<ProtectedRoute><CertificateGift /></ProtectedRoute>} />
+            <Route path="/profile/complete" element={<ProtectedRoute><CompleteProfile /></ProtectedRoute>} />
             <Route path="/coach/report" element={<ProtectedRoute><OpponentReport /></ProtectedRoute>} />
             <Route path="/coach/:id" element={<CoachCV />} />
             <Route path="/venues" element={<Venues />} />
@@ -1537,6 +1547,14 @@ const AnimatedRoutes = () => {
               <Route
                 path="/player-transfer-consent"
                 element={<PlayerTransferConsent />}
+              />
+              <Route
+                path="/admin/print-orders"
+                element={
+                  <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                    <AdminPrintOrders />
+                  </ProtectedRoute>
+                }
               />
               <Route
                 path="/admin/player-verification"

@@ -25,9 +25,10 @@ import { Sparkles, Flame, Zap,
   ChevronLeft, Plus, Trophy, Calendar, Copy, ExternalLink,
   Settings, Users, BarChart2, DollarSign, Shield, Newspaper, TrendingUp,
   Edit3, Camera, MoreHorizontal, Swords, Target, Shirt, MessageCircle, Star, ScanLine, Share2, Flag, Loader2 as CardsLoader,
-  ShieldAlert,
+  ShieldAlert, Award,
 } from "lucide-react";
 const RefereeAdminPanel = React.lazy(() => import("@/components/referees/RefereeAdminPanel"));
+const OrganizerCertificatesPanel = React.lazy(() => import("@/components/certificates/OrganizerCertificatesPanel"));
 const OrganizerCardFines = React.lazy(() => import("@/components/discipline/OrganizerCardFines"));
 // Share cards load only when the tab is opened.
 const CardStudioPanel = React.lazy(() => import("@/pages/CardStudio").then((m) => ({ default: m.CardStudioPanel })));
@@ -68,6 +69,7 @@ const PRIMARY_TABS = [
   { id: 'standings', label: 'Standings & awards', icon: Trophy },
   { id: 'cards', label: 'Share cards', icon: Share2 },
   { id: 'referees', label: 'Referees', icon: Flag },
+  { id: 'certificates', label: 'Certificates', icon: Award },
   { id: 'discipline', label: 'Discipline & fines', icon: ShieldAlert },
   { id: 'polls', label: 'Polls', icon: BarChart2 },
   { id: 'matchday', label: 'Match day', icon: ScanLine },
@@ -561,6 +563,9 @@ export default function CompetitionDashboard() {
       {activeTab === "discipline" && (canManageCompetition
         ? <React.Suspense fallback={<div className="grid place-items-center py-16"><CardsLoader className="h-7 w-7 animate-spin text-primary" /></div>}><OrganizerCardFines key={latestSeason?.tournament_id || "none"} tournamentId={latestSeason?.tournament_id} /></React.Suspense>
         : <p className="rounded-xl border border-border p-6 text-sm text-muted-foreground">Only the competition's organisers can manage cards and fines.</p>)}
+      {activeTab === "certificates" && (canManageCompetition
+        ? <React.Suspense fallback={<div className="grid place-items-center py-16"><CardsLoader className="h-7 w-7 animate-spin text-primary" /></div>}><OrganizerCertificatesPanel key={latestSeason?.tournament_id || "none"} tournamentId={latestSeason?.tournament_id} /></React.Suspense>
+        : <p className="rounded-xl border border-border p-6 text-sm text-muted-foreground">Only the competition's organisers can issue certificates.</p>)}
       {activeTab === "referees" && (canManageCompetition
         ? <React.Suspense fallback={<div className="grid place-items-center py-16"><CardsLoader className="h-7 w-7 animate-spin text-primary" /></div>}><RefereeAdminPanel key={latestSeason?.tournament_id || "none"} tournamentId={latestSeason?.tournament_id} /></React.Suspense>
         : <p className="rounded-xl border border-border p-6 text-sm text-muted-foreground">Only the competition's organisers can manage match officials.</p>)}
