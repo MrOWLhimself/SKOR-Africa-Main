@@ -1,0 +1,4 @@
+-- TASFUED Sports Administration V1
+-- Production migration applied 2026-09-24. Keeps College/Department directors on the canonical SKOR competition engine,
+-- exposes public leadership directory/profile RPCs, and archive summary support.
+-- See production migration: tasfued_sports_admin_v1_permissions_profiles_archive

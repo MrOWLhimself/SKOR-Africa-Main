@@ -1,0 +1,71 @@
+{
+  "name": "SiteSetting",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "default": "active"
+    },
+    "tournament_id": {
+      "type": "string"
+    },
+    "competition_id": {
+      "type": "string"
+    },
+    "season_id": {
+      "type": "string"
+    },
+    "club_id": {
+      "type": "string"
+    },
+    "team_id": {
+      "type": "string"
+    },
+    "player_id": {
+      "type": "string"
+    },
+    "match_id": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "updated_at": {
+      "type": "string"
+    },
+    "key": {
+      "type": "string"
+    },
+    "value": {
+      "type": "string"
+    }
+  },
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

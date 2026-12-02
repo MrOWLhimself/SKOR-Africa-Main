@@ -1,0 +1,38 @@
+begin;
+create function pg_temp.assert_true(ok boolean,message text) returns void language plpgsql as $$begin if ok is distinct from true then raise exception 'ASSERT: %',message;end if;end$$;
+select set_config('request.jwt.claims','{"sub":"2593fc42-5ce1-47fa-a32f-4a1b588d8f5b","role":"authenticated"}',true);
+do $$
+declare g uuid;i uuid;a uuid;k integer;s uuid;officer uuid;res jsonb;begin
+ select id into g from public.multi_sport_games where slug='waug-2026';
+ i:=public.waug_save_record_v1('institutions','{"name":"WAUG QA Search University","country_name":"Nigeria","status":"active"}');
+ a:=public.waug_save_record_v1('athletes',jsonb_build_object('full_name','WAUG QA Search Needle Oldest','institution_id',i,'registration_status','approved'));
+ perform set_config('skor.waug_operation','enabled',true);
+ update public.game_athletes set created_at=now()-interval '1 day',email='private@invalid.example',student_id='private-student-id',accreditation_code='private-accreditation' where id=a;
+ perform set_config('skor.waug_operation','',true);
+ for k in 1..120 loop perform public.waug_save_record_v1('athletes',jsonb_build_object('full_name','WAUG QA Search Athlete '||k,'institution_id',i,'registration_status','approved'));end loop;
+ res:=public.waug_admin_records_v1('athletes');
+ perform pg_temp.assert_true(not exists(select 1 from jsonb_array_elements(res->'rows') x where x->>'id'=a::text),'Needle outside initial 100 rows');
+ res:=public.waug_admin_search_v1('athletes',null,0,'Needle Oldest');
+ perform pg_temp.assert_true((res->>'total')::int=1 and res->'rows'->0->>'id'=a::text,'Search finds athlete beyond initial 100');
+ perform pg_temp.assert_true(not ((res->'rows'->0)?'email') and not ((res->'rows'->0)?'student_id') and not ((res->'rows'->0)?'accreditation_code'),'Search masks sensitive athlete fields');
+ res:=public.waug_admin_search_v1('athletes',null,0,'',a);
+ perform pg_temp.assert_true(res->'rows'->0->>'id'=a::text,'Selection by ID retains old athlete on edit');
+ res:=public.waug_operator_lookup_v1('2593fc42-5ce1-47fa-a32f-4a1b588d8f5b');
+ perform pg_temp.assert_true(jsonb_array_length(res)=1,'Admin resolves exact existing account');
+ perform pg_temp.assert_true(public.waug_operator_lookup_v1('not-an-existing-account@invalid.example')='[]'::jsonb,'Unknown account stays empty');
+ s:=public.waug_save_record_v1('sports','{"name":"WAUG QA Scoped Search","slug":"qa-scoped-search","engine_type":"team","status":"active"}');
+ select u.id into officer from auth.users u left join public.app_users p on p.id=u.id::text where coalesce(p.role,'') not in ('admin','super_admin') order by u.created_at limit 1;
+ perform public.waug_save_record_v1('operators',jsonb_build_object('user_id',officer,'sport_id',s,'role','observer','status','active'));
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',officer,'role','authenticated')::text,true);
+ set local role authenticated;
+ begin perform public.waug_admin_search_v1('athletes',null);raise exception 'ASSERT: scoped observer searched Games-wide';exception when others then if sqlerrm like 'ASSERT:%' then raise;end if;end;
+ res:=public.waug_admin_search_v1('sports',s);
+ perform pg_temp.assert_true((res->>'total')::int=1 and res->'rows'->0->>'id'=s::text,'Sports selector returns allowed sport only');
+ begin perform public.waug_operator_lookup_v1(officer::text);raise exception 'ASSERT: observer queried private account directory';exception when others then if sqlerrm like 'ASSERT:%' then raise;end if;end;
+ reset role;
+ set local role anon;
+ begin perform public.waug_admin_search_v1('athletes');raise exception 'ASSERT: anon searched administrative data';exception when insufficient_privilege then null;end;
+ reset role;
+end $$;
+select 'PASS: paginated admin search, selected record, privacy and scoped permissions' as result;
+rollback;

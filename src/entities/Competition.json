@@ -1,0 +1,120 @@
+{
+  "name": "Competition",
+  "type": "object",
+  "properties": {
+    "organization_id": {
+      "type": "string",
+      "description": "Parent organizer / organization ID"
+    },
+    "name": {
+      "type": "string",
+      "description": "Competition name e.g. 'Lagos Street Football Cup'"
+    },
+    "slug": {
+      "type": "string",
+      "description": "URL-friendly slug"
+    },
+    "description": {
+      "type": "string"
+    },
+    "sport": {
+      "type": "string",
+      "enum": [
+        "Football",
+        "Futsal",
+        "Basketball",
+        "Volleyball",
+        "Tennis",
+        "Table Tennis",
+        "Athletics",
+        "EA Sports FC",
+        "Free Fire",
+        "MOBA",
+        "Handball",
+        "Other"
+      ]
+    },
+    "logo_url": {
+      "type": "string"
+    },
+    "banner_url": {
+      "type": "string"
+    },
+    "accent_color": {
+      "type": "string",
+      "default": "#BFFE00"
+    },
+    "is_public": {
+      "type": "boolean",
+      "default": true
+    },
+    "current_season_id": {
+      "type": "string",
+      "description": "ID of the current active season"
+    },
+    "founded_year": {
+      "type": "number"
+    },
+    "total_seasons": {
+      "type": "number",
+      "default": 0
+    },
+    "total_teams": {
+      "type": "number",
+      "default": 0
+    },
+    "total_matches": {
+      "type": "number",
+      "default": 0
+    },
+    "total_goals": {
+      "type": "number",
+      "default": 0
+    },
+    "last_history_sync_at": {
+      "type": "string"
+    },
+    "seo_title": {
+      "type": "string",
+      "description": "SEO title for public microsite"
+    },
+    "seo_description": {
+      "type": "string",
+      "description": "SEO description for public microsite"
+    },
+    "share_image_url": {
+      "type": "string",
+      "description": "OpenGraph/Twitter share image"
+    },
+    "custom_domain_status": {
+      "type": "string",
+      "enum": [
+        "not_configured",
+        "pending_dns",
+        "active",
+        "failed"
+      ],
+      "default": "not_configured"
+    },
+    "custom_domain_verified_at": {
+      "type": "string"
+    },
+    "last_resolved_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "sport"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.id}}"
+    },
+    "delete": {
+      "created_by": "{{user.id}}"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Organization",
+  "type": "object",
+  "properties": {
+    "name": {"type":"string"},
+    "slug": {"type":"string"},
+    "type": {"type":"string"},
+    "description": {"type":"string"},
+    "logo_url": {"type":"string"},
+    "city": {"type":"string"},
+    "state": {"type":"string"},
+    "country": {"type":"string"}
+  },
+  "required": ["name"],
+  "rls": {"create":null,"read":null,"update":{"created_by":"{{user.id}}"},"delete":{"created_by":"{{user.id}}"}}
+}

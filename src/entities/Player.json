@@ -1,0 +1,56 @@
+{
+  "name": "Player",
+  "type": "object",
+  "properties": {
+    "full_name": {
+      "type": "string"
+    },
+    "skor_id": {
+      "type": "string"
+    },
+    "photo_url": {
+      "type": "string"
+    },
+    "position": {
+      "type": "string"
+    },
+    "team_id": {
+      "type": "string"
+    },
+    "club_id": {
+      "type": "string"
+    },
+    "nationality": {
+      "type": "string"
+    },
+    "verified": {
+      "type": "boolean",
+      "default": false
+    },
+    "goals": {
+      "type": "number",
+      "default": 0
+    },
+    "assists": {
+      "type": "number",
+      "default": 0
+    },
+    "appearances": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "full_name"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

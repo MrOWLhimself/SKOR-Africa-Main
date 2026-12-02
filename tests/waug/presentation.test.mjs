@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {gamesState,lagosDate,waugRoute,resultIsOfficial} from '../../src/lib/waugProduction.js';
+const game={start_date:'2026-10-02',end_date:'2026-10-12'};
+test('Games calendar uses Lagos midnight and transitions to archive',()=>{assert.equal(gamesState(game,new Date('2026-10-01T22:59:00Z')),'Starts in 1 day');assert.equal(gamesState(game,new Date('2026-10-01T23:01:00Z')),'Games Day 1');assert.equal(gamesState(game,new Date('2026-10-11T23:01:00Z')),'Games Day 11');assert.equal(gamesState(game,new Date('2026-10-12T23:01:00Z')),'Games completed');assert.equal(lagosDate(new Date('2026-10-01T23:01:00Z')),'2026-10-02');});
+test('completion and approval alone do not imply public official result',()=>{assert.equal(resultIsOfficial({status:'completed',verification_status:'submitted'}),false);assert.equal(resultIsOfficial({verification_status:'official'}),false);assert.equal(resultIsOfficial({verification_status:'official',published_at:'2026-10-02'}),true);});
+test('legacy competition and operations links preserve WAUG context',()=>{assert.equal(waugRoute('/competition/waug-2026/operations/events').section,'admin');assert.equal(waugRoute('/waug2026/media').section,'news');assert.equal(waugRoute('/waug2026/athletes/a').detail,'a');});
+
+test('Games day counts arrival date separately from the competition programme',()=>{const edition={...game,competition_start_date:'2026-10-03',closing_date:'2026-10-11'};assert.equal(gamesState(edition,new Date('2026-10-02T22:59:00Z')),'Games Day 1');assert.equal(gamesState(edition,new Date('2026-10-02T23:00:00Z')),'Games Day 2');assert.equal(gamesState(edition,new Date('2026-10-03T05:02:42Z')),'Games Day 2');assert.equal(gamesState(edition,new Date('2026-10-04T05:00:00Z')),'Games Day 3');assert.equal(gamesState(edition,new Date('2026-10-11T23:00:00Z')),'Games completed');});

@@ -1,0 +1,1 @@
+-- Applied live as v43_pan_africa_country_locale_core. Creates africa_countries and country/locale context on core SKOR entities.

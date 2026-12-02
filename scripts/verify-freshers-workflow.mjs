@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+import {existsSync} from 'node:fs';
+import {mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
+import path from 'node:path';import {tmpdir} from 'node:os';import http from 'node:http';
+import {execFileSync} from 'node:child_process';import {chromium} from 'playwright';
+const temp=await mkdtemp(path.join(tmpdir(),'freshers-workflow-'));let browser,server;
+try{
+ const entry=`import React,{useState}from'react';import{createRoot}from'react-dom/client';import{QueryClient,QueryClientProvider}from'@tanstack/react-query';import Editor from'./src/components/sponsors/CampaignEditor.jsx';import Fixtures from'./src/components/tv/TVFixtures.jsx';import{publicStageProjection}from'./src/lib/stageVisibility.js';function App(){const[open,setOpen]=useState(true);return location.search.includes('fixtures')?<Fixtures matches={publicStageProjection([{id:'g',stage_type:'group',is_current:true},{id:'k',stage_type:'knockout',status:'Draft'}],[{id:'a',stage:'Group Stage',status:'Scheduled',home_team_name:'Geography',away_team_name:'Chemistry',round_name:'Round 1'},{id:'b',stage:'knockout',status:'Scheduled',round_name:'Final'}]).matches}/>:open?<Editor campaignId="campaign" onClose={()=>setOpen(false)}/>:<p>Closed</p>}createRoot(document.getElementById('root')).render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><App/></QueryClientProvider>);`;
+ const api=`export const skor={supabase:{async rpc(name,args){if(args.p_changes||args.p_request){window.__writes.push(args);return{data:{success:true,status:window.__mode==='sponsor'?'pending':'saved'}}}return{data:{campaign:{name:'Midas Street Food'},can_publish:window.__mode!=='sponsor',creatives:[{id:'creative',name:'Banner',cta_label:'Order food',destination_url:'https://example.test/order',metadata:{}}],requests:window.__mode==='review'?[{id:'request',changes:{name:'New offer',cta_label:'Order now',destination_url:'https://example.test/new'}}]:[]}};}},entities:new Proxy({},{get(){return{filter:async()=>[]}}})};`;
+ await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'jsx'},outfile:path.join(temp,'app.js'),bundle:true,format:'iife',platform:'browser',define:{'process.env.NODE_ENV':'"production"','import.meta.env':'{}'},logLevel:'silent',plugins:[{name:'data-isolation',setup(b){b.onResolve({filter:/^@\/api\/skorClient$/},()=>({path:'api',namespace:'stub'}));b.onResolve({filter:/^@\/components\/tv\/TVMatchCard$/},()=>({path:'match',namespace:'stub'}));b.onResolve({filter:/^\.\/TVMatchCard$/},()=>({path:'match',namespace:'stub'}));b.onLoad({filter:/.*/,namespace:'stub'},a=>({contents:a.path==='api'?api:'import React from "react";export default function(){return <p>Geography v Chemistry</p>}',loader:'jsx',resolveDir:process.cwd()}));b.onResolve({filter:/^@\//},a=>{const base=path.resolve('src',a.path.slice(2));return{path:[base,base+'.js',base+'.jsx'].find(existsSync)||base}});}}]});
+ execFileSync(process.execPath,['node_modules/tailwindcss/lib/cli.js','-i','src/index.css','-o',path.join(temp,'style.css')],{stdio:'pipe'});
+ await writeFile(path.join(temp,'index.html'),'<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><body><div id="root"></div><script src="/app.js"></script></body></html>');
+ server=http.createServer(async(req,res)=>{const file=req.url.split('?')[0].slice(1)||'index.html';try{res.setHeader('Content-Type',file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(await readFile(path.join(temp,file)))}catch{res.statusCode=404;res.end()}});await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ for(const width of [320,390,1280]){
+  for(const mode of ['organizer','sponsor','review','fixtures']){
+   const page=await browser.newPage({viewport:{width,height:844}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(m=>{window.__mode=m;window.__writes=[]},mode);await page.goto(`http://127.0.0.1:${server.address().port}/?${mode}`);
+   if(mode==='fixtures'){await page.getByRole('button',{name:'Group matches',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Knockout',exact:true}).count(),0);}
+   else{await page.getByRole('dialog').waitFor();await page.getByLabel('Campaign name',{exact:true}).waitFor();const box=await page.getByRole('dialog').boundingBox();assert.ok(box.x>=-1&&box.x+box.width<=width+1,'Dialog exceeds mobile width');
+    if(mode==='review'){await page.getByRole('button',{name:'Approve changes',exact:true}).click();assert.equal((await page.evaluate(()=>window.__writes))[0].p_request,'request');}
+    else{await page.getByLabel('Button text',{exact:true}).fill('Order Midas');await page.getByRole('button',{name:mode==='sponsor'?'Submit changes':'Save changes',exact:true}).click();await page.getByText('Closed',{exact:true}).waitFor();const writes=await page.evaluate(()=>window.__writes);assert.equal(writes.length,1);assert.equal(writes[0].p_changes.cta_label,'Order Midas');}
+   }
+   assert.deepEqual(errors,[],mode+' runtime errors');await page.close();
+  }
+ }
+ console.log('PASS: organizer save, sponsor submission, organizer review and hidden prepared knockout at 320, 390 and 1280px. All external writes mocked.');
+}finally{await browser?.close();if(server)await new Promise(r=>server.close(r));await rm(temp,{recursive:true,force:true});}

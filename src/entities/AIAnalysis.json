@@ -1,0 +1,29 @@
+{
+  "name": "AIAnalysis",
+  "type": "object",
+  "properties": {
+    "match_id": {
+      "type": "string"
+    },
+    "tournament_id": {
+      "type": "string"
+    },
+    "analysis_type": {
+      "type": "string"
+    },
+    "content": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

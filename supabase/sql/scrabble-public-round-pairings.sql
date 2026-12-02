@@ -1,0 +1,11 @@
+create or replace function public.scrabble_standings_public(p_competition_id text)
+returns jsonb language sql stable security definer set search_path='' as $body$
+select coalesce(jsonb_agg(jsonb_build_object('category',s.request_config->>'category','tournament_id',s.local_tournament_id,'athlete_id',a.id,'sport_person_id',a.sport_person_id,'name',a.full_name,'institution',i.name,'abbreviation',i.short_name,'standings',l.metadata->'standings','checked_at',s.last_success_at,'pairings',coalesce((select jsonb_agg(jsonb_build_object('id',e.source_match_id,'home_team_name',e.home_name,'away_team_name',e.away_name,'home_score',e.home_score,'away_score',e.away_score,'status',e.status,'round_number',e.round_number,'games_result_status',e.verification_status,'games_result_published_at',e.published_at,'event',jsonb_build_object('home_athlete_id',e.home_athlete_id,'away_athlete_id',e.away_athlete_id,'bracket_order',e.bracket_order,'score_detail',jsonb_build_object('board',e.score_detail->'board'))) order by e.round_number,e.bracket_order) from public.competition_sync_entity_links ml join public.game_events e on e.id=ml.local_id::uuid where ml.source_id=s.id and ml.entity_type='MATCH' and e.source_match_id is not null and a.id in(e.home_athlete_id,e.away_athlete_id) and e.status<>'cancelled'),'[]'::jsonb)) order by s.request_config->>'category',coalesce((l.metadata->'standings'->>'rank')::integer,9999),a.full_name),'[]'::jsonb)
+from public.competition_sync_sources s join public.competitions c on c.id=s.local_competition_id join public.tournaments t on t.id=s.local_tournament_id join public.competition_sync_entity_links l on l.source_id=s.id and l.entity_type='PLAYER' join public.game_athletes a on a.id=l.local_id::uuid join public.game_institutions i on i.id=a.institution_id
+where c.id=p_competition_id and c.is_public and t.is_public and coalesce(c.status,'Draft')<>'Draft' and s.adapter_key='waug-scrabble-tsh-v1';
+$body$;
+revoke all on function public.scrabble_standings_public(text) from public;
+grant execute on function public.scrabble_standings_public(text) to anon,authenticated,service_role;
+
+grant execute on function private.waug_audit(uuid,text,uuid,text,jsonb,jsonb,text) to service_role;
+

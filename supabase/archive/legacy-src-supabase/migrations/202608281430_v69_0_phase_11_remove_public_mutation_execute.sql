@@ -1,0 +1,20 @@
+-- Remove implicit PUBLIC execute, which otherwise makes an anon-specific revoke ineffective.
+revoke execute on function public.submit_match_result_for_validation(text) from public,anon;
+revoke execute on function public.validate_match_result_submission(text) from public,anon;
+revoke execute on function public.confirm_match_motm(text,text,text) from public,anon;
+revoke execute on function public.attach_sport_engine(text,text,text,text) from public,anon;
+revoke execute on function public.create_sport_engine_group(uuid,text,integer) from public,anon;
+revoke execute on function public.add_sport_engine_group_member(uuid,text,text,integer) from public,anon;
+revoke execute on function public.create_sport_engine_event(uuid,text,text,uuid,integer,date,text,text,text,text,text,integer,text,text,text) from public,anon;
+revoke execute on function public.stage_sport_engine_score(uuid,numeric,numeric,text) from public,anon;
+revoke execute on function public.finalize_sport_engine_event(uuid,text) from public,anon;
+revoke execute on function public.record_sport_engine_unit(uuid,integer,numeric,numeric,text,jsonb) from public,anon;
+revoke execute on function public.record_sport_engine_performance(uuid,text,text,integer,numeric,numeric,numeric,text,text,jsonb) from public,anon;
+revoke execute on function public.record_sport_engine_leaderboard_round(uuid,integer,text,text,integer,numeric,numeric,numeric,jsonb) from public,anon;
+revoke execute on function public.recalculate_sport_engine_group(uuid) from public,anon;
+revoke execute on function public.rank_athletics_round(uuid,boolean) from public,anon;
+revoke execute on function public.upsert_chess_board_result(uuid,integer,numeric,numeric,uuid,uuid,text) from public,anon;
+revoke execute on function public.upsert_sport_engine_chess_board(uuid,integer,numeric,numeric,text) from public,anon;
+revoke execute on function public.confirm_game_event_result(uuid,numeric,numeric,text,uuid,text,text,jsonb) from public,anon;
+revoke execute on function public.advance_game_event_winner(uuid) from public,anon;
+revoke execute on function public.recalculate_tournament_standings_db(text) from public,anon;

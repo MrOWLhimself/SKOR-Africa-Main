@@ -1,0 +1,67 @@
+{
+  "name": "Team",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "logo_url": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "sport": {
+      "type": "string"
+    },
+    "club_id": {
+      "type": "string"
+    },
+    "tournament_id": {
+      "type": "string"
+    },
+    "season_id": {
+      "type": "string"
+    },
+    "verified": {
+      "type": "boolean",
+      "default": false
+    },
+    "team_registration_id": {
+      "type": "string",
+      "description": "TeamRegistration/SeasonClub ID that links club to tournament/season."
+    },
+    "competition_id": {
+      "type": "string",
+      "description": "Competition ID copied from tournament/season for dashboard joins."
+    },
+    "registration_kind": {
+      "type": "string",
+      "enum": [
+        "club",
+        "tournament_registration"
+      ],
+      "default": "tournament_registration",
+      "description": "club = permanent identity; tournament_registration = seasonal/tournament entry."
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

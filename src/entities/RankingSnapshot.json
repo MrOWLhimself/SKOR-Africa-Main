@@ -1,0 +1,56 @@
+{
+  "name": "RankingSnapshot",
+  "type": "object",
+  "properties": {
+    "competition_id": {
+      "type": "string"
+    },
+    "season_id": {
+      "type": "string"
+    },
+    "snapshot_type": {
+      "type": "string",
+      "enum": [
+        "team_power",
+        "top_scorers",
+        "assist_leaders",
+        "mvp_watch",
+        "hall_of_fame"
+      ],
+      "default": "team_power"
+    },
+    "title": {
+      "type": "string"
+    },
+    "leader_name": {
+      "type": "string"
+    },
+    "leader_id": {
+      "type": "string"
+    },
+    "total_records": {
+      "type": "number",
+      "default": 0
+    },
+    "published": {
+      "type": "boolean",
+      "default": true
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "snapshot_type"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "MediaAsset",
+  "fields": {
+    "title": "string",
+    "asset_type": "string",
+    "url": "string",
+    "thumbnail_url": "string",
+    "caption": "string",
+    "match_id": "string",
+    "player_id": "string",
+    "club_id": "string",
+    "competition_id": "string",
+    "status": "string"
+  },
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

@@ -1,0 +1,2 @@
+-- (Applied live 2026-11-05.) core_set_match_result_v1: full-time minute = greatest(clock minute, regulation_periods x
+-- period_duration_minutes (match, else tournament, else 45)) instead of greatest(clock minute, 90).

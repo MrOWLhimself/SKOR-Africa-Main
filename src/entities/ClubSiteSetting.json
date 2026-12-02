@@ -1,0 +1,79 @@
+{
+  "name": "ClubSiteSetting",
+  "type": "object",
+  "properties": {
+    "club_id": {
+      "type": "string"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "subdomain": {
+      "type": "string"
+    },
+    "custom_domain": {
+      "type": "string"
+    },
+    "is_public": {
+      "type": "boolean",
+      "default": true
+    },
+    "logo_url": {
+      "type": "string"
+    },
+    "cover_image": {
+      "type": "string"
+    },
+    "accent_color": {
+      "type": "string",
+      "default": "#BFFE00"
+    },
+    "seo_title": {
+      "type": "string",
+      "description": "SEO title for public microsite"
+    },
+    "seo_description": {
+      "type": "string",
+      "description": "SEO description for public microsite"
+    },
+    "share_image_url": {
+      "type": "string",
+      "description": "OpenGraph/Twitter share image"
+    },
+    "custom_domain_status": {
+      "type": "string",
+      "enum": [
+        "not_configured",
+        "pending_dns",
+        "active",
+        "failed"
+      ],
+      "default": "not_configured"
+    },
+    "custom_domain_verified_at": {
+      "type": "string"
+    },
+    "last_resolved_at": {
+      "type": "string"
+    },
+    "site_type": {
+      "type": "string",
+      "enum": [
+        "club"
+      ],
+      "default": "club",
+      "description": "Microsite owner type"
+    }
+  },
+  "required": [],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

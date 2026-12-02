@@ -1,0 +1,173 @@
+{
+  "name": "Tournament",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Tournament name"
+    },
+    "slug": {
+      "type": "string",
+      "description": "URL-friendly slug / short code"
+    },
+    "description": {
+      "type": "string"
+    },
+    "sport": {
+      "type": "string",
+      "enum": [
+        "Football",
+        "Futsal",
+        "Basketball",
+        "Volleyball",
+        "Tennis",
+        "Table Tennis",
+        "Athletics",
+        "EA Sports FC",
+        "Free Fire",
+        "MOBA",
+        "Handball",
+        "Other"
+      ]
+    },
+    "tournament_type": {
+      "type": "string",
+      "enum": [
+        "League",
+        "Knockout",
+        "Group + Knockout",
+        "Round Robin",
+        "Round Robin + Knockout",
+        "Knockout Round"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Draft",
+        "Open",
+        "Live",
+        "Ended"
+      ],
+      "default": "Draft"
+    },
+    "is_public": {
+      "type": "boolean",
+      "default": true
+    },
+    "banner_url": {
+      "type": "string"
+    },
+    "accent_color": {
+      "type": "string",
+      "default": "#BFFE00"
+    },
+    "rules": {
+      "type": "string"
+    },
+    "awards": {
+      "type": "string"
+    },
+    "contacts_info": {
+      "type": "string"
+    },
+    "allow_fan_posts": {
+      "type": "boolean",
+      "default": true
+    },
+    "allow_comments": {
+      "type": "boolean",
+      "default": true
+    },
+    "location_city": {
+      "type": "string"
+    },
+    "location_state": {
+      "type": "string"
+    },
+    "max_teams": {
+      "type": "number",
+      "default": 16
+    },
+    "registration_fee": {
+      "type": "number",
+      "default": 0,
+      "description": "Registration fee in Naira"
+    },
+    "allow_part_payment": {
+      "type": "boolean",
+      "default": false
+    },
+    "minimum_deposit_percent": {
+      "type": "number",
+      "default": 100
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "organizer_name": {
+      "type": "string"
+    },
+    "victory_points": {
+      "type": "number",
+      "default": 3
+    },
+    "draw_points": {
+      "type": "number",
+      "default": 1
+    },
+    "defeat_points": {
+      "type": "number",
+      "default": 0
+    },
+    "suspension_yellow": {
+      "type": "string",
+      "default": "no"
+    },
+    "suspension_red": {
+      "type": "string",
+      "default": "1"
+    },
+    "card_scope": {
+      "type": "string",
+      "default": "tournament"
+    },
+    "game_count_mode": {
+      "type": "string",
+      "default": "all"
+    },
+    "is_migrated": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this tournament has been migrated to new Competition/Season structure"
+    },
+    "competition_id": {
+      "type": "string",
+      "description": "Reference to Competition (post-migration)"
+    },
+    "season_id": {
+      "type": "string",
+      "description": "Reference to Season (post-migration)"
+    }
+  },
+  "required": [
+    "name",
+    "sport",
+    "tournament_type"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.id}}"
+    },
+    "delete": {
+      "created_by": "{{user.id}}"
+    }
+  }
+}

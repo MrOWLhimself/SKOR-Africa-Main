@@ -1,0 +1,66 @@
+{
+  "name": "PlayerClubRecord",
+  "type": "object",
+  "properties": {
+    "profile_id": {
+      "type": "string",
+      "description": "Permanent player profile ID"
+    },
+    "club_id": {
+      "type": "string",
+      "description": "Club ID"
+    },
+    "competition_id": {
+      "type": "string",
+      "description": "Competition context"
+    },
+    "seasons_played": {
+      "type": "integer",
+      "default": 0,
+      "description": "Total seasons at this club"
+    },
+    "total_matches": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_goals": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_assists": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_yellow_cards": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_red_cards": {
+      "type": "integer",
+      "default": 0
+    },
+    "first_season": {
+      "type": "integer",
+      "description": "Year player first played for club"
+    },
+    "last_season": {
+      "type": "integer",
+      "description": "Year player last played for club"
+    }
+  },
+  "required": [
+    "profile_id",
+    "club_id",
+    "competition_id"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

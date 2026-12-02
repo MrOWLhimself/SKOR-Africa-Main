@@ -1,0 +1,34 @@
+begin;
+create function pg_temp.assert_true(ok boolean,message text) returns void language plpgsql as $$begin if ok is distinct from true then raise exception 'ASSERT: %',message;end if;end$$;
+select set_config('request.jwt.claims','{"sub":"2593fc42-5ce1-47fa-a32f-4a1b588d8f5b","role":"authenticated"}',true);
+do $$declare g uuid;s uuid;setup jsonb;i uuid;j uuid;a uuid;b uuid;e uuid;final_id uuid;v jsonb;verifier uuid;sport text;units jsonb;begin
+ select id into g from public.multi_sport_games where slug='waug-2026';
+ select u.id into verifier from auth.users u left join public.app_users x on x.id=u.id::text where coalesce(lower(x.role),'') not in('admin','super_admin') order by u.created_at limit 1;
+ i:=public.waug_save_record_v1('institutions','{"name":"QA Racket Home","country_name":"Nigeria","status":"active"}');
+ j:=public.waug_save_record_v1('institutions','{"name":"QA Racket Away","country_name":"Ghana","status":"active"}');
+ a:=public.waug_save_record_v1('athletes',jsonb_build_object('full_name','QA Competitor A','institution_id',i,'registration_status','approved'));
+ b:=public.waug_save_record_v1('athletes',jsonb_build_object('full_name','QA Competitor B','institution_id',j,'registration_status','approved'));
+ for sport in select unnest(array['badminton','judo']) loop
+ setup:=public.waug_create_competition_v1(jsonb_build_object('name','QA Pair '||sport,'slug','qa-pair-'||sport,'profile_id',(select r.id from public.sport_rule_profiles r join public.platform_sports p on p.id=r.platform_sport_id where p.slug=sport and r.slug='platform-default'),'category','open','rules_confirmed',true));s:=(setup->>'sport_id')::uuid;
+ perform public.waug_save_record_v1('sports',jsonb_build_object('status','active'),s);
+ final_id:=public.waug_save_record_v1('events',jsonb_build_object('sport_id',s,'event_type',case when sport='badminton' then 'racket' else 'combat' end,'title','QA Final '||sport,'event_date','2026-10-03','stage','Final','best_of',3));
+ e:=public.waug_save_record_v1('events',jsonb_build_object('sport_id',s,'event_type',case when sport='badminton' then 'racket' else 'combat' end,'title','QA Semi '||sport,'event_date','2026-10-02','stage','Semi-final','best_of',3,'home_athlete_id',a,'away_athlete_id',b,'next_event_id',final_id,'next_slot','home'));
+ perform pg_temp.assert_true((select count(*) from public.game_event_participants where event_id=e and athlete_id in(a,b))=2,'Declared paired competitors become actual entries');
+ perform pg_temp.assert_true((select home_name='QA Competitor A' and away_name='QA Competitor B' and home_institution_id=i and away_institution_id=j from public.game_events where id=e),'Paired competitor identities and institutions resolve canonically');
+ perform public.waug_save_record_v1('operators',jsonb_build_object('user_id',verifier,'sport_id',s,'role','verifier','status','active'));
+ units:=case when sport='badminton' then '[{"unit_type":"set","unit_number":1,"home_score":21,"away_score":16},{"unit_type":"set","unit_number":2,"home_score":21,"away_score":18}]'::jsonb else '[]'::jsonb end;
+ v:=public.waug_result_action_v1(e,'live','{}',null,0);
+ v:=public.waug_result_action_v1(e,'save',jsonb_build_object('home_score',2,'away_score',0,'result_method',case when sport='badminton' then 'score' else 'decision' end,'result_text','Confirmed result','units',units,'performances','[]'::jsonb),null,(v->>'result_revision')::int);
+ perform pg_temp.assert_true((select winner_athlete_id=a from public.game_events where id=e),'Paired sport score resolves winning canonical athlete');
+ perform pg_temp.assert_true(public.waug_public_v1('event',jsonb_build_object('event_id',e))->'rows'->0->>'winner_athlete_id' is null,'Unpublished winner identity is not leaked');
+ v:=public.waug_result_action_v1(e,'completed','{}',null,(v->>'result_revision')::int);v:=public.waug_result_action_v1(e,'submit','{}',null,(v->>'result_revision')::int);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',verifier,'role','authenticated')::text,true);v:=public.waug_result_action_v1(e,'verify','{}',null,(v->>'result_revision')::int);
+ perform set_config('request.jwt.claims','{"sub":"2593fc42-5ce1-47fa-a32f-4a1b588d8f5b","role":"authenticated"}',true);v:=public.waug_result_action_v1(e,'official','{}',null,(v->>'result_revision')::int);v:=public.waug_result_action_v1(e,'publish','{}',null,(v->>'result_revision')::int);
+ perform pg_temp.assert_true((select home_athlete_id=a from public.game_events where id=final_id) and exists(select 1 from public.game_event_participants where event_id=final_id and athlete_id=a),'Official paired winner advances with next-round entry');
+ perform pg_temp.assert_true(jsonb_array_length(public.waug_draw_v1(s)->'rows')=2,'Public draw uses the same verified event chain');
+ v:=public.waug_result_action_v1(e,'correction','{}','Amended official bout sheet',(v->>'result_revision')::int);
+ perform pg_temp.assert_true((select home_athlete_id is null from public.game_events where id=final_id) and not exists(select 1 from public.game_event_participants where event_id=final_id and athlete_id=a),'Correction retracts paired opponent and generated entry');
+ end loop;
+end$$;
+select 'PASS: badminton sets and judo paired identity, independent publication, winner advance and correction' result;
+rollback;

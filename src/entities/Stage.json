@@ -1,0 +1,71 @@
+{
+  "name": "Stage",
+  "type": "object",
+  "properties": {
+    "organization_id": {
+      "type": "string"
+    },
+    "competition_id": {
+      "type": "string"
+    },
+    "season_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "description": "Group Stage, Quarter Final, League Phase, Final, etc."
+    },
+    "stage_type": {
+      "type": "string",
+      "enum": [
+        "League",
+        "Group",
+        "Knockout",
+        "Final",
+        "Friendly",
+        "Classification"
+      ],
+      "default": "Group"
+    },
+    "sequence": {
+      "type": "number",
+      "default": 1
+    },
+    "number_of_groups": {
+      "type": "number",
+      "default": 1
+    },
+    "teams_per_group": {
+      "type": "number",
+      "default": 4
+    },
+    "qualification_rule": {
+      "type": "string",
+      "description": "Example: Top 2 from each group qualify"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Draft",
+        "Open",
+        "Live",
+        "Completed"
+      ],
+      "default": "Draft"
+    }
+  },
+  "required": [
+    "season_id",
+    "name"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

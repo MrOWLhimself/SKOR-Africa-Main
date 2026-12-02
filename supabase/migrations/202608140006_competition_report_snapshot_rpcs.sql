@@ -1,0 +1,6 @@
+-- The production versions of generate_competition_report_snapshot(text) and
+-- generate_competition_master_report_snapshot(text) are installed live.
+-- They generate immutable JSON snapshots for a tournament/season or umbrella competition,
+-- including sport-specific football/basketball/athletics data, analytics, sponsors, media,
+-- newsroom stories, results, standings, and multi-sport medal tables.
+-- Keep this marker migration with the source release so deployments know these RPCs are required.

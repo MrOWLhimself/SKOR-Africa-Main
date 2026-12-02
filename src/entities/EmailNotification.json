@@ -1,0 +1,57 @@
+{
+  "name": "EmailNotification",
+  "type": "object",
+  "properties": {
+    "recipient_email": {
+      "type": "string",
+      "description": "Email recipient address"
+    },
+    "notification_type": {
+      "type": "string",
+      "enum": ["welcome", "match_result", "goal_alert", "tournament_invite", "registration_confirmed", "match_reminder"],
+      "description": "Type of notification"
+    },
+    "subject": {
+      "type": "string",
+      "description": "Email subject line"
+    },
+    "html_body": {
+      "type": "string",
+      "description": "HTML email body content"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "sent", "failed"],
+      "default": "pending",
+      "description": "Delivery status"
+    },
+    "related_entity_id": {
+      "type": "string",
+      "description": "ID of related entity (user, match, tournament, etc.)"
+    },
+    "related_entity_type": {
+      "type": "string",
+      "description": "Type of related entity (User, Match, Tournament, Team)"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when email was sent"
+    },
+    "error_message": {
+      "type": "string",
+      "description": "Error details if delivery failed"
+    }
+  },
+  "required": ["recipient_email", "notification_type", "subject", "html_body"],
+  "rls": {
+    "create": null,
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "update": null,
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

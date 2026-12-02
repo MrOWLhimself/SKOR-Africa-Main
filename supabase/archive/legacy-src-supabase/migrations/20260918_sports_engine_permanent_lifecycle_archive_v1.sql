@@ -1,0 +1,2 @@
+-- Deployed to production as sports_engine_permanent_lifecycle_archive_v1.
+-- See Supabase migration history for canonical SQL. This source marker documents V74.6.4 lifecycle deployment.

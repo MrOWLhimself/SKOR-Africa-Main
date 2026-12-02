@@ -1,0 +1,182 @@
+{
+  "name": "HistoricalSeason",
+  "type": "object",
+  "properties": {
+    "competition_id": {
+      "type": "string"
+    },
+    "season_id": {
+      "type": "string"
+    },
+    "tournament_id": {
+      "type": "string"
+    },
+    "year": {
+      "type": "number"
+    },
+    "season_name": {
+      "type": "string"
+    },
+    "competition_name": {
+      "type": "string"
+    },
+    "champion_team_id": {
+      "type": "string"
+    },
+    "champion_name": {
+      "type": "string"
+    },
+    "runner_up_name": {
+      "type": "string"
+    },
+    "top_scorer_name": {
+      "type": "string"
+    },
+    "top_scorer_goals": {
+      "type": "number",
+      "default": 0
+    },
+    "mvp_name": {
+      "type": "string"
+    },
+    "best_goalkeeper_name": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "default": "archived"
+    },
+    "season_year": {
+      "type": "number"
+    },
+    "season_label": {
+      "type": "string"
+    },
+    "archive_status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "archived",
+        "verified"
+      ],
+      "default": "archived"
+    },
+    "was_held": {
+      "type": "boolean",
+      "default": true
+    },
+    "champion_team": {
+      "type": "string"
+    },
+    "champion_club_id": {
+      "type": "string"
+    },
+    "runner_up_team_id": {
+      "type": "string"
+    },
+    "runner_up_team": {
+      "type": "string"
+    },
+    "runner_up_club_id": {
+      "type": "string"
+    },
+    "third_place_team_id": {
+      "type": "string"
+    },
+    "third_place_team": {
+      "type": "string"
+    },
+    "third_place_club_id": {
+      "type": "string"
+    },
+    "top_scorer_team": {
+      "type": "string"
+    },
+    "top_scorer_profile_id": {
+      "type": "string"
+    },
+    "best_player_name": {
+      "type": "string"
+    },
+    "best_player_profile_id": {
+      "type": "string"
+    },
+    "best_player_team": {
+      "type": "string"
+    },
+    "best_goalkeeper_profile_id": {
+      "type": "string"
+    },
+    "best_goalkeeper_team": {
+      "type": "string"
+    },
+    "best_defender_name": {
+      "type": "string"
+    },
+    "best_defender_profile_id": {
+      "type": "string"
+    },
+    "best_defender_team": {
+      "type": "string"
+    },
+    "fair_play_award": {
+      "type": "string"
+    },
+    "num_teams": {
+      "type": "number",
+      "default": 0
+    },
+    "teams_count": {
+      "type": "number",
+      "default": 0
+    },
+    "matches_played": {
+      "type": "number",
+      "default": 0
+    },
+    "total_goals": {
+      "type": "number",
+      "default": 0
+    },
+    "total_assists": {
+      "type": "number",
+      "default": 0
+    },
+    "yellow_cards": {
+      "type": "number",
+      "default": 0
+    },
+    "red_cards": {
+      "type": "number",
+      "default": 0
+    },
+    "clean_sheets": {
+      "type": "number",
+      "default": 0
+    },
+    "legacy_snapshot_json": {
+      "type": "string",
+      "description": "JSON snapshot of archived standings, awards and records"
+    },
+    "archived_at": {
+      "type": "string"
+    },
+    "archived_by": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

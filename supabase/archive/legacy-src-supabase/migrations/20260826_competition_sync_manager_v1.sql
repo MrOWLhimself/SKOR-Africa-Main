@@ -1,0 +1,18 @@
+-- Competition Sync Manager V1
+-- Live migration applied 2026-08-26.
+-- Canonical tables: approved external source registry, Vault secret refs,
+-- entity links, sync runs and structured issues.
+-- See release report for production migration details.
+
+-- This repository copy intentionally documents the production objects rather
+-- than re-running Vault secret creation on every local install.
+-- Production objects created by migration `competition_sync_manager_v1`:
+--   public.competition_sync_sources
+--   public.competition_sync_source_secrets
+--   public.competition_sync_entity_links
+--   public.competition_sync_runs
+--   public.competition_sync_issues
+--   public.competition_sync_store_secret(...)
+--   public.competition_sync_get_secrets(...)
+--   public.competition_sync_validate_cron_key(...)
+-- Scheduler: `skor-competition-sync-manager-5m`.

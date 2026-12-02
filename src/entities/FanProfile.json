@@ -1,0 +1,26 @@
+{
+  "name": "FanProfile",
+  "fields": {
+    "user_id": "string",
+    "display_name": "string",
+    "avatar_url": "string",
+    "favorite_club_id": "string",
+    "favorite_club_name": "string",
+    "supporter_level": "string",
+    "points": "number",
+    "badges_count": "number",
+    "predictions_won": "number",
+    "comments_count": "number",
+    "is_verified_supporter": "boolean"
+  },
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

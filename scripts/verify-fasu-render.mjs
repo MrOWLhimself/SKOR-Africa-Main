@@ -1,0 +1,19 @@
+import {build} from 'esbuild';
+import {existsSync} from 'node:fs';
+import {writeFile,mkdtemp,mkdir,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+process.env.NODE_ENV='production';
+const temp=await mkdtemp(path.join(tmpdir(),'fasu-render-'));
+try{
+ const entry=`import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';import {MemoryRouter} from 'react-router-dom';import {QueryClient,QueryClientProvider} from '@tanstack/react-query';import * as Page from '${path.resolve('src/pages/FasuProductionPublic.jsx')}';
+ const data={loading:false,error:'',edition:{id:'ed',status:'completed',starts_on:'2026-09-08',ends_on:'2026-09-16',host_country:'Egypt'},sports:[{id:'s',name:'Swimming',sport_key:'swimming'}],events:[{id:'e',sport_id:'s',name:'100m freestyle'}],schedule:[],results:[{id:'r',event_id:'e',result_payload:{podium:[{rank:1,competitor:'Test athlete',institution:'Test university',mark:'50.10 s'}]}}],athletes:[{id:'a',full_name:'Test athlete',institution_id:'u',institution_name:'Test university',country_name:'Egypt'}],institutions:[{id:'u',name:'Test university',country_name:'Egypt'}],institutionMedals:[{entity_id:'u',entity_name:'Test university',country_name:'Egypt',rank_position:1,gold:1,silver:0,bronze:0,total:1}],countryMedals:[],refresh:()=>{}};
+ export function render(name,route='/fasu',props={}){return renderToStaticMarkup(React.createElement(QueryClientProvider,{client:new QueryClient()},React.createElement(MemoryRouter,{initialEntries:[route]},React.createElement(Page.FasuDataContext.Provider,{value:data},React.createElement(Page[name],props)))));}`;
+ const result=await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'jsx'},bundle:true,write:false,platform:'node',format:'esm',packages:'external',logLevel:'silent',plugins:[{name:'fasu-render-alias',setup(b){b.onResolve({filter:/^@\/services\/waugService$/},()=>({path:'waug',namespace:'waug-stub'}));b.onLoad({filter:/.*/,namespace:'waug-stub'},()=>({contents:'export const waugService={calendar:async()=>({})};',loader:'js'}));b.onResolve({filter:/^@\/services\/fasuPhaseThreeService$/},()=>({path:'api',namespace:'stub'}));b.onLoad({filter:/.*/,namespace:'stub'},()=>({contents:'export const fasuPhaseThreeService={publicSponsorsBySlug:async()=>[]};',loader:'js'}));b.onResolve({filter:/^@\//},a=>{const base=path.resolve('src',a.path.slice(2));return {path:[base,base+'.js',base+'.jsx'].find(existsSync)||base};});}}]});
+ // Resolve installed dependencies from the project while retaining a temporary bundle.
+ await mkdir('node_modules/.cache',{recursive:true});const bundle=path.resolve('node_modules/.cache/fasu-render.mjs');await writeFile(bundle,result.outputFiles[0].text);const {render}=await import('file://'+bundle+'?'+Date.now());
+ const checks=[['FasuCairoProduction','/fasu','African talent.'],['FasuResultsProduction','/fasu/cairo-2026/results','100m freestyle'],['FasuProfilesProduction','/fasu/profiles','Test athlete'],['FasuUniversityProduction','/fasu/universities/u','University medals'],['FasuAthleteProduction','/fasu/athletes/a','Test athlete'],['FasuMedalsProduction','/fasu/medals-records','Test university'],['FasuSportProduction','/fasu/cairo-2026/sports/swimming','Swimming results',{sportKey:'swimming'}],['FasuLiveEventProduction','/fasu/cairo-2026/live/missing','Event unavailable',{eventRef:'missing'}]];
+ for(const [name,route,expected,props] of checks){const html=render(name,route,props);assert.ok(html.includes(expected),name+' missing content');assert.ok(!html.includes('Connected to production')&&!html.includes('canonical SKOR'),name+' contains setup copy');}
+ await rm(bundle,{force:true});console.log('FASU render smoke check passed: '+checks.length+' public pages.');
+}finally{await rm(temp,{recursive:true,force:true});}

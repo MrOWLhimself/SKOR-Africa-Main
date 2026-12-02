@@ -1,0 +1,118 @@
+begin;
+create function pg_temp.assert_true(ok boolean,message text) returns void language plpgsql as $$begin if ok is distinct from true then raise exception 'ASSERT: %',message;end if;end$$;
+select set_config('request.jwt.claims','{"sub":"2593fc42-5ce1-47fa-a32f-4a1b588d8f5b","role":"authenticated"}',true);
+do $$
+declare g uuid; i uuid; a uuid; s uuid; e uuid; b uuid; v jsonb; pub jsonb; before_count bigint; after_count bigint; verifier uuid; relay uuid; news jsonb; nid text; path text; begin
+ select id into g from public.multi_sport_games where slug='waug-2026';
+ select u.id into verifier from auth.users u left join public.app_users x on x.id=u.id::text where coalesce(lower(x.role),'') not in ('admin','super_admin') order by u.created_at limit 1;
+ i:=public.waug_save_record_v1('institutions','{"name":"WAUG QA University","short_name":"QA","country_name":"Nigeria","status":"active"}');
+ a:=public.waug_save_record_v1('athletes',jsonb_build_object('full_name','WAUG QA Athlete','institution_id',i,'gender','female','registration_status','approved'));
+ s:=public.waug_save_record_v1('sports','{"name":"WAUG QA Swimming","slug":"qa-swimming","engine_type":"individual","participant_mode":"individual","scoring_mode":"time","status":"active"}');
+ e:=public.waug_save_record_v1('events',jsonb_build_object('sport_id',s,'title','WAUG QA 100m Final','event_date','2026-10-02','start_time','10:00','is_medal_event',true,'event_type','individual'));
+ perform public.waug_save_record_v1('entries',jsonb_build_object('event_id',e,'athlete_id',a,'institution_id',i,'lane',1));
+ perform public.waug_save_record_v1('operators',jsonb_build_object('user_id',verifier,'sport_id',s,'role','verifier','status','active'));
+ begin
+ perform public.waug_result_action_v1(e,'save',jsonb_build_object('awards',jsonb_build_array(jsonb_build_object('athlete_id',gen_random_uuid(),'award_code','motm','award_label','Player of the match'))),null,0);
+ raise exception 'ASSERT: unknown athlete accepted';
+ exception when others then if sqlerrm like 'ASSERT:%' then raise;end if;end;
+ begin
+ perform public.waug_result_action_v1(e,'save',jsonb_build_object('awards',jsonb_build_array(jsonb_build_object('athlete_id',a,'award_code','motm','award_label','Player of the match'),jsonb_build_object('athlete_id',a,'award_code','motm','award_label','Player of the match'))),null,0);
+ raise exception 'ASSERT: duplicate award accepted';
+ exception when others then if sqlerrm like 'ASSERT:%' then raise;end if;end;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',verifier,'role','authenticated')::text,true);
+ begin
+ perform public.waug_result_action_v1(e,'save',jsonb_build_object('awards',jsonb_build_array(jsonb_build_object('athlete_id',a,'award_code','motm','award_label','Player of the match'))),null,0);
+ raise exception 'ASSERT: verifier wrote result award';
+ exception when others then if sqlerrm like 'ASSERT:%' then raise;end if;end;
+ perform set_config('request.jwt.claims','{"sub":"2593fc42-5ce1-47fa-a32f-4a1b588d8f5b","role":"authenticated"}',true);
+
+ select count(*) into before_count from public.game_athletes where game_id=g;
+ v:=public.waug_import_preview_v1('athletes',jsonb_build_array(jsonb_build_object('full_name','WAUG QA Imported Athlete','institution_id',i,'gender','male')),'qa.csv');
+ perform pg_temp.assert_true((v->>'valid')::int=1,'Import validation');
+ select count(*) into after_count from public.game_athletes where game_id=g;
+ perform pg_temp.assert_true(before_count=after_count,'Preview must not write athletes');
+ perform public.waug_import_commit_v1((v->>'id')::uuid);
+ select count(*) into after_count from public.game_athletes where game_id=g;
+ perform pg_temp.assert_true(after_count=before_count+1,'Confirmed import');
+ v:=public.waug_result_action_v1(e,'live','{}',null,0);
+ v:=public.waug_result_action_v1(e,'save',jsonb_build_object('awards',jsonb_build_array(jsonb_build_object('athlete_id',a,'award_code','best_athlete','award_label','Best athlete','reference','Approved QA result sheet')),'result_text','50.10 s','performances',jsonb_build_array(jsonb_build_object('athlete_id',a,'institution_id',i,'position',1,'mark','50.10','unit','s','status_code','OK','medal','gold','record','games_record','previous_record','50.20 s','record_holder','QA previous holder'))),null,(v->>'result_revision')::int);
+ v:=public.waug_result_action_v1(e,'completed','{}',null,(v->>'result_revision')::int);
+ v:=public.waug_result_action_v1(e,'submit','{}',null,(v->>'result_revision')::int);
+ pub:=public.waug_public_v1('results',jsonb_build_object('event_id',e));
+ perform pg_temp.assert_true(jsonb_array_length(pub->'rows')=0,'Submitted result cannot appear publicly');
+ perform pg_temp.assert_true((public.waug_honours_v1(p_event=>e)->>'total')::int=0,'Submitted awards and records stay private');
+ pub:=public.waug_public_v1('event',jsonb_build_object('event_id',e));
+ perform pg_temp.assert_true(pub->'rows'->0->>'result_text' is null,'Submitted score must be redacted');
+ begin perform public.waug_result_action_v1(e,'verify','{}',null,(v->>'result_revision')::int); raise exception 'ASSERT: self verification allowed';exception when others then if sqlerrm like 'ASSERT:%' then raise;end if;end;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',verifier,'role','authenticated')::text,true);
+ v:=public.waug_result_action_v1(e,'verify','{}',null,(v->>'result_revision')::int);
+ perform set_config('request.jwt.claims','{"sub":"2593fc42-5ce1-47fa-a32f-4a1b588d8f5b","role":"authenticated"}',true);
+ v:=public.waug_result_action_v1(e,'official','{}',null,(v->>'result_revision')::int);
+ perform pg_temp.assert_true(jsonb_array_length(public.waug_public_v1('results',jsonb_build_object('event_id',e))->'rows')=0,'Official signoff without publication stays private');
+ v:=public.waug_result_action_v1(e,'publish','{}',null,(v->>'result_revision')::int);
+ perform pg_temp.assert_true(jsonb_array_length(public.waug_public_v1('results',jsonb_build_object('event_id',e))->'rows')=1,'Official published result visible');
+ perform pg_temp.assert_true(exists(select 1 from public.game_medals where event_id=e and athlete_id=a and medal='gold'),'Medal generated');
+ perform set_config('request.jwt.claims','{"role":"anon"}',true);set local role anon;
+ perform pg_temp.assert_true((public.waug_honours_v1(p_event=>e)->>'total')::int=2,'Official awards and records readable anonymously');
+ perform pg_temp.assert_true((public.waug_honours_v1(p_athlete=>a)->>'total')::int=2,'Honours reach athlete');
+ perform pg_temp.assert_true((public.waug_honours_v1(p_institution=>i)->>'total')::int=2,'Honours reach institution');
+ reset role;
+ perform set_config('request.jwt.claims','{"sub":"2593fc42-5ce1-47fa-a32f-4a1b588d8f5b","role":"authenticated"}',true);
+ perform pg_temp.assert_true((public.waug_honours_v1(p_person=>(select sport_person_id from public.game_athletes where id=a))->>'total')::int=2,'Honours reach permanent person identity');
+ perform pg_temp.assert_true(exists(select 1 from jsonb_array_elements(public.waug_honours_v1(p_event=>e)->'rows') h where h->>'previous_record'='50.20 s'),'Previous verified record preserved');
+
+ perform pg_temp.assert_true((public.waug_public_v1('athletes',jsonb_build_object('athlete_id',a))->'rows'->0->>'medals')::int=1,'Athlete medal record');
+ perform pg_temp.assert_true((public.waug_public_v1('institutions',jsonb_build_object('institution_id',i))->'rows'->0->>'medals')::int=1,'Institution medal record');
+ perform pg_temp.assert_true(jsonb_array_length(public.waug_public_v1('records',jsonb_build_object('athlete_id',a))->'rows')=1,'Games record visible');
+ v:=public.waug_result_action_v1(e,'correction','{}','Official sheet amended',(v->>'result_revision')::int);
+ perform pg_temp.assert_true(not exists(select 1 from public.game_medals where event_id=e),'Correction retracts medals');
+ perform pg_temp.assert_true((public.waug_honours_v1(p_event=>e)->>'total')::int=0,'Correction retracts awards and records');
+ perform pg_temp.assert_true(exists(select 1 from public.games_operations_audit where entity_id=e and action='correction' and before_value->>'verification_status'='official' and after_value->>'verification_status'='corrected' and jsonb_array_length(before_value->'score_detail'->'awards')=1),'Correction retains award history');
+ v:=public.waug_result_action_v1(e,'save',jsonb_build_object('awards','[]'::jsonb,'result_text','50.20 s','performances',jsonb_build_array(jsonb_build_object('athlete_id',a,'institution_id',i,'position',2,'mark','50.20','unit','s','status_code','OK','medal','silver'))),'Corrected result sheet',(v->>'result_revision')::int);
+ v:=public.waug_result_action_v1(e,'submit','{}',null,(v->>'result_revision')::int);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',verifier,'role','authenticated')::text,true);
+ v:=public.waug_result_action_v1(e,'verify','{}',null,(v->>'result_revision')::int);
+ perform set_config('request.jwt.claims','{"sub":"2593fc42-5ce1-47fa-a32f-4a1b588d8f5b","role":"authenticated"}',true);
+ v:=public.waug_result_action_v1(e,'official','{}',null,(v->>'result_revision')::int);
+ v:=public.waug_result_action_v1(e,'publish','{}',null,(v->>'result_revision')::int);
+ perform pg_temp.assert_true((select count(*) from public.game_medals where event_id=e)=1 and exists(select 1 from public.game_medals where event_id=e and medal='silver'),'Corrected medal recalculated without duplicates');
+ perform pg_temp.assert_true(not exists(select 1 from public.game_medals where event_id=e and medal='gold'),'Old medal removed');
+
+ -- One team medal, separately attributed to its approved members.
+ relay:=public.waug_save_record_v1('events',jsonb_build_object('sport_id',s,'title','QA Relay Medal Final','event_date','2026-10-03','event_type','individual','is_medal_event',true));
+ perform public.waug_save_record_v1('entries',jsonb_build_object('event_id',relay,'athlete_id',a,'institution_id',i));
+ perform public.waug_save_record_v1('entries',jsonb_build_object('event_id',relay,'institution_id',i));
+ v:=public.waug_result_action_v1(relay,'live','{}',null,0);
+ v:=public.waug_result_action_v1(relay,'save',jsonb_build_object('result_text','Official relay result','performances',jsonb_build_array(jsonb_build_object('institution_id',i,'position',1,'mark','3:20.10','unit','min','status_code','OK','medal','gold','member_ids',jsonb_build_array(a)))),null,(v->>'result_revision')::int);
+ v:=public.waug_result_action_v1(relay,'completed','{}',null,(v->>'result_revision')::int);
+ path:=g::text||'/'||relay::text||'/'||gen_random_uuid()::text||'.pdf';
+ perform pg_temp.assert_true(private.waug_sheet_access(path,'result'),'Results operator can attach a private sheet in draft');
+ v:=public.waug_result_action_v1(relay,'submit','{}',null,(v->>'result_revision')::int);
+ perform pg_temp.assert_true(not private.waug_sheet_access(path,'result'),'Submitted sheet cannot be silently replaced');
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',verifier,'role','authenticated')::text,true);
+ perform pg_temp.assert_true(private.waug_sheet_access(path,'view'),'Scoped verifier can read supporting sheets');
+ v:=public.waug_result_action_v1(relay,'verify','{}',null,(v->>'result_revision')::int);
+ perform set_config('request.jwt.claims','{"sub":"2593fc42-5ce1-47fa-a32f-4a1b588d8f5b","role":"authenticated"}',true);
+ v:=public.waug_result_action_v1(relay,'official','{}',null,(v->>'result_revision')::int);
+ v:=public.waug_result_action_v1(relay,'publish','{}',null,(v->>'result_revision')::int);
+ perform pg_temp.assert_true((select count(*) from public.game_medals where event_id=relay)=1,'Team award counts once on the institution table');
+ perform pg_temp.assert_true((select count(*) from private.waug_medal_athletes ma join public.game_medals m on m.id=ma.medal_id where m.event_id=relay and ma.athlete_id=a)=1,'Approved team member receives athlete medal attribution');
+ perform pg_temp.assert_true((public.waug_public_v1('athletes',jsonb_build_object('athlete_id',a))->'rows'->0->>'medals')::int=2,'Public athlete total includes individual and team medals');
+ v:=public.waug_result_action_v1(relay,'correction','{}','Approved medal roster changed',(v->>'result_revision')::int);
+ perform pg_temp.assert_true(not exists(select 1 from private.waug_medal_athletes ma join public.game_medals m on m.id=ma.medal_id where m.event_id=relay),'Correction retracts team medal attribution');
+ -- Editor writes use the shared newsroom. Drafts are private; published links are shared.
+ news:=public.waug_newsroom_v1(jsonb_build_object('title','WAUG QA Story','slug','waug-qa-story','content','<p>Controlled test story.</p>','status','Draft','game_sport_id',s,'game_athlete_id',a,'game_institution_id',i));
+ select x->>'id' into nid from jsonb_array_elements(news->'rows') x where x->>'slug'='waug-qa-story';
+ perform pg_temp.assert_true(nid is not null,'Shared newsroom stores an authorised draft');
+ perform set_config('request.jwt.claims','{"role":"anon"}',true);set local role anon;
+ begin perform public.waug_result_sheets_v1(relay);raise exception 'ASSERT: anonymous result sheet access allowed';exception when insufficient_privilege then null;end;
+ perform pg_temp.assert_true(not exists(select 1 from public.blog_posts where id=nid),'Draft story hidden by RLS');
+ reset role;
+ perform set_config('request.jwt.claims','{"sub":"2593fc42-5ce1-47fa-a32f-4a1b588d8f5b","role":"authenticated"}',true);
+ news:=public.waug_newsroom_v1(jsonb_build_object('title','WAUG QA Story','slug','waug-qa-story','content','<p>Controlled test story.</p>','status','Published','game_sport_id',s,'game_athlete_id',a,'game_institution_id',i),nid);
+ perform pg_temp.assert_true(exists(select 1 from jsonb_array_elements(public.waug_public_v1('news',jsonb_build_object('athlete_id',a))->'rows') x where x->>'id'=nid),'Published story reaches related athlete profile');
+ begin update public.blog_posts set status='Draft' where id=nid;raise exception 'ASSERT: direct WAUG newsroom write accepted';exception when insufficient_privilege then null;end;
+ raise notice 'PASS individual result workflow, import, publication, athlete/institution profiles, record and corrected medal history';
+end$$;
+select 'PASS: awards, records, person/athlete/institution projections, anonymous publication, corrections, medals and history' as result;
+rollback;

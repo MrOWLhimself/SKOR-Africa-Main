@@ -1,0 +1,10 @@
+alter table public.teams add column if not exists payer_email text;
+alter table public.teams add column if not exists payment_status text default 'pending';
+alter table public.teams add column if not exists payment_method text default 'paystack';
+alter table public.teams add column if not exists home_town text;
+alter table public.teams add column if not exists team_colours text;
+alter table public.teams add column if not exists player_registration_open boolean default false;
+alter table public.teams add column if not exists team_registration_id text;
+create unique index if not exists payment_records_paystack_reference_unique on public.payment_records(paystack_reference) where paystack_reference is not null;
+create index if not exists teams_paystack_reference_idx on public.teams(paystack_reference) where paystack_reference is not null;
+create index if not exists team_registrations_team_payment_idx on public.team_registrations(team_id,payment_status);

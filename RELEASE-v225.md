@@ -1,0 +1,8 @@
+# Release v225 (app 74.6.206)
+
+- Full time approves the result. When a match ends, the final score is confirmed and the match is marked verified, so final documents no longer stop at "Match must be verified". The SQL also backfills finished matches that had no verification record. Competitions that switched on sign-offs (NPFL 2026/27, Ijebu Premier League, NFAC Super Cup) keep manual review. WAUG is untouched. SQL: supabase/migrations/20261104100000_auto_approve_full_time.sql
+- Organiser fan predictions: a Share button on each match ("What the fans predict": home/draw/away split, most picked score, number of picks, sponsor) and on Top predictors. It opens the phone share sheet for Status, Instagram or X, or saves the image.
+- Downloaded graphics match the preview. All image downloads (prediction cards, match graphics, kickoff, ID cards, certificates, studio templates) now use the browser's own layout, which stops names, scores and labels from overlapping. The QR on prediction cards is drawn on the phone. Long team names shrink and wrap instead of being cut off.
+- Organiser Matches tab: sorted by date and kickoff time with a heading for each day. Matches without a date are listed last by round. Unplayed matches no longer show 0 - 0, and the list shows only the selected season.
+- PDFs are faster. Player ID-card PDFs drew the QR code from an outside website once per player (705 requests for a 705-player competition) and re-downloaded the logo every page. QR codes are now drawn on the device, images are fetched once, shrunk and embedded once, and a slow image host times out after 6 seconds.
+- Registration dashboard: Approved and Pending counts read lower-case statuses ("approved"), so they no longer show 0 when all clubs are approved.

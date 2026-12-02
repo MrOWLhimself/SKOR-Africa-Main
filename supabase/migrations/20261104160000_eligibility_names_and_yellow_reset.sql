@@ -1,0 +1,8 @@
+-- (Applied live 2026-11-04.)
+-- 1) enforce_match_selection_eligibility: the error names the player and matches left, e.g.
+--    "PLAYER_INELIGIBLE [SUSPENDED]: Ayodeji Idris: Player is suspended (1 match left to serve). Remove them from this lineup."
+-- 2) apply_match_event_discipline honours season_discipline_rules.reset_yellows_after_stage: yellows count separately in the
+--    group/league phase and the knockout phase (private.match_is_knockout).
+-- 3) TASFUED Fresher's Cup 7.0: reset_yellows_after_stage = true (organiser rule), and the 9 unserved group-stage
+--    yellow-accumulation bans voided with the note "cleared: yellow cards reset before the knockout stage". Red-card bans kept.
+-- Full SQL as applied is in the migration history (eligibility_message_names_player, reset_yellows_before_knockout).

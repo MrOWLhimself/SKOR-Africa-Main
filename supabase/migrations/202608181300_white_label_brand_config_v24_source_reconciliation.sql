@@ -1,0 +1,1 @@
+-- V24 white-label branding source reconciliation.\nalter table if exists public.multi_sport_games add column if not exists brand_config jsonb not null default '{}'::jsonb;\nalter table if exists public.competition_site_settings add column if not exists brand_config jsonb not null default '{}'::jsonb;\n

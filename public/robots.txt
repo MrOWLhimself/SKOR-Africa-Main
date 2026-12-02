@@ -1,0 +1,58 @@
+# Canonical host: https://skor.africa/
+
+# AI policy for SKOR Africa.
+# Welcome: search engines and AI search / answer assistants that send people to skor.africa
+# (Googlebot, Bingbot, OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, ...): rules below (User-agent: *).
+# Not allowed: crawlers that copy content to train AI models or resell data. Partners can request an API key instead.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: CCBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bytespider
+User-agent: Meta-ExternalAgent
+User-agent: FacebookBot
+User-agent: Diffbot
+User-agent: omgili
+User-agent: ImagesiftBot
+User-agent: cohere-ai
+User-agent: cohere-training-data-crawler
+User-agent: Timpibot
+User-agent: AI2Bot
+User-agent: img2dataset
+User-agent: DataForSeoBot
+Disallow: /
+
+User-agent: *
+Allow: /
+Disallow: /waug2026/admin
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /competition-operations
+Disallow: /media-command
+Disallow: /production-security
+Disallow: /gatig-command
+Disallow: /profile
+Disallow: /wallet
+Disallow: /earnings
+Disallow: /analytics
+Disallow: /reports
+Disallow: /settings
+Disallow: /tournament-dashboard
+Disallow: /create/
+Disallow: /organizer-
+Disallow: /sponsor-command
+Disallow: /referee-dashboard
+Disallow: /scout-dashboard
+Disallow: /lineup-dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /select-role
+Disallow: /claim
+Disallow: /check-in
+
+Sitemap: https://skor.africa/sitemap.xml
+Sitemap: https://skor.africa/news-sitemap.xml

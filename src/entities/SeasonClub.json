@@ -1,0 +1,122 @@
+{
+  "name": "SeasonClub",
+  "type": "object",
+  "properties": {
+    "club_id": {
+      "type": "string",
+      "description": "Reference to permanent Club"
+    },
+    "season_id": {
+      "type": "string",
+      "description": "Reference to Season"
+    },
+    "competition_id": {
+      "type": "string",
+      "description": "Reference to Competition"
+    },
+    "season_manager_id": {
+      "type": "string",
+      "description": "User ID managing the club this season"
+    },
+    "season_manager_email": {
+      "type": "string"
+    },
+    "season_coach_name": {
+      "type": "string"
+    },
+    "registration_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "default": "pending"
+    },
+    "player_registration_open": {
+      "type": "boolean",
+      "default": false
+    },
+    "player_registration_closes_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payment_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "partial",
+        "paid"
+      ],
+      "default": "pending"
+    },
+    "amount_due_kobo": {
+      "type": "integer",
+      "default": 0,
+      "description": "Amount due in kobo (Nigerian currency)"
+    },
+    "amount_paid_kobo": {
+      "type": "integer",
+      "default": 0
+    },
+    "final_position": {
+      "type": "integer",
+      "description": "Final league/tournament position"
+    },
+    "final_stage": {
+      "type": "string",
+      "description": "Final stage reached e.g. Champions, Runner-up, Semi-final"
+    },
+    "matches_played": {
+      "type": "integer",
+      "default": 0
+    },
+    "wins": {
+      "type": "integer",
+      "default": 0
+    },
+    "draws": {
+      "type": "integer",
+      "default": 0
+    },
+    "losses": {
+      "type": "integer",
+      "default": 0
+    },
+    "goals_scored": {
+      "type": "integer",
+      "default": 0
+    },
+    "goals_conceded": {
+      "type": "integer",
+      "default": 0
+    },
+    "yellow_cards": {
+      "type": "integer",
+      "default": 0
+    },
+    "red_cards": {
+      "type": "integer",
+      "default": 0
+    },
+    "points": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "required": [
+    "club_id",
+    "season_id",
+    "competition_id"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

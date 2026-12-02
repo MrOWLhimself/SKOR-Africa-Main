@@ -1,0 +1,4 @@
+import React from 'react';
+import { Undo2, RotateCw } from 'lucide-react';
+const label=v=>String(v||'').replaceAll('_',' ');
+export default function RecentEventFeed({events,onRetry,onUndo}){return <section className="ops-panel"><div className="ops-title"><span>RECENT EVENTS</span><strong>{events.length?`${events.length} loaded`:'No events yet'}</strong></div><div className="recent-feed">{events.slice(0,30).map(e=><div key={e.id} className={`recent-row ${e.local?'pending':''}`}><time>{e.minute??0}:{String(e.second||0).padStart(2,'0')}</time><div><b>{label(e.event_type)} {e.outcome?`· ${label(e.outcome)}`:''}</b><span>Player {e.player_id}</span>{e.local&&<small>{label(e.sync_status)}{e.last_error?` · ${e.last_error}`:''}</small>}</div>{e.local?<button onClick={()=>onRetry?.(e.client_event_id)} title="Retry"><RotateCw/></button>:<button onClick={()=>onUndo?.(e.id)} title="Undo"><Undo2/></button>}</div>)}</div></section>}

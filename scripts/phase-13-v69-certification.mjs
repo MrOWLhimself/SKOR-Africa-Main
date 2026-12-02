@@ -1,0 +1,11 @@
+import fs from 'node:fs';import path from 'node:path';
+const root=process.cwd();const read=p=>fs.readFileSync(path.join(root,p),'utf8');const checks=[];const check=(name,ok,detail='')=>checks.push({name,ok:!!ok,detail});
+const tv=read('src/pages/TournamentView.jsx');
+for(const tab of ['OVERVIEW','MATCHES','TABLE','TEAMS','PLAYERS','STATISTICS','NEWS','SEASON','HISTORY','HALL OF FAME'])check(`public_tab_${tab.toLowerCase().replaceAll(' ','_')}`,tv.includes(`"${tab}"`));
+const rq=read('src/components/matchday/MatchResultQueryPanel.jsx');check('result_query_evidence',rq.includes('p_evidence_paths')&&rq.includes('Evidence'));check('result_query_resolve',rq.includes("'RESOLVE'"));
+const pa=read('src/components/matchday/PostMatchAnalysisEntry.jsx');check('post_match_analysis_rpc',pa.includes('save_post_match_analysis_v69'));check('offline_analysis_guard',pa.includes('isOffline()'));
+const ss=read('src/components/tv/TVSportStatistics.jsx');check('sport_aware_public_stats',ss.includes("sport==='football'")&&ss.includes('attached'));
+const aw=read('src/components/competition/CompetitionAwardsSummary.jsx');for(const key of ['goals','assists','clean_sheets','motm_awards','avg_rating'])check(`awards_${key}`,aw.includes(key));
+const migrations=fs.readdirSync(path.join(root,'supabase/archive/legacy-src-supabase/migrations')).filter(x=>x.includes('v69_0'));check('v69_migrations_present',migrations.length>=2,`${migrations.length} migrations`);
+const pkg=JSON.parse(read('package.json'));check('version_69_3_0',pkg.version==='69.3.0',pkg.version);
+const failed=checks.filter(x=>!x.ok);console.log(JSON.stringify({phase:'6-13',version:pkg.version,checks:checks.length,passed:checks.length-failed.length,failed:failed.length,failures:failed},null,2));process.exit(failed.length?1:0);

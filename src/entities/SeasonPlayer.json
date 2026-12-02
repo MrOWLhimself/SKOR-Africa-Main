@@ -1,0 +1,93 @@
+{
+  "name": "SeasonPlayer",
+  "type": "object",
+  "properties": {
+    "season_id": {
+      "type": "string",
+      "description": "Season ID"
+    },
+    "club_id": {
+      "type": "string",
+      "description": "Club ID"
+    },
+    "profile_id": {
+      "type": "string",
+      "description": "Permanent Skôr Africa player profile ID"
+    },
+    "display_name": {
+      "type": "string"
+    },
+    "position": {
+      "type": "string",
+      "enum": [
+        "Goalkeeper",
+        "Defender",
+        "Midfielder",
+        "Forward",
+        "Other"
+      ]
+    },
+    "jersey_number": {
+      "type": "integer"
+    },
+    "date_of_birth": {
+      "type": "string",
+      "format": "date"
+    },
+    "photo_url": {
+      "type": "string"
+    },
+    "registered_via": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "self_link"
+      ],
+      "default": "manual"
+    },
+    "matches_played": {
+      "type": "integer",
+      "default": 0
+    },
+    "minutes_played": {
+      "type": "integer",
+      "default": 0
+    },
+    "goals": {
+      "type": "integer",
+      "default": 0
+    },
+    "assists": {
+      "type": "integer",
+      "default": 0
+    },
+    "yellow_cards": {
+      "type": "integer",
+      "default": 0
+    },
+    "red_cards": {
+      "type": "integer",
+      "default": 0
+    },
+    "clean_sheets": {
+      "type": "integer",
+      "default": 0,
+      "description": "For goalkeepers"
+    }
+  },
+  "required": [
+    "season_id",
+    "club_id",
+    "display_name"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

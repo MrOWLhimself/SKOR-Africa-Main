@@ -1,0 +1,84 @@
+{
+  "name": "SingleMatchLineup",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "description": "SingleMatchEvent ID"
+    },
+    "team_side": {
+      "type": "string",
+      "enum": [
+        "home",
+        "away"
+      ]
+    },
+    "team_name": {
+      "type": "string"
+    },
+    "formation": {
+      "type": "string",
+      "description": "e.g. 4-3-3, 4-4-2, 3-5-2"
+    },
+    "player_name": {
+      "type": "string"
+    },
+    "player_id": {
+      "type": "string",
+      "description": "Linked PlayerProfile ID if claimed"
+    },
+    "jersey_number": {
+      "type": "number"
+    },
+    "position": {
+      "type": "string",
+      "enum": [
+        "Goalkeeper",
+        "Defender",
+        "Midfielder",
+        "Forward",
+        "Substitute"
+      ]
+    },
+    "is_starter": {
+      "type": "boolean",
+      "default": true
+    },
+    "is_captain": {
+      "type": "boolean",
+      "default": false
+    },
+    "photo_url": {
+      "type": "string"
+    },
+    "subbed_on_minute": {
+      "type": "number"
+    },
+    "subbed_off_minute": {
+      "type": "number"
+    },
+    "match_id": {
+      "type": "string",
+      "description": "Linked unified Match.id"
+    },
+    "team_id": {
+      "type": "string",
+      "description": "Linked club/team id when known"
+    }
+  },
+  "required": [
+    "event_id",
+    "team_side",
+    "player_name"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

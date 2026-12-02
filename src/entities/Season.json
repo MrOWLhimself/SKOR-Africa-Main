@@ -1,0 +1,111 @@
+{
+  "name": "Season",
+  "type": "object",
+  "properties": {
+    "organization_id": {
+      "type": "string"
+    },
+    "competition_id": {
+      "type": "string",
+      "description": "Reference to parent Competition"
+    },
+    "year": {
+      "type": "number",
+      "description": "Season year e.g. 2024, 2025"
+    },
+    "name": {
+      "type": "string",
+      "description": "Season name e.g. 'Season 2024' or 'Edition 5'"
+    },
+    "tournament_id": {
+      "type": "string",
+      "description": "Legacy tournament ID for backwards compatibility during migration"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Draft",
+        "Open",
+        "Live",
+        "Ended"
+      ],
+      "default": "Draft"
+    },
+    "tournament_type": {
+      "type": "string",
+      "enum": [
+        "League",
+        "Knockout",
+        "Group + Knockout",
+        "Round Robin",
+        "Round Robin + Knockout",
+        "Knockout Round"
+      ]
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "registration_fee": {
+      "type": "number",
+      "default": 0,
+      "description": "Registration fee in Naira"
+    },
+    "allow_part_payment": {
+      "type": "boolean",
+      "default": false
+    },
+    "minimum_deposit_percent": {
+      "type": "number",
+      "default": 100
+    },
+    "max_teams": {
+      "type": "number",
+      "default": 16
+    },
+    "victory_points": {
+      "type": "number",
+      "default": 3
+    },
+    "draw_points": {
+      "type": "number",
+      "default": 1
+    },
+    "defeat_points": {
+      "type": "number",
+      "default": 0
+    },
+    "rules": {
+      "type": "string"
+    },
+    "awards": {
+      "type": "string"
+    },
+    "allow_fan_posts": {
+      "type": "boolean",
+      "default": true
+    },
+    "allow_comments": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "competition_id",
+    "year"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.id}}"
+    },
+    "delete": {
+      "created_by": "{{user.id}}"
+    }
+  }
+}

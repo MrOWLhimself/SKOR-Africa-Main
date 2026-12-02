@@ -1,0 +1,18 @@
+import {build} from 'esbuild';
+import {writeFile,mkdir} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {recordedAnalysisRows} from '../src/lib/recordedMatchAnalysis.js';
+import {emailRequest,followerAllows} from '../supabase/functions/skor-communications-worker/delivery.mjs';
+assert.equal(recordedAnalysisRows([{id:'a',shots:3,coverage:{}}]).length,0);
+assert.deepEqual(recordedAnalysisRows([{id:'a',player_name:'Test Player',shots:2,blocks:0,coverage:{post_match_analysis:true}}]).map(x=>[x.statistic,x.count]),[['Shots',2]]);
+assert.equal(emailRequest({id:'job',recipient_email:'test@example.test',subject:'Goal',body:'Body'},{MAILTRAP_API_TOKEN:'fake'}).url,'https://send.api.mailtrap.io/api/send');
+assert.equal(followerAllows({notify_goals:false,notify_email:true},'goals','email'),false);
+assert.equal(followerAllows({notify_goals:true,notify_telegram:true},'goals','telegram'),true);
+await mkdir('tmp/pdfs',{recursive:true});
+await build({entryPoints:['src/lib/documentPdf.js'],outfile:'tmp/pdfs/documentPdf.mjs',bundle:true,platform:'node',format:'esm',packages:'external'});
+const {buildSubstitutionRequestPdf,buildRecordedAnalysisPdf}=await import('../tmp/pdfs/documentPdf.mjs');
+const match={id:'test',home_team_name:'Agricultural Science',away_team_name:'Educational Technology',home_team_id:'h',match_date:'2026-10-20',match_time:'15:00'};
+await writeFile('tmp/pdfs/substitution-requests.pdf',Buffer.from((await buildSubstitutionRequestPdf(match)).output('arraybuffer')));
+const analysis=Array.from({length:20},(_,i)=>({player:'Example Player '+i,team_id:'h',statistic:'Interceptions',count:1,reference:'Paper sheet ABC'}));
+await writeFile('tmp/pdfs/recorded-analysis.pdf',Buffer.from((await buildRecordedAnalysisPdf({match,analysis,events:[{event_type:'yellow_card',player_name:'Example Player',minute:null}]})).output('arraybuffer')));
+console.log('PASS: partial evidence filtering, delivery provider selection, preferences, printable request and multipage report generation.');

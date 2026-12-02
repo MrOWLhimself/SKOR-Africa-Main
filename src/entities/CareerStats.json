@@ -1,0 +1,62 @@
+{
+  "name": "CareerStats",
+  "type": "object",
+  "properties": {
+    "player_id": {
+      "type": "string"
+    },
+    "competition_id": {
+      "type": "string"
+    },
+    "season_id": {
+      "type": "string"
+    },
+    "club_id": {
+      "type": "string"
+    },
+    "appearances": {
+      "type": "number",
+      "default": 0
+    },
+    "goals": {
+      "type": "number",
+      "default": 0
+    },
+    "assists": {
+      "type": "number",
+      "default": 0
+    },
+    "yellow_cards": {
+      "type": "number",
+      "default": 0
+    },
+    "red_cards": {
+      "type": "number",
+      "default": 0
+    },
+    "motm_awards": {
+      "type": "number",
+      "default": 0
+    },
+    "average_rating": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "player_id",
+    "competition_id",
+    "season_id",
+    "club_id"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

@@ -1,0 +1,1 @@
+update public.competitions set description='Nigeria Premier Football League flagship digital league prototype on SKOR Africa, using source-derived official NPFL public data until an official partnership is established.', accent_color='#07843D', status='Active', is_public=true, updated_at=now() where id='npfl';

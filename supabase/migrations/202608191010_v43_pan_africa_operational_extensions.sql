@@ -1,0 +1,1 @@
+-- Applied live as v43_pan_africa_operational_extensions. Extends organisation, single-match, payment, wallet, marketplace and payout records with country/currency context.

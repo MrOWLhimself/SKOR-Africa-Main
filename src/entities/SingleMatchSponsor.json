@@ -1,0 +1,58 @@
+{
+  "name": "SingleMatchSponsor",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string"
+    },
+    "company_name": {
+      "type": "string"
+    },
+    "logo_url": {
+      "type": "string"
+    },
+    "tier": {
+      "type": "string",
+      "enum": ["associate", "official_partner", "title"],
+      "default": "associate"
+    },
+    "tagline": {
+      "type": "string"
+    },
+    "website_url": {
+      "type": "string"
+    },
+    "whatsapp": {
+      "type": "string"
+    },
+    "banner_url": {
+      "type": "string",
+      "description": "Banner shown on event page"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "display_order": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "event_id",
+    "company_name",
+    "tier"
+  ],
+  "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

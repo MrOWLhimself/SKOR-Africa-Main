@@ -1,0 +1,155 @@
+{
+  "name": "TeamRegistration",
+  "type": "object",
+  "properties": {
+    "club_id": {
+      "type": "string",
+      "description": "Permanent Club ID. This is the football identity."
+    },
+    "team_id": {
+      "type": "string",
+      "description": "Legacy TournamentTeam/Team row used by existing fixtures and match engine."
+    },
+    "tournament_id": {
+      "type": "string",
+      "description": "Backing tournament/edition ID."
+    },
+    "season_id": {
+      "type": "string",
+      "description": "Season this club is registered into."
+    },
+    "competition_id": {
+      "type": "string",
+      "description": "Competition this registration belongs to."
+    },
+    "organization_id": {
+      "type": "string"
+    },
+    "display_name": {
+      "type": "string",
+      "description": "Name used in this season/tournament."
+    },
+    "manager_user_id": {
+      "type": "string"
+    },
+    "manager_email": {
+      "type": "string"
+    },
+    "captain_name": {
+      "type": "string"
+    },
+    "captain_whatsapp": {
+      "type": "string"
+    },
+    "registration_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected",
+        "Pending",
+        "Paid",
+        "Partial",
+        "Confirmed",
+        "Rejected"
+      ],
+      "default": "pending"
+    },
+    "payment_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "partial",
+        "paid",
+        "Pending",
+        "Partial",
+        "Paid"
+      ],
+      "default": "pending"
+    },
+    "amount_due_kobo": {
+      "type": "integer",
+      "default": 0
+    },
+    "amount_paid_kobo": {
+      "type": "integer",
+      "default": 0
+    },
+    "matches_played": {
+      "type": "integer",
+      "default": 0
+    },
+    "wins": {
+      "type": "integer",
+      "default": 0
+    },
+    "draws": {
+      "type": "integer",
+      "default": 0
+    },
+    "losses": {
+      "type": "integer",
+      "default": 0
+    },
+    "goals_scored": {
+      "type": "integer",
+      "default": 0
+    },
+    "goals_conceded": {
+      "type": "integer",
+      "default": 0
+    },
+    "points": {
+      "type": "integer",
+      "default": 0
+    },
+    "position": {
+      "type": "integer"
+    },
+    "is_champion": {
+      "type": "boolean",
+      "default": false
+    },
+    "is_runner_up": {
+      "type": "boolean",
+      "default": false
+    },
+    "season_year": {
+      "type": "number"
+    },
+    "squad_reviewed_at": {
+      "type": "string"
+    },
+    "squad_reviewed_by": {
+      "type": "string"
+    },
+    "squad_review_note": {
+      "type": "string"
+    },
+    "squad_submission_status": {
+      "type": "string",
+      "default": "not_submitted"
+    },
+    "submitted_players_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "players_submitted_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "club_id",
+    "tournament_id"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

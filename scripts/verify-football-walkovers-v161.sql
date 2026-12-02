@@ -1,0 +1,40 @@
+-- Run after migration inside a transaction; all fixture and notification writes roll back.
+set local lock_timeout='5s'; set local statement_timeout='30s';
+select set_config('request.jwt.claim.sub','2593fc42-5ce1-47fa-a32f-4a1b588d8f5b',true);
+select set_config('request.jwt.claims','{"sub":"2593fc42-5ce1-47fa-a32f-4a1b588d8f5b","email":"skorafrica.app@gmail.com","role":"authenticated"}',true);
+do $$
+declare m public.matches%rowtype; x jsonb; rid uuid:=gen_random_uuid(); base_points int; base_gf int; gk int; newgk int; rejected boolean;
+begin
+ select * into m from public.matches where id='f421671c-23f3-48a1-b919-66f52a729efd';
+ if m.id is null then raise exception 'Test source fixture missing'; end if;
+ m.id:='walkover-test-'||gen_random_uuid();m.status:='Scheduled';m.result_type:=null;m.actual_kickoff_at:=null;m.home_score:=0;m.away_score:=0;m.match_minute:=0;m.match_clock_second:=0;m.match_clock_running:=false;m.official_verified_lock:=false;m.publication_status:='LIVE';m.match_period:='PRE_MATCH';
+ m.home_team_id:='walkover-home-'||gen_random_uuid();m.away_team_id:='walkover-away-'||gen_random_uuid();
+ insert into public.teams(id,name,tournament_id,competition_id,season_id,registration_status) values(m.home_team_id,'Walkover home test',m.tournament_id,m.competition_id,m.season_id,'Confirmed'),(m.away_team_id,'Walkover away test',m.tournament_id,m.competition_id,m.season_id,'Confirmed');
+ insert into public.matches select m.*;
+ select coalesce((select points from public.standings where tournament_id=m.tournament_id and team_id=m.home_team_id limit 1),0),coalesce((select goals_for from public.standings where tournament_id=m.tournament_id and team_id=m.home_team_id limit 1),0) into base_points,base_gf;
+ select coalesce(sum(clean_sheets),0)::int into gk from public.tournament_players where tournament_id=m.tournament_id and team_id in(m.home_team_id,m.away_team_id);
+ rejected:=false;
+ begin perform public.record_match_walkover(m.id,'wrong-team','No show test decision',gen_random_uuid());exception when others then if sqlerrm like 'Select one of%' then rejected:=true;else raise;end if;end;
+ if not rejected then raise exception 'Wrong team accepted'; end if;
+ perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
+ rejected:=false;
+ begin perform public.record_match_walkover(m.id,m.away_team_id,'No show test decision',gen_random_uuid());exception when others then if sqlerrm like 'Tournament organizer%' then rejected:=true;else raise;end if;end;
+ if not rejected then raise exception 'Outsider accepted'; end if;
+ perform set_config('request.jwt.claim.sub','2593fc42-5ce1-47fa-a32f-4a1b588d8f5b',true);
+ x:=public.record_match_walkover(m.id,m.away_team_id,'No show test decision',rid);
+ if (x->>'home_score')::int<>3 or (x->>'away_score')::int<>0 then raise exception 'Incorrect award'; end if;
+ if not (public.record_match_walkover(m.id,m.away_team_id,'No show test decision',rid)->>'repeated')::boolean then raise exception 'Retry not idempotent';end if;
+ if not exists(select 1 from public.standings where tournament_id=m.tournament_id and team_id=m.home_team_id and points=base_points+3 and goals_for=base_gf+3) then raise exception 'Standings not awarded correctly';end if;
+ if exists(select 1 from public.player_match_records where match_id=m.id) or exists(select 1 from public.player_match_ratings where match_id=m.id) or exists(select 1 from public.tournament_credit_ledger where source_type='match' and source_id=m.id) or exists(select 1 from public.season_suspension_service where match_id=m.id) then raise exception 'Award credited played performance';end if;
+ select coalesce(sum(clean_sheets),0)::int into newgk from public.tournament_players where tournament_id=m.tournament_id and team_id in(m.home_team_id,m.away_team_id);
+ if newgk<>gk then raise exception 'Award changed clean sheets';end if;
+ rejected:=false;
+ begin insert into public.match_events(match_id,event_type,team_id) values(m.id,'goal',m.home_team_id);exception when others then if sqlerrm like 'Walkovers have no%' then rejected:=true;else raise;end if;end;
+ if not rejected then raise exception 'Award accepted played event';end if;
+ rejected:=false;
+ begin update public.matches set home_score=4 where id=m.id;exception when others then if sqlerrm like 'Use the authorized%' then rejected:=true;else raise;end if;end;
+ if not rejected then raise exception 'Direct award edit accepted';end if;
+ if not (public.withdraw_match_walkover(m.id,'Test correction withdrawal')->>'withdrawn')::boolean then raise exception 'Withdrawal failed';end if;
+ if not exists(select 1 from public.matches where id=m.id and status='Scheduled' and home_score=0 and away_score=0) then raise exception 'Fixture not restored';end if;
+ if exists(select 1 from private.football_match_awards where match_id=m.id and revoked_at is null) then raise exception 'Decision not audited as withdrawn';end if;
+end $$;

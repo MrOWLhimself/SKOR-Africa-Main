@@ -1,0 +1,57 @@
+{
+  "name": "ClubHeadToHead",
+  "type": "object",
+  "properties": {
+    "club_a_id": {
+      "type": "string",
+      "description": "First club ID"
+    },
+    "club_b_id": {
+      "type": "string",
+      "description": "Second club ID"
+    },
+    "competition_id": {
+      "type": "string",
+      "description": "Competition context"
+    },
+    "matches_played": {
+      "type": "integer",
+      "default": 0
+    },
+    "club_a_wins": {
+      "type": "integer",
+      "default": 0
+    },
+    "club_b_wins": {
+      "type": "integer",
+      "default": 0
+    },
+    "draws": {
+      "type": "integer",
+      "default": 0
+    },
+    "club_a_goals": {
+      "type": "integer",
+      "default": 0
+    },
+    "club_b_goals": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "required": [
+    "club_a_id",
+    "club_b_id",
+    "competition_id"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

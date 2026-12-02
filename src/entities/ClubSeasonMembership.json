@@ -1,0 +1,65 @@
+{
+  "name": "ClubSeasonMembership",
+  "type": "object",
+  "properties": {
+    "club_id": {
+      "type": "string"
+    },
+    "season_id": {
+      "type": "string"
+    },
+    "competition_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "Paid",
+        "Partial",
+        "Confirmed"
+      ],
+      "default": "Pending"
+    },
+    "amount_due": {
+      "type": "number",
+      "default": 0
+    },
+    "amount_paid": {
+      "type": "number",
+      "default": 0
+    },
+    "paystack_reference": {
+      "type": "string"
+    },
+    "is_invited_from_previous": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this club was invited from the previous season"
+    },
+    "captain_name": {
+      "type": "string"
+    },
+    "captain_whatsapp": {
+      "type": "string"
+    },
+    "payer_email": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "club_id",
+    "season_id",
+    "competition_id"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

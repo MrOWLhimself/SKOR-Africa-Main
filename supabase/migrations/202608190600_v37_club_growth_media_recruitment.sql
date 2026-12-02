@@ -1,0 +1,1 @@
+-- V37 live migration source. Creates club_player_movements, club_trials, club_trial_applications, club_sponsors and club_embed_widgets.\n-- Applied to production as v37_club_growth_media_recruitment.\n

@@ -1,0 +1,104 @@
+{
+  "name": "ClubClaim",
+  "type": "object",
+  "properties": {
+    "club_id": {
+      "type": "string",
+      "description": "ID of the Club being claimed"
+    },
+    "club_name": {
+      "type": "string",
+      "description": "Name of the Club (denormalized for display)"
+    },
+    "claimant_user_id": {
+      "type": "string",
+      "description": "User ID of the person submitting the claim"
+    },
+    "claimant_email": {
+      "type": "string",
+      "description": "Email of the claimant"
+    },
+    "claimant_name": {
+      "type": "string",
+      "description": "Full name of the claimant"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "manager",
+        "coach",
+        "owner",
+        "media_officer",
+        "staff"
+      ],
+      "default": "manager",
+      "description": "Claimant's role at the club"
+    },
+    "proof_text": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Written proof or explanation of connection to the club"
+    },
+    "proof_file_url": {
+      "type": "string",
+      "description": "URL to supporting document or image"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "default": "pending"
+    },
+    "admin_notes": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Internal notes from admin review"
+    },
+    "source_tournament_id": {
+      "type": "string",
+      "description": "Tournament that introduced the club and may approve this claim."
+    },
+    "source_competition_id": {
+      "type": "string",
+      "description": "Competition linked to the originating tournament registration."
+    },
+    "approval_route": {
+      "type": "string",
+      "enum": [
+        "tournament_organizer",
+        "skor_admin"
+      ],
+      "default": "skor_admin",
+      "description": "Who should review this claim first."
+    },
+    "reviewed_by": {
+      "type": "string"
+    },
+    "reviewed_at": {
+      "type": "string"
+    },
+    "review_source": {
+      "type": "string",
+      "enum": [
+        "tournament_organizer",
+        "skor_admin"
+      ]
+    }
+  },
+  "required": [
+    "club_id",
+    "claimant_email",
+    "role"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": null,
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

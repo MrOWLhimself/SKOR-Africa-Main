@@ -1,0 +1,54 @@
+{
+  "name": "SingleMatchFollower",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "user_name": {
+      "type": "string"
+    },
+    "notify_kickoff": {
+      "type": "boolean",
+      "default": true
+    },
+    "notify_goals": {
+      "type": "boolean",
+      "default": true
+    },
+    "notify_fulltime": {
+      "type": "boolean",
+      "default": true
+    },
+    "score_prediction_home": {
+      "type": "number",
+      "description": "Fan's predicted home score"
+    },
+    "score_prediction_away": {
+      "type": "number",
+      "description": "Fan's predicted away score"
+    },
+    "mvp_vote_player_id": {
+      "type": "string"
+    },
+    "mvp_vote_player_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "event_id",
+    "user_id"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": { "created_by": "{{user.email}}" },
+    "delete": { "created_by": "{{user.email}}" }
+  }
+}

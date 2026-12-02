@@ -1,0 +1,85 @@
+import React, { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { skor } from "@/api/skorClient";
+import { getConsentPreferences } from "@/lib/growthMeasurement";
+
+// Only mounted, configured content placements may request ads.
+// Set VITE_ADSENSE_CLIENT in env (e.g. ca-pub-XXXXXXXXXXXXXXXX) to activate real ads
+
+const ENV_CLIENT_ID = import.meta.env.VITE_ADSENSE_CLIENT || "";
+
+const FORMAT_SIZES = {
+  leaderboard: { width: "100%", height: 90, label: "728×90 Leaderboard" },
+  rectangle: { width: "100%", maxWidth: 336, height: 280, label: "336×280 Rectangle" },
+  banner: { width: "100%", height: 60, label: "320×60 Banner" },
+  skyscraper: { width: 160, height: 600, label: "160×600 Skyscraper" },
+  inline: { width: "100%", height: 250, label: "Responsive Inline" },
+};
+
+export default function AdSlot({
+  placement = "default",
+  format = "inline",
+  adSlotId = "",
+  className = "",
+  showLabel = true,
+}) {
+  const adRef = useRef(null);
+  const [marketingConsent, setMarketingConsent] = useState(() => Boolean(getConsentPreferences()?.marketing));
+  useEffect(() => {
+    const changed = () => setMarketingConsent(Boolean(getConsentPreferences()?.marketing));
+    window.addEventListener("skor:consent-changed", changed);
+    return () => window.removeEventListener("skor:consent-changed", changed);
+  }, []);
+  const sizes = FORMAT_SIZES[format] || FORMAT_SIZES.inline;
+  const { data: config } = useQuery({
+    queryKey: ["ad-placement", placement],
+    queryFn: async () => {
+      const [rows, settings] = await Promise.all([
+        skor.supabase.from("ad_placements").select("*").eq("placement_key", placement).maybeSingle(),
+        skor.entities.SiteSetting.list(),
+      ]);
+      if (rows.error) throw rows.error;
+      const map = Object.fromEntries((settings || []).map(x => [x.key, String(x.value || "").trim()]));
+      return { placement: rows.data, clientId: map.adsense_publisher_id || ENV_CLIENT_ID, enabled: map.adsense_enabled === "true" };
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+  const clientId = config?.clientId || ENV_CLIENT_ID;
+  const slotId = adSlotId || config?.placement?.adsense_slot_id || "";
+  const enabled = Boolean(config?.enabled && config?.placement?.is_enabled && marketingConsent);
+
+  const ready = enabled && /^ca-pub-\d+$/.test(clientId) && /^\d+$/.test(String(slotId));
+  useEffect(() => {
+    if (!ready || !adRef.current || adRef.current.dataset.adsbygoogleStatus) return;
+    let script = document.querySelector('script[src^="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]');
+    if (!script) {
+      script = document.createElement("script");
+      script.id = "skor-adsense";
+      script.async = true;
+      script.crossOrigin = "anonymous";
+      script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(clientId)}`;
+      document.head.appendChild(script);
+    }
+    try {
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+    } catch (error) { console.warn('[SKOR ad placement]', error); }
+  }, [ready, clientId, slotId]);
+
+  // Loading, failed, disabled and incomplete placements occupy no page space.
+  if (!ready) return null;
+
+  // Real AdSense ad
+  return (
+    <div className={className} data-ad-placement={placement}>
+      <ins
+        ref={adRef}
+        className="adsbygoogle"
+        style={{ display: "block", width: sizes.width, height: sizes.height }}
+        data-ad-client={clientId}
+        data-ad-slot={slotId}
+        data-ad-format="auto"
+        data-full-width-responsive="true"
+      />
+    </div>
+  );
+}

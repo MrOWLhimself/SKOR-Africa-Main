@@ -1,0 +1,2 @@
+-- Applied live. Score by quarter / set for non-football matches; see public.skor_match_period_scores in the live database
+-- (reads game_events.score_detail via matches.waug_event_id, then sport_engine_event_units).

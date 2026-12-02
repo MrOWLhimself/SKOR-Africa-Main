@@ -1,0 +1,246 @@
+{
+  "name": "SingleMatchEvent",
+  "type": "object",
+  "properties": {
+    "event_name": {
+      "type": "string",
+      "description": "Full event name e.g. 'Social Studies vs Political Science \u2014 Rivalry Night'"
+    },
+    "event_slug": {
+      "type": "string",
+      "description": "URL slug e.g. 'social-studies-vs-political-science-2026'"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "friendly",
+        "exhibition",
+        "charity_match",
+        "all_star_match",
+        "rivalry_match",
+        "derby",
+        "super_cup",
+        "creator_match",
+        "alumni_match",
+        "finals_only"
+      ],
+      "default": "friendly"
+    },
+    "sport": {
+      "type": "string",
+      "enum": [
+        "Football",
+        "Futsal",
+        "Basketball",
+        "Volleyball",
+        "Tennis",
+        "Table Tennis",
+        "Athletics",
+        "EA Sports FC",
+        "Free Fire",
+        "MOBA",
+        "Handball",
+        "Other"
+      ],
+      "default": "Football"
+    },
+    "home_team_id": {
+      "type": "string",
+      "description": "Club entity ID"
+    },
+    "home_team_name": {
+      "type": "string"
+    },
+    "home_team_badge_url": {
+      "type": "string"
+    },
+    "home_team_color": {
+      "type": "string",
+      "description": "Hex colour e.g. #E53935"
+    },
+    "away_team_id": {
+      "type": "string"
+    },
+    "away_team_name": {
+      "type": "string"
+    },
+    "away_team_badge_url": {
+      "type": "string"
+    },
+    "away_team_color": {
+      "type": "string"
+    },
+    "venue_name": {
+      "type": "string"
+    },
+    "venue_city": {
+      "type": "string"
+    },
+    "venue_state": {
+      "type": "string"
+    },
+    "venue_country": {
+      "type": "string",
+      "default": "Nigeria"
+    },
+    "kickoff_datetime": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Full kickoff date and time"
+    },
+    "banner_url": {
+      "type": "string",
+      "description": "Match hero banner image"
+    },
+    "poster_url": {
+      "type": "string",
+      "description": "Match poster image for sharing"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Match preview / story / context"
+    },
+    "hashtags": {
+      "type": "string",
+      "description": "Comma-separated hashtags e.g. #RivalryNight,#SkorAfrica"
+    },
+    "ticket_link": {
+      "type": "string",
+      "description": "External ticketing URL"
+    },
+    "livestream_link": {
+      "type": "string",
+      "description": "YouTube/Facebook Live URL"
+    },
+    "organizer_name": {
+      "type": "string"
+    },
+    "organizer_whatsapp": {
+      "type": "string"
+    },
+    "accent_color": {
+      "type": "string",
+      "default": "#BFFE00",
+      "description": "Event theme colour"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "upcoming",
+        "live",
+        "completed",
+        "cancelled",
+        "postponed"
+      ],
+      "default": "upcoming"
+    },
+    "is_public": {
+      "type": "boolean",
+      "default": true
+    },
+    "allow_fan_comments": {
+      "type": "boolean",
+      "default": true
+    },
+    "allow_fan_media": {
+      "type": "boolean",
+      "default": true
+    },
+    "predict_score_enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "mvp_voting_enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "match_id": {
+      "type": "string",
+      "description": "Linked Match entity ID \u2014 created when event is published"
+    },
+    "home_score": {
+      "type": "number",
+      "default": 0
+    },
+    "away_score": {
+      "type": "number",
+      "default": 0
+    },
+    "went_to_et": {
+      "type": "boolean",
+      "default": false
+    },
+    "went_to_pens": {
+      "type": "boolean",
+      "default": false
+    },
+    "home_score_pens": {
+      "type": "number"
+    },
+    "away_score_pens": {
+      "type": "number"
+    },
+    "man_of_match_name": {
+      "type": "string"
+    },
+    "man_of_match_player_id": {
+      "type": "string"
+    },
+    "post_match_report": {
+      "type": "string",
+      "maxLength": 5000,
+      "description": "Written match report published after full time"
+    },
+    "total_views": {
+      "type": "number",
+      "default": 0
+    },
+    "follower_count": {
+      "type": "number",
+      "default": 0
+    },
+    "source_type": {
+      "type": "string",
+      "default": "single_match"
+    },
+    "organizer_email": {
+      "type": "string"
+    },
+    "organizer_id": {
+      "type": "string"
+    },
+    "home_club_id": {
+      "type": "string",
+      "description": "Canonical SKOR Club.id for home side"
+    },
+    "away_club_id": {
+      "type": "string",
+      "description": "Canonical SKOR Club.id for away side"
+    },
+    "home_team_source": {
+      "type": "string",
+      "description": "skor_club or external"
+    },
+    "away_team_source": {
+      "type": "string",
+      "description": "skor_club or external"
+    }
+  },
+  "required": [
+    "event_name",
+    "sport",
+    "home_team_name",
+    "away_team_name"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

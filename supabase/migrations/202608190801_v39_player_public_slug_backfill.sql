@@ -1,0 +1,1 @@
+update public.player_profiles set public_slug=lower(regexp_replace(coalesce(nullif(full_name,''),'player'),'[^a-zA-Z0-9]+','-','g'))||'-'||left(md5(id),6) where public_slug is null;

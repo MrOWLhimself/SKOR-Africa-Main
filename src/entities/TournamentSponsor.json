@@ -1,0 +1,78 @@
+{
+  "name": "TournamentSponsor",
+  "type": "object",
+  "properties": {
+    "tournament_id": {
+      "type": "string"
+    },
+    "competition_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "logo_url": {
+      "type": "string"
+    },
+    "website_url": {
+      "type": "string"
+    },
+    "tier": {
+      "type": "string",
+      "enum": [
+        "title",
+        "official_sponsor",
+        "official_partner",
+        "gold",
+        "silver",
+        "bronze",
+        "media",
+        "partner",
+        "associate"
+      ],
+      "default": "partner"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    },
+    "company_name": {
+      "type": "string"
+    },
+    "contact_name": {
+      "type": "string"
+    },
+    "contact_email": {
+      "type": "string"
+    },
+    "contact_phone": {
+      "type": "string"
+    },
+    "whatsapp": {
+      "type": "string"
+    },
+    "season_id": {
+      "type": "string"
+    },
+    "sponsorship_value": {
+      "type": "number",
+      "default": 0
+    },
+    "activation_rights": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

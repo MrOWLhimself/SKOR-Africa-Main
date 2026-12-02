@@ -1,0 +1,58 @@
+import React,{useMemo} from 'react';
+import {useQuery} from '@tanstack/react-query';
+import {Link,useSearchParams} from 'react-router-dom';
+import {Archive,ArrowLeft,CalendarDays,MapPin,Trophy,Medal,Users,Flag,ShieldCheck,ChevronRight,History as HistoryIcon} from 'lucide-react';
+import {supabase} from '@/lib/supabase';
+import {usePageMeta} from '@/hooks/usePageMeta';
+
+function yearOf(row){return String(row?.edition||row?.start_date?.slice?.(0,4)||'').trim()}
+function dateRange(row){
+  const fmt=(v)=>v?new Intl.DateTimeFormat('en-NG',{day:'numeric',month:'short',year:'numeric'}).format(new Date(`${v}T12:00:00`)):'TBC';
+  return `${fmt(row.start_date)} – ${fmt(row.end_date)}`;
+}
+
+export default function GatigHistory(){
+  const[sp,setSp]=useSearchParams();
+  usePageMeta({title:'GATIG History & Games Archive | SKOR Africa',description:'GATIG editions, champions, records and permanent Games history on SKOR Africa.',url:'https://skor.africa/gatig/history'});
+
+  const{data:editions=[],isLoading}=useQuery({queryKey:['gatig-history-editions'],queryFn:async()=>{
+    const{data,error}=await supabase.from('multi_sport_games').select('*').or('slug.ilike.%gatig%,name.ilike.%gatig%,short_name.ilike.%gatig%').eq('is_public',true).order('start_date',{ascending:false});
+    if(error)throw error;return data||[];
+  }});
+  const ids=editions.map(g=>g.id);
+  const{data:sports=[]}=useQuery({queryKey:['gatig-history-sports',ids.join(',')],enabled:ids.length>0,queryFn:async()=>{const{data,error}=await supabase.from('game_sports').select('id,game_id,slug,name,status,medal_events_count').in('game_id',ids);if(error)throw error;return data||[];}});
+  const{data:institutions=[]}=useQuery({queryKey:['gatig-history-institutions',ids.join(',')],enabled:ids.length>0,queryFn:async()=>{const{data,error}=await supabase.from('game_institutions').select('id,game_id,name,short_name,logo_url').in('game_id',ids);if(error)throw error;return data||[];}});
+  const{data:hall=[]}=useQuery({queryKey:['gatig-history-hall'],queryFn:async()=>{const{data,error}=await supabase.from('competition_hall_of_fames').select('id,competition_id,season_year,season_name,competition_name,title,record_type,value,player_name,club_name,team_name,tournament_id,source,verified,notes,created_at').or('competition_name.ilike.%gatig%,season_name.ilike.%gatig%,title.ilike.%gatig%').eq('verified',true).order('season_year',{ascending:false});if(error)throw error;return data||[];}});
+  const{data:champions=[]}=useQuery({queryKey:['gatig-history-champions'],queryFn:async()=>{const{data,error}=await supabase.from('gatig_history_champions_v1').select('*');if(error)return[];return data||[];}});const{data:records=[]}=useQuery({queryKey:['gatig-history-records',ids.join(',')],enabled:ids.length>0,queryFn:async()=>{const{data,error}=await supabase.from('sport_records').select('id,record_scope,scope_id,record_key,title,category,holder_person_id,holder_organization_id,value_numeric,value_text,unit,set_at,status,metadata,platform_sport_id').in('scope_id',ids.map(String)).eq('status','verified').order('set_at',{ascending:false}).limit(100);if(error)return[];return data||[];}});
+
+  const selectedYear=sp.get('edition')||yearOf(editions[0]);
+  const selected=editions.find(g=>yearOf(g)===selectedYear)||editions[0];
+  const selectedSports=sports.filter(s=>String(s.game_id)===String(selected?.id));
+  const selectedInstitutions=institutions.filter(i=>String(i.game_id)===String(selected?.id));
+  const selectedHall=hall.filter(h=>String(h.season_year||'')===String(selectedYear));
+  const selectedRecords=records.filter(r=>String(r.scope_id)===String(selected?.id));
+  const selectedChampions=champions.filter(c=>String(c.sport_id)===String(selectedSports[0]?.id)||String(c.sport_slug||'')&&selectedSports.some(s=>s.slug===c.sport_slug)); const archiveSummary=useMemo(()=>({editions:editions.length,sports:new Set(sports.map(s=>s.slug)).size,institutions:new Set(institutions.map(i=>i.name)).size,honours:hall.length,records:records.length}),[editions,sports,institutions,hall,records]);
+
+  if(isLoading)return <div className="min-h-screen bg-[#07110D] grid place-items-center"><div className="h-9 w-9 rounded-full border-2 border-white/10 border-t-[#F6B73C] animate-spin"/></div>;
+  return <div className="min-h-screen bg-[#07110D] text-white">
+    <header className="border-b border-white/10 bg-[#0B2018]"><div className="max-w-7xl mx-auto px-4 sm:px-6 py-8"><Link to="/gatig" className="inline-flex items-center gap-2 text-sm text-white/45 hover:text-white"><ArrowLeft size={15}/> GATIG Games Hub</Link><div className="mt-8 grid lg:grid-cols-[1fr_auto] gap-6 items-end"><div><p className="text-[#F6B73C] text-xs font-black tracking-[.18em]">PERMANENT GAMES RECORD</p><h1 className="mt-2 text-4xl sm:text-6xl font-black">GATIG History</h1><p className="mt-3 max-w-2xl text-white/50">Every GATIG edition, verified champion, Games record and institutional achievement connected to one permanent SKOR archive.</p></div><Archive size={52} className="text-[#F6B73C] opacity-80"/></div></div></header>
+
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <section className="grid grid-cols-2 md:grid-cols-5 gap-3">{[[archiveSummary.editions,'Editions',CalendarDays],[archiveSummary.sports,'Sports',Flag],[archiveSummary.institutions,'Institutions',Users],[archiveSummary.honours,'Verified honours',Trophy],[archiveSummary.records,'Games records',Medal]].map(([v,l,I])=><div key={l} className="rounded-2xl border border-white/10 bg-white/[.035] p-4"><I size={18} className="text-[#F6B73C]"/><div className="mt-4 text-3xl font-black">{v}</div><div className="mt-1 text-xs text-white/35">{l}</div></div>)}</section>
+
+      <section><div className="flex items-end justify-between gap-4 mb-4"><div><p className="text-[10px] uppercase tracking-[.18em] font-black text-[#BFFE00]">GAMES EDITIONS</p><h2 className="text-2xl sm:text-3xl font-black mt-1">Choose an edition</h2></div></div><div className="flex gap-3 overflow-x-auto pb-2">{editions.map(g=>{const y=yearOf(g);const active=String(y)===String(selectedYear);return <button key={g.id} onClick={()=>setSp({edition:y})} className={`shrink-0 min-w-52 rounded-2xl border p-4 text-left ${active?'border-[#F6B73C]/50 bg-[#F6B73C]/10':'border-white/10 bg-white/[.03] hover:bg-white/[.06]'}`}><p className="text-[10px] font-black uppercase tracking-widest text-[#F6B73C]">{g.status||'Archive'}</p><h3 className="mt-2 text-2xl font-black">GATIG {y}</h3><p className="mt-2 text-xs text-white/40">{g.city||'Host city TBC'} · {g.state||''}</p></button>})}{!editions.length&&<div className="rounded-2xl border border-dashed border-white/10 p-6 text-white/35">No public GATIG editions have been published yet.</div>}</div></section>
+
+      {selected&&<>
+        <section className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#113F2E] to-[#07110D] p-6 sm:p-8"><div className="grid lg:grid-cols-[1fr_auto] gap-6"><div><div className="flex flex-wrap gap-2"><span className="rounded-full border border-[#BFFE00]/20 bg-[#BFFE00]/10 px-3 py-1 text-[10px] font-black text-[#BFFE00]">{String(selected.status||'archive').toUpperCase()}</span><span className="rounded-full border border-white/10 px-3 py-1 text-[10px] font-black text-white/55">{selectedSports.length} SPORTS</span><span className="rounded-full border border-white/10 px-3 py-1 text-[10px] font-black text-white/55">{selectedInstitutions.length} INSTITUTIONS</span></div><h2 className="mt-5 text-3xl sm:text-5xl font-black">{selected.short_name||selected.name}</h2>{selected.theme&&<p className="mt-3 text-xl text-white/80">“{selected.theme}”</p>}<div className="mt-5 flex flex-wrap gap-4 text-sm text-white/50"><span className="inline-flex gap-2 items-center"><CalendarDays size={15} className="text-[#F6B73C]"/>{dateRange(selected)}</span><span className="inline-flex gap-2 items-center"><MapPin size={15} className="text-[#F6B73C]"/>{selected.city}, {selected.state}</span></div></div>{selected.slug==='gatig-2026'&&<Link to="/gatig" className="self-end inline-flex items-center gap-2 rounded-xl bg-[#BFFE00] px-5 py-3 font-black text-[#07110D]">Open Games Hub <ChevronRight size={16}/></Link>}</div></section>
+
+        <section className="rounded-3xl border border-white/10 bg-white/[.03] overflow-hidden"><div className="p-5 border-b border-white/10"><p className="text-[10px] font-black tracking-[.18em] text-[#BFFE00]">CHAMPIONS</p><h2 className="text-2xl font-black mt-1">Verified Games winners</h2></div><div className="divide-y divide-white/8">{selectedChampions.length?selectedChampions.map((c,i)=><div key={i} className="p-5 flex items-center justify-between gap-4"><div><p className="font-black">{c.sport_name}</p><p className="text-xs text-white/40">{c.stage} · {c.gender||'Open'}</p></div><p className="font-black text-[#F6B73C]">{c.winner_name||'Verified winner'}</p></div>):<div className="p-7 text-sm text-white/35">No verified champions are published for this edition yet.</div>}</div></section>
+
+        <section className="grid lg:grid-cols-2 gap-5"><div className="rounded-3xl border border-white/10 bg-white/[.03] overflow-hidden"><div className="p-5 border-b border-white/10"><p className="text-[10px] font-black tracking-[.18em] text-[#F6B73C]">HALL OF FAME</p><h2 className="text-2xl font-black mt-1">Verified honours</h2></div>{selectedHall.length?<div className="divide-y divide-white/8">{selectedHall.map(h=><div key={h.id} className="p-5"><div className="flex items-start gap-3"><div className="h-10 w-10 rounded-xl bg-[#F6B73C]/10 grid place-items-center"><Trophy size={18} className="text-[#F6B73C]"/></div><div><p className="text-[10px] uppercase tracking-widest text-white/35">{h.season_name||h.competition_name}</p><h3 className="font-black mt-1">{h.title||String(h.record_type||'Honour').replaceAll('_',' ')}</h3><p className="mt-1 text-sm text-white/60">{h.club_name||h.team_name||h.player_name||'Official record'}</p>{h.notes&&<p className="mt-2 text-xs text-white/35">{h.notes}</p>}<span className="mt-3 inline-flex items-center gap-1 text-[10px] font-black text-[#BFFE00]"><ShieldCheck size={12}/> VERIFIED</span></div></div></div>)}</div>:<div className="p-8 text-sm text-white/35">Verified champions and individual honours will appear here as they are published to SKOR History.</div>}</div>
+
+        <div className="rounded-3xl border border-white/10 bg-white/[.03] overflow-hidden"><div className="p-5 border-b border-white/10"><p className="text-[10px] font-black tracking-[.18em] text-[#BFFE00]">GAMES RECORDS</p><h2 className="text-2xl font-black mt-1">Records set at this edition</h2></div>{selectedRecords.length?<div className="divide-y divide-white/8">{selectedRecords.map(r=><div key={r.id} className="p-5"><p className="font-black">{r.title}</p><p className="mt-1 text-sm text-white/55">{r.value_text||[r.value_numeric,r.unit].filter(Boolean).join(' ')}</p><p className="mt-2 text-[10px] uppercase tracking-widest text-white/30">{r.category||r.record_key}</p></div>)}</div>:<div className="p-8 text-sm text-white/35">Official GATIG records will populate here when verified sport records are written against this Games edition.</div>}</div></section>
+
+        <section className="rounded-3xl border border-white/10 bg-white/[.025] p-6"><div className="flex gap-3 items-center"><HistoryIcon className="text-[#F6B73C]"/><div><p className="font-black">How the archive grows</p><p className="mt-1 text-sm text-white/40">New GATIG editions added to the Games registry automatically join this archive. Champions, individual awards, records, medal tables and athlete histories remain attached to their original edition.</p></div></div></section>
+      </>}
+    </main>
+  </div>
+}

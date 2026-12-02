@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skôr Africa — Offline</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0A0A0A;
+      color: #ffffff;
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 64px;
+      color: #BFFE00;
+      letter-spacing: 4px;
+      margin-bottom: 8px;
+    }
+
+    .tagline {
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.35);
+      margin-bottom: 56px;
+    }
+
+    /* WiFi searching animation */
+    .wifi-icon {
+      width: 80px;
+      height: 60px;
+      margin: 0 auto 32px;
+      position: relative;
+    }
+
+    .wifi-arc {
+      position: absolute;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      border-top-color: rgba(191, 254, 0, 0.25);
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      animation: wifiPulse 1.5s ease-in-out infinite;
+    }
+
+    .wifi-arc:nth-child(1) { width: 20px; height: 20px; animation-delay: 0s; border-top-color: rgba(191,254,0,0.9); }
+    .wifi-arc:nth-child(2) { width: 40px; height: 40px; animation-delay: 0.2s; border-top-color: rgba(191,254,0,0.55); }
+    .wifi-arc:nth-child(3) { width: 60px; height: 60px; animation-delay: 0.4s; border-top-color: rgba(191,254,0,0.25); }
+
+    .wifi-dot {
+      width: 8px; height: 8px;
+      background: #BFFE00;
+      border-radius: 50%;
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    @keyframes wifiPulse {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
+
+    h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 28px;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    p {
+      color: rgba(255,255,255,0.55);
+      font-size: 15px;
+      line-height: 1.6;
+      max-width: 320px;
+      margin: 0 auto 32px;
+    }
+
+    .cached-link {
+      display: inline-block;
+      background: rgba(191,254,0,0.1);
+      border: 1px solid rgba(191,254,0,0.3);
+      color: #BFFE00;
+      padding: 14px 28px;
+      border-radius: 16px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 12px;
+      transition: background 0.2s;
+    }
+
+    .cached-link:hover { background: rgba(191,254,0,0.2); }
+
+    .retry-btn {
+      background: #BFFE00;
+      color: #0A0A0A;
+      border: none;
+      padding: 14px 32px;
+      border-radius: 16px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 18px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      display: block;
+      margin: 0 auto 12px;
+    }
+
+    .retry-btn:hover { opacity: 0.9; }
+  </style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9371028335002747"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="logo">SKÔR</div>
+  <div class="tagline">Africa</div>
+
+  <div class="wifi-icon">
+    <div class="wifi-arc"></div>
+    <div class="wifi-arc"></div>
+    <div class="wifi-arc"></div>
+    <div class="wifi-dot"></div>
+  </div>
+
+  <h1>YOU ARE OFFLINE</h1>
+  <p>Check your connection to see live scores. Your last viewed tournament may still be available below.</p>
+
+  <button class="retry-btn" onclick="window.location.reload()">TRY AGAIN</button>
+
+  <div id="cached-tournament"></div>
+
+  <script>
+    // Show cached tournament link if available
+    const lastTournament = localStorage.getItem('skor_last_tournament');
+    if (lastTournament) {
+      try {
+        const t = JSON.parse(lastTournament);
+        const container = document.getElementById('cached-tournament');
+        container.innerHTML = `
+          <a class="cached-link" href="/tournament?id=${t.id}">
+            View your last tournament: ${t.name} →
+          </a>
+        `;
+      } catch(e) {}
+    }
+  </script>
+</body>
+</html>

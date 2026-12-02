@@ -1,0 +1,29 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { CreditCard, FileText, RefreshCcw, XCircle } from 'lucide-react';
+import { toast } from 'sonner';
+import { clubBillingService } from '@/lib/clubBillingService';
+
+const money=(n=0,c='NGN')=>new Intl.NumberFormat('en-NG',{style:'currency',currency:c,maximumFractionDigits:0}).format(Number(n||0)/100);
+const date=(v)=>v?new Date(v).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}):'No expiry';
+export default function ClubBillingPanel({club}){
+ const qc=useQueryClient();const[reason,setReason]=useState('');
+ const{data={},isLoading,error}=useQuery({queryKey:['club-billing',club?.id],queryFn:()=>clubBillingService.overview(club.id),enabled:!!club?.id});
+ const act=useMutation({mutationFn:({action})=>action==='cancel'?clubBillingService.cancel(club.id,reason):clubBillingService.resume(club.id),onSuccess:()=>{qc.invalidateQueries({queryKey:['club-billing',club.id]});toast.success('Subscription updated')},onError:e=>toast.error(e?.message||'Subscription update failed')});
+ const checkout=useMutation({mutationFn:async(code)=>{const cb=`${window.location.origin}/club-pro/welcome?club_id=${encodeURIComponent(club.id)}&product=${encodeURIComponent(code)}`;const r=await clubBillingService.checkout(club.id,code,cb);window.location.assign(r.authorization_url)},onError:e=>toast.error(e?.message||'Checkout failed')});
+ if(isLoading)return <div className="rounded-2xl border border-border p-6 text-sm text-muted-foreground">Loading billing...</div>;
+ if(error)return <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-6 text-sm">{error.message}</div>;
+ const s=data.subscription||{},e=data.entitlement||{},products=data.products||[],paid=['club_pro','club_pro_plus','club_enterprise'].includes(e.plan_key),cancelled=!!s.cancel_at_period_end;
+ return <div className="space-y-5">
+  <div className="rounded-[2rem] border border-primary/20 bg-[radial-gradient(circle_at_90%_10%,rgba(191,254,0,.14),transparent_35%),#09100a] p-6">
+   <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"><div><p className="text-xs font-black uppercase tracking-[.18em] text-primary">Club Billing</p><h3 className="mt-1 text-2xl font-black">{club.name} subscription</h3><p className="mt-2 text-sm text-muted-foreground">Payments, renewal dates, invoices and communication credits in one place.</p></div><div className="flex gap-2"><Badge className="capitalize">{String(e.plan_key||'club_basic').replaceAll('_',' ')}</Badge><Badge variant="outline">{s.status||e.status||'active'}</Badge></div></div>
+   <div className="mt-5 grid gap-3 sm:grid-cols-3"><div className="rounded-2xl border border-white/10 bg-white/[.04] p-4"><p className="text-xs uppercase text-white/40">Current period ends</p><p className="mt-1 font-black">{date(s.current_period_end||e.ends_at)}</p></div><div className="rounded-2xl border border-white/10 bg-white/[.04] p-4"><p className="text-xs uppercase text-white/40">Renewal</p><p className="mt-1 font-black capitalize">{s.renewal_mode||'manual'}</p></div><div className="rounded-2xl border border-white/10 bg-white/[.04] p-4"><p className="text-xs uppercase text-white/40">Email credits</p><p className="mt-1 font-black">{Number(data.communications?.remaining_email_credits||0).toLocaleString()}</p></div></div>
+  </div>
+  <div className="grid gap-5 lg:grid-cols-2">
+   <div className="rounded-3xl border border-border bg-card p-5"><div className="flex items-center gap-2"><CreditCard className="h-5 w-5 text-primary"/><h4 className="font-black">Plan management</h4></div><div className="mt-4 space-y-3">{products.filter(p=>p.product_type==='subscription').map(p=><div key={p.code} className="flex items-center justify-between gap-4 rounded-2xl border border-border p-4"><div><p className="font-bold">{p.name}</p><p className="text-xs text-muted-foreground">{p.price_minor?`${money(p.price_minor,p.currency)} / month`:'Custom pricing'}</p></div>{p.code===e.plan_key?<Badge>Current</Badge>:p.checkout_enabled&&<Button size="sm" onClick={()=>checkout.mutate(p.code)} disabled={checkout.isPending}>{e.plan_key==='club_pro'&&p.code==='club_pro_plus'?'Upgrade':'Choose'}</Button>}</div>)}</div>{paid&&<div className="mt-5 border-t border-border pt-4">{cancelled?<Button variant="outline" onClick={()=>act.mutate({action:'resume'})} disabled={act.isPending}><RefreshCcw className="mr-2 h-4 w-4"/>Keep subscription active</Button>:<><input className="mb-2 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm" value={reason} onChange={e=>setReason(e.target.value)} placeholder="Optional cancellation reason"/><Button variant="destructive" onClick={()=>act.mutate({action:'cancel'})} disabled={act.isPending}><XCircle className="mr-2 h-4 w-4"/>Cancel at period end</Button></>}</div>}</div>
+   <div className="rounded-3xl border border-border bg-card p-5"><div className="flex items-center gap-2"><FileText className="h-5 w-5 text-primary"/><h4 className="font-black">Invoices and payment history</h4></div><div className="mt-4 space-y-3">{(data.invoices||[]).slice(0,10).map(i=><div key={i.id} className="rounded-2xl border border-border p-4"><div className="flex items-center justify-between gap-3"><div><p className="font-bold">{i.invoice_number}</p><p className="text-xs text-muted-foreground">{date(i.paid_at||i.issued_at)}</p></div><div className="text-right"><p className="font-black">{money(i.total_minor,i.currency)}</p><Badge variant="outline" className="capitalize">{i.status}</Badge></div></div></div>)}{!(data.invoices||[]).length&&<p className="text-sm text-muted-foreground">No invoices yet. New verified club purchases will create an invoice automatically.</p>}</div></div>
+  </div>
+ </div>
+}

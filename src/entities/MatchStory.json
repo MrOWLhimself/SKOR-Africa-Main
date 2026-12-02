@@ -1,0 +1,27 @@
+{
+  "name": "MatchStory",
+  "fields": {
+    "title": "string",
+    "slug": "string",
+    "summary": "string",
+    "body": "string",
+    "story_type": "string",
+    "cover_image": "string",
+    "match_id": "string",
+    "player_id": "string",
+    "club_id": "string",
+    "competition_id": "string",
+    "status": "string",
+    "views": "number"
+  },
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

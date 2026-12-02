@@ -1,0 +1,116 @@
+{
+  "name": "CompetitionHallOfFame",
+  "type": "object",
+  "properties": {
+    "competition_id": {
+      "type": "string"
+    },
+    "season_id": {
+      "type": "string",
+      "description": "Season ID for season-specific records"
+    },
+    "record_type": {
+      "type": "string",
+      "enum": [
+        "season_champion",
+        "runner_up",
+        "third_place",
+        "all_time_top_scorer",
+        "all_time_top_assist",
+        "all_time_club_record",
+        "top_scorer",
+        "best_player",
+        "mvp",
+        "best_goalkeeper",
+        "best_defender",
+        "fair_play",
+        "golden_boot",
+        "clean_sheet_king",
+        "record"
+      ]
+    },
+    "player_id": {
+      "type": "string",
+      "description": "Player ID if record is player-related"
+    },
+    "club_id": {
+      "type": "string",
+      "description": "Club ID if record is club-related"
+    },
+    "value": {
+      "type": "number",
+      "description": "Value of the record (goals, appearances, etc.)",
+      "default": 0
+    },
+    "notes": {
+      "type": "string"
+    },
+    "tournament_id": {
+      "type": "string"
+    },
+    "historical_season_id": {
+      "type": "string"
+    },
+    "team_id": {
+      "type": "string"
+    },
+    "club_name": {
+      "type": "string"
+    },
+    "team_name": {
+      "type": "string"
+    },
+    "profile_id": {
+      "type": "string"
+    },
+    "player_name": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "season_year": {
+      "type": "number"
+    },
+    "season_name": {
+      "type": "string"
+    },
+    "competition_name": {
+      "type": "string"
+    },
+    "is_all_time": {
+      "type": "boolean",
+      "default": false
+    },
+    "source": {
+      "type": "string",
+      "default": "history_engine"
+    },
+    "verified": {
+      "type": "boolean",
+      "default": false
+    },
+    "season_start_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "season_end_date": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "competition_id",
+    "record_type"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

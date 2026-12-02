@@ -1,0 +1,164 @@
+{
+  "name": "Club",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Club/team name"
+    },
+    "slug": {
+      "type": "string",
+      "description": "URL-friendly slug"
+    },
+    "badge_url": {
+      "type": "string",
+      "description": "Club badge/crest image"
+    },
+    "colours": {
+      "type": "string",
+      "description": "Club colours e.g. 'Black and Gold'"
+    },
+    "institution_name": {
+      "type": "string",
+      "description": "Institution name e.g. 'University of Lagos'"
+    },
+    "institution_type": {
+      "type": "string",
+      "enum": [
+        "school",
+        "community",
+        "company",
+        "open"
+      ],
+      "description": "Type of institution"
+    },
+    "department": {
+      "type": "string",
+      "description": "Department or faculty e.g. 'Faculty of Law'"
+    },
+    "home_city": {
+      "type": "string"
+    },
+    "home_state": {
+      "type": "string"
+    },
+    "founded_on_skor": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When club was registered on Sk\u00f4r"
+    },
+    "total_seasons": {
+      "type": "integer",
+      "default": 0,
+      "description": "Total seasons played"
+    },
+    "total_matches": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_wins": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_draws": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_losses": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_goals_scored": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_goals_conceded": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_yellow_cards": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_red_cards": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_trophies": {
+      "type": "integer",
+      "default": 0
+    },
+    "manager_user_id": {
+      "type": "string"
+    },
+    "manager_email": {
+      "type": "string"
+    },
+    "captain_name": {
+      "type": "string"
+    },
+    "captain_whatsapp": {
+      "type": "string"
+    },
+    "registration_kind": {
+      "type": "string",
+      "default": "club"
+    },
+    "subdomain": {
+      "type": "string"
+    },
+    "all_time_points": {
+      "type": "number",
+      "default": 0
+    },
+    "last_history_sync_at": {
+      "type": "string"
+    },
+    "seo_title": {
+      "type": "string",
+      "description": "SEO title for public microsite"
+    },
+    "seo_description": {
+      "type": "string",
+      "description": "SEO description for public microsite"
+    },
+    "share_image_url": {
+      "type": "string",
+      "description": "OpenGraph/Twitter share image"
+    },
+    "custom_domain_status": {
+      "type": "string",
+      "enum": [
+        "not_configured",
+        "pending_dns",
+        "active",
+        "failed"
+      ],
+      "default": "not_configured"
+    },
+    "custom_domain_verified_at": {
+      "type": "string"
+    },
+    "last_resolved_at": {
+      "type": "string"
+    },
+    "custom_domain": {
+      "type": "string",
+      "description": "Optional club custom domain"
+    }
+  },
+  "required": [
+    "name",
+    "institution_type"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

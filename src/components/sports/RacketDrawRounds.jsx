@@ -1,0 +1,14 @@
+import React,{useState} from 'react';
+import {Link} from 'react-router-dom';
+import {drawRounds,resultLabel} from '@/lib/sportPublicDetails';
+import {publishedScore} from '@/lib/sportPublicPresentation';
+import SportScoreUnits from './SportScoreUnits';
+export default function RacketDrawRounds({sport,matches,details=[],dark=true}){
+ const [category,setCategory]=useState('all');
+ const rounds=drawRounds(matches,details),categories=[...new Set(rounds.map(r=>r.category))],muted=dark?'text-white/50':'text-slate-600';
+ const matchIds=new Set(matches.map(m=>String(m.id)));
+ return <section className="min-w-0 space-y-4" aria-label={`${sport} draw`}>
+ <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-xl font-bold">Draw and rounds</h3><label className="flex items-center gap-2 text-sm">Category<select className="min-h-11 max-w-full rounded-xl border border-slate-400/30 bg-transparent px-3" value={category} onChange={e=>setCategory(e.target.value)}><option value="all" className="text-black">All categories</option>{categories.map(c=><option key={c} value={c} className="text-black">{c}</option>)}</select></label></div>
+ {!rounds.length?<p className={muted}>The draw will appear once confirmed by the organiser.</p>:<div className="flex gap-4 overflow-x-auto pb-4 snap-x">{rounds.filter(r=>category==='all'||r.category===category).map(r=><section key={r.key} className="w-full min-w-[260px] max-w-sm shrink-0 snap-start space-y-3 sm:w-80"><h4 className="font-semibold">{r.round}</h4><p className={`text-xs capitalize ${muted}`}>{r.category.replaceAll('_',' ')}</p>{r.matches.map(m=><article key={m.id} className={`rounded-2xl border p-4 ${dark?'border-white/10 bg-white/[.025]':'border-slate-200 bg-white'}`}><Link to={`/matches/${encodeURIComponent(m.id)}`} className="inline-flex min-h-11 items-center break-words font-bold underline decoration-transparent hover:decoration-current">{m.home_team_name||m.home_name||'Participant to be confirmed'} vs {m.away_team_name||m.away_name||'Participant to be confirmed'}</Link>{publishedScore({...m,games_result_status:m.sport_detail.result_status||m.games_result_status})&&<p className="mt-2 text-xl font-bold">{m.home_score} : {m.away_score}</p>}<p className={`mt-2 text-xs ${muted}`}>{[m.match_date,m.match_time,m.status,resultLabel(m,m.sport_detail)].filter(Boolean).join(' · ')}</p><SportScoreUnits match={m} detail={m.sport_detail} sport={sport} dark={dark}/>{m.sport_detail.next_match_id&&matchIds.has(String(m.sport_detail.next_match_id))&&<Link to={`/matches/${encodeURIComponent(m.sport_detail.next_match_id)}`} className="mt-3 inline-flex min-h-11 items-center text-xs underline">Winner advances to next match{m.sport_detail.next_slot?` (${m.sport_detail.next_slot})`:''}</Link>}</article>)}</section>)}</div>}
+ </section>;
+}

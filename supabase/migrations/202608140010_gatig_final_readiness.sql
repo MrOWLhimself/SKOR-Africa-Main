@@ -1,0 +1,9 @@
+-- GATIG Final Readiness: accreditation/check-in, backup/export audit,
+-- Games predictions, graphics audit, report wiring and readiness QA.
+-- Applied to production on 2026-08-14.
+-- See live schema/functions: game_accreditation_cards, game_checkins,
+-- game_backup_exports, game_predictions, game_prediction_campaigns,
+-- game_graphic_exports, issue_game_accreditation, checkin_game_accreditation,
+-- save_game_prediction, settle_game_predictions,
+-- generate_game_backup_snapshot, generate_game_report_snapshot,
+-- gatig_readiness_audit.

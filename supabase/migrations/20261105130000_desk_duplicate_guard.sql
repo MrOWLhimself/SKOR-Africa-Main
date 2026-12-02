@@ -1,0 +1,5 @@
+-- (Applied live 2026-11-05.) Two operators on one match recorded a goal twice and full time three times.
+-- private.desk_duplicate_guard (trigger a_00_desk_duplicate_guard on match_events, BEFORE INSERT), live recording only
+-- (auth.uid() present, non-WAUG): repeat kickoff/half_time/second_half_start/full_time are skipped; a goal for the same
+-- team within 30 seconds of another is refused with a message naming the earlier goal. Duplicate FUOYE period events
+-- (3 full_time rows) were voided, keeping the first.

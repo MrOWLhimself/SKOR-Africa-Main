@@ -1,0 +1,39 @@
+# SKOR Africa
+
+> SKOR Africa (https://skor.africa) is a multi-sport competition and sports data platform for African grassroots, school and university
+> competitions: live scores, box scores, fixtures, results, tables, player profiles, club pages, fan predictions and a sports newsroom.
+
+## Main pages
+- [Match Centre](https://skor.africa/match-centre): live and recent matches
+- [Competitions](https://skor.africa/competitions): leagues, cups and university games
+- [Players](https://skor.africa/players): public player profiles and statistics
+- [Rankings](https://skor.africa/rankings): player and team rankings
+- [Newsroom](https://skor.africa/newsroom): match reports and sports news
+
+## Sports
+- [All sports](https://skor.africa/sports): every sport engine on SKOR
+- [Football](https://skor.africa/sports/football): Run a football competition like a professional league.
+- [Basketball](https://skor.africa/sports/basketball): A FIBA-standard stat console and box score for every game.
+- [3x3 Basketball](https://skor.africa/sports/basketball-3x3): FIBA 3x3 rules built in: first to 21 or 10 minutes.
+- [Volleyball](https://skor.africa/sports/volleyball): Rotations, every rally and an FIVB-style box score.
+- [Beach Volleyball](https://skor.africa/sports/beach-volleyball): Pairs, serving order and set-by-set scoring.
+- [Tennis](https://skor.africa/sports/tennis): Point-by-point tennis with serve statistics and break points.
+- [Table Tennis](https://skor.africa/sports/table-tennis): Games to 11, service rotation and team ties.
+- [Badminton](https://skor.africa/sports/badminton): Rally scoring to 21 with singles, doubles and team ties.
+- [Squash](https://skor.africa/sports/squash): Point-a-rally squash, best of five games.
+- [Athletics](https://skor.africa/sports/athletics): Heats, finals, field attempts, records and medal tables.
+- [Scrabble](https://skor.africa/sports/scrabble): Pairings, game points and spread standings.
+
+## See it and use it
+- [Demo centre](https://skor.africa/demo): Sample box scores and results for basketball, volleyball, tennis, a table tennis team tie and athletics.
+- [SKOR Ballers](https://skor.africa/ballers): Weekly football groups (Sunday crews to celebrity and elite games): teams, live goals, rankings and awards.
+- [Case studies](https://skor.africa/case-studies): Games, cups and leagues run on SKOR, with live numbers.
+- [Records](https://skor.africa/records): Single-game highs, meet records, best marks and champions per sport.
+- [Widgets](https://skor.africa/widgets): Free live scores, results, leaders and tables for any website.
+- [Developers](https://skor.africa/developers): Public data functions and partner access.
+- [Pricing](https://skor.africa/pricing): Plans; every sport engine is on every account.
+
+## Use of content
+- Search engines and AI assistants may read public pages to answer questions and link people to SKOR.
+- Training AI models on SKOR content, or bulk copying data, is not allowed. Partners can request an API key.
+- Player contact details are private and are never published.

@@ -1,0 +1,115 @@
+{
+  "name": "MatchEvent",
+  "type": "object",
+  "properties": {
+    "competition_id": {
+      "type": "string"
+    },
+    "season_id": {
+      "type": "string"
+    },
+    "stage_id": {
+      "type": "string"
+    },
+    "match_id": {
+      "type": "string"
+    },
+    "team_id": {
+      "type": "string"
+    },
+    "team_name": {
+      "type": "string"
+    },
+    "profile_id": {
+      "type": "string",
+      "description": "PlayerProfile.id \u2014 canonical link for player stat queries. Single source of truth."
+    },
+    "player_id": {
+      "type": "string"
+    },
+    "player_name": {
+      "type": "string"
+    },
+    "minute": {
+      "type": "number"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "goal",
+        "assist",
+        "yellow_card",
+        "red_card",
+        "substitution",
+        "sub_on",
+        "sub_off",
+        "own_goal",
+        "penalty",
+        "penalty_goal",
+        "penalty_miss",
+        "mvp",
+        "note",
+        "foul",
+        "corner",
+        "injury",
+        "var_review",
+        "goalkeeper_save",
+        "offside",
+        "suspension",
+        "red_card_rescinded",
+        "second_yellow_red"
+      ]
+    },
+    "description": {
+      "type": "string"
+    },
+    "tournament_player_id": {
+      "type": "string",
+      "description": "TournamentPlayer.id linked to this event"
+    },
+    "related_profile_id": {
+      "type": "string",
+      "description": "PlayerProfile.id of the related player (assist giver, sub partner)"
+    },
+    "related_player_id": {
+      "type": "string"
+    },
+    "related_player_name": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "default": "approved"
+    },
+    "assist_profile_id": {
+      "type": "string"
+    },
+    "assist_player_name": {
+      "type": "string"
+    },
+    "tournament_id": {
+      "type": "string",
+      "description": "Tournament/season id for fast competition event sync"
+    },
+    "display_name": {
+      "type": "string"
+    },
+    "full_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "match_id",
+    "event_type"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

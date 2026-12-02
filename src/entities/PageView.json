@@ -1,0 +1,51 @@
+{
+  "name": "PageView",
+  "type": "object",
+  "properties": {
+    "visitor_id": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "page_path": {
+      "type": "string"
+    },
+    "page_type": {
+      "type": "string"
+    },
+    "traffic_source": {
+      "type": "string"
+    },
+    "device_type": {
+      "type": "string"
+    },
+    "browser": {
+      "type": "string"
+    },
+    "country": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "entered_at": {
+      "type": "string"
+    },
+    "is_bounce": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

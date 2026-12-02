@@ -1,0 +1,75 @@
+{
+  "name": "AuditLog",
+  "type": "object",
+  "properties": {
+    "action_type": {
+      "type": "string",
+      "enum": [
+        "match_result_update",
+        "match_event_create",
+        "match_event_delete",
+        "player_update",
+        "team_update",
+        "team_delete",
+        "standing_rebuild",
+        "tournament_delete",
+        "tournament_archive",
+        "stats_rebuild",
+        "role_change",
+        "club_claim",
+        "registration_approve"
+      ],
+      "description": "Type of audited action"
+    },
+    "entity_type": {
+      "type": "string",
+      "description": "Entity type affected (Match, MatchEvent, Standing, Team, etc.)"
+    },
+    "entity_id": {
+      "type": "string",
+      "description": "ID of the affected entity"
+    },
+    "competition_id": {
+      "type": "string",
+      "description": "Competition context"
+    },
+    "tournament_id": {
+      "type": "string",
+      "description": "Tournament context"
+    },
+    "match_id": {
+      "type": "string",
+      "description": "Match context"
+    },
+    "performed_by": {
+      "type": "string",
+      "description": "User ID or email of the actor"
+    },
+    "old_value": {
+      "type": "string",
+      "description": "JSON-serialized previous state"
+    },
+    "new_value": {
+      "type": "string",
+      "description": "JSON-serialized new state"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of the action (set automatically via created_date)"
+    }
+  },
+  "required": ["action_type", "entity_type"],
+  "rls": {
+    "create": null,
+    "read": {
+      "user_condition": { "role": "admin" }
+    },
+    "update": {
+      "user_condition": { "role": "admin" }
+    },
+    "delete": {
+      "user_condition": { "role": "admin" }
+    }
+  }
+}

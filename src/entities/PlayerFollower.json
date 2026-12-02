@@ -1,0 +1,20 @@
+{
+  "name": "PlayerFollower",
+  "fields": {
+    "user_id": "string",
+    "user_name": "string",
+    "player_id": "string",
+    "player_name": "string",
+    "points": "number"
+  },
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

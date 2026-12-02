@@ -1,0 +1,21 @@
+{
+  "name": "FanReaction",
+  "fields": {
+    "user_id": "string",
+    "user_name": "string",
+    "target_type": "string",
+    "target_id": "string",
+    "reaction_type": "string",
+    "points_awarded": "number"
+  },
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

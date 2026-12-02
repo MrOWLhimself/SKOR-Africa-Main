@@ -1,0 +1,9 @@
+alter table public.matches add column if not exists match_minute integer not null default 0;
+alter table public.matches add column if not exists match_period text not null default 'Pre-Match';
+alter table public.media_assets add column if not exists status text not null default 'published';
+create index if not exists idx_media_assets_status_created_at on public.media_assets(status, created_at desc);
+with ranked as (select id,row_number() over(partition by lower(trim(email)) order by created_at asc nulls last,id) rn from public.newsletter_subscribers where email is not null and trim(email)<>'') delete from public.newsletter_subscribers n using ranked r where n.id=r.id and r.rn>1;
+update public.newsletter_subscribers set email=lower(trim(email)) where email is not null;
+create unique index if not exists newsletter_subscribers_email_unique on public.newsletter_subscribers(email);
+create or replace function public.ensure_newsletter_subscription(p_name text default null,p_source text default 'registered_user') returns void language plpgsql security definer set search_path='public','pg_temp' as $$ declare v_email text:=lower(trim(coalesce(auth.jwt()->>'email',''))); begin if auth.uid() is null or v_email='' then raise exception 'Authentication required'; end if; insert into public.newsletter_subscribers(email,name,source,status,created_by,updated_at) values(v_email,coalesce(p_name,''),coalesce(p_source,'registered_user'),'Active',auth.uid(),now()) on conflict(email) do update set name=case when excluded.name<>'' then excluded.name else public.newsletter_subscribers.name end,source=coalesce(excluded.source,public.newsletter_subscribers.source),status='Active',updated_at=now(); end; $$;
+grant execute on function public.ensure_newsletter_subscription(text,text) to authenticated;

@@ -1,0 +1,4 @@
+-- (Applied live 2026-11-05.) private.recalculate_standings_core copied its whole-tournament rank onto stage/group rows
+-- even when it had not ranked by group (FUOYE "league_knockout" with campus tables), so teams that had played took
+-- their overall position inside their campus table. The copy-back now runs only in group mode ("where gm and ...").
+-- FUOYE stage tables were re-ranked with private.recalculate_stage_standings_v1.

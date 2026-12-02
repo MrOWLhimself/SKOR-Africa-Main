@@ -1,0 +1,97 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  RewriteCond %{HTTP_HOST} ^www\.skor\.africa$ [NC]
+  RewriteRule ^ https://skor.africa%{REQUEST_URI} [R=301,L]
+  RewriteRule ^index\.html$ - [L]
+  # Serve the Games page even if an older upload left a physical /gatig directory.
+  RewriteRule ^gatig/?$ /index.html [END,NC]
+  # Old image links remain valid without a /gatig asset directory.
+  RewriteRule ^gatig/gatig-2026-logo\.jpeg$ /images/games/gatig-2026-logo.jpeg [R=301,L]
+  # Dedicated Club Pro pricing route. Keep it out of the generic React route fallback.
+  RewriteRule ^club-pricing/?$ /pricing?surface=club [R=302,L,QSA,NE]
+  # Serve the local publisher record even when the database is unavailable.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^ads\.txt$ /ads.php [L]
+  RewriteRule ^sitemap\.xml$ /sitemap.php [L]
+  RewriteRule ^news-sitemap\.xml$ /news-sitemap.php [END]
+  # Phase 5 canonical Institution destination. Preserve path suffixes.
+  RewriteRule ^institutions/olabisi-onabanjo-university/?$ /oou [R=308,L,NE]
+  RewriteRule ^institutions/olabisi-onabanjo-university/(.*)$ /oou/$1 [R=308,L,NE]
+  RewriteRule ^waug(?:/(.*))?$ /waug2026/$1 [R=308,L,NE]
+  # Retire legacy competition and query-based tournament URLs.
+  RewriteRule ^site/competition/(.+)$ /competition/$1 [R=301,L,NE]
+  RewriteRule ^clubs?/newhope-naija-football-club-u(17|19)/?$ /club/newhope-naija-football-club [R=301,L,NE,NC]
+  # One public URL per page: retire duplicate aliases.
+  RewriteRule ^help-centre/?$ /help [R=301,L]
+  # The news listing lives at /newsroom; stories stay at /blog/<slug>.
+  RewriteRule ^blog/?$ /newsroom [R=301,L,QSA]
+  RewriteRule ^news/?$ /newsroom [R=301,L,QSA]
+  RewriteRule ^clubs/([^/]+)/?$ /club/$1 [R=301,L,NE]
+  RewriteRule ^site/club/([^/]+)/?$ /club/$1 [R=301,L,NE]
+  RewriteCond %{QUERY_STRING} (^|&)id=([^&]+) [NC]
+  RewriteRule ^tournament$ /tournament-redirect.php?id=%2 [END,NE]
+  # AI policy: bulk crawlers that copy content to train models or resell data are refused (robots.txt asks the same).
+  # AI search and answer assistants (ChatGPT search, Claude, Perplexity, ...) are welcome: they send people to SKOR.
+  RewriteCond %{HTTP_USER_AGENT} (GPTBot|ClaudeBot|anthropic-ai|CCBot|Google-Extended|Bytespider|Meta-ExternalAgent|meta-externalagent|FacebookBot|Diffbot|omgili|omgilibot|ImagesiftBot|cohere-ai|cohere-training-data-crawler|Timpibot|PetalBot|Scrapy|AI2Bot|Ai2Bot-Dolma|img2dataset|SemrushBot-OCOB|DataForSeoBot|magpie-crawler) [NC]
+  RewriteCond %{REQUEST_URI} !^/robots\.txt$ [NC]
+  RewriteRule ^ - [F,L]
+  # Search engines and AI search assistants receive the same public page summary and structured data
+  # in server-rendered HTML, so indexing and AI answers do not depend on React execution.
+  RewriteCond %{HTTP_USER_AGENT} (Googlebot|Mediapartners-Google|AdsBot-Google|Google-InspectionTool|GoogleOther|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|OAI-SearchBot|ChatGPT-User|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|YouBot|MistralAI-User|DuckAssistBot) [NC]
+  RewriteCond %{REQUEST_URI} !^/(assets/|seo-render\.php|social-meta\.php|social-card\.php|tournament-redirect\.php|ads\.txt|sitemap\.xml|news-sitemap\.xml|robots\.txt|llms\.txt|favicon\.png|icon-[0-9]+\.png) [NC]
+  RewriteRule ^(.*)$ /seo-render.php?path=/$1 [END,QSA]
+  # Social networks do not execute the React metadata update. Give their
+  # crawlers server-rendered Open Graph and Twitter tags for the exact URL.
+  RewriteCond %{HTTP_USER_AGENT} (facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|Pinterest|SkypeUriPreview|vkShare) [NC]
+  RewriteCond %{REQUEST_URI} !^/(assets/|social-meta\.php|social-card\.php|ads\.txt|sitemap\.xml|news-sitemap\.xml|robots\.txt|llms\.txt|favicon\.png|icon-[0-9]+\.png) [NC]
+  RewriteRule ^(.*)$ /social-meta.php?path=/$1 [END,QSA]
+  RewriteRule ^assets/ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType font/ttf "access plus 1 month"
+</IfModule>
+
+
+
+<FilesMatch "\.(js|css)$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </IfModule>
+</FilesMatch>
+
+<FilesMatch "^(index\.html|sw\.js|manifest\.json)$">
+  <IfModule mod_headers.c>
+    Header unset Expires
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE font/ttf application/x-font-ttf text/html text/plain text/css text/javascript application/javascript application/json application/manifest+json image/svg+xml
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  # Block other sites from framing SKOR pages (clickjacking), except the
+  # widget and embed pages that partner sites are meant to iframe.
+  <If "%{THE_REQUEST} !~ m#^\S+\s+/(embed/|club-embed/|waug-widget\.php)#">
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Content-Security-Policy "frame-ancestors 'self'"
+  </If>
+</IfModule>

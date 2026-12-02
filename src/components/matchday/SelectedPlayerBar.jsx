@@ -1,0 +1,2 @@
+import React from 'react';
+export default function SelectedPlayerBar({player,keep,setKeep,onClear}){if(!player)return null;return <div className="selected-player-bar"><div><small>SELECTED</small><strong>#{player.jersey_number??'-'} {player.display_name}</strong><span>{player.position||player.match_position||''}</span></div><label><input type="checkbox" checked={keep} onChange={e=>setKeep(e.target.checked)}/> KEEP SELECTED</label><button onClick={onClear}>CLEAR</button></div>}

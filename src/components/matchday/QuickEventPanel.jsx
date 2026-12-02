@@ -1,0 +1,7 @@
+import React from 'react';
+const label=v=>String(v||'').replaceAll('_',' ');
+const preferred=['PASS','GROUND_DUEL','AERIAL_DUEL','TACKLE','INTERCEPTION','RECOVERY','PRESSURE','DRIBBLE','CROSS','SHOT','ERROR'];
+export default function QuickEventPanel({defs,armed,onArm,disabled}){
+ const quick=[...defs].sort((a,b)=>{const ai=preferred.indexOf(a.code),bi=preferred.indexOf(b.code);return (ai<0?99:ai)-(bi<0?99:bi)}).filter(d=>d.quick_action_default||preferred.includes(d.code)).slice(0,16);
+ return <section className="event-panel"><div className="event-head"><div><span>EVENT CAPTURE</span><strong>{armed?`ARMED: ${armed.quick_label||armed.name}`:'Quick actions'}</strong></div>{armed&&<button onClick={()=>onArm(null)}>Cancel armed</button>}</div><div className="quick-event-grid">{quick.map(d=>{const outcomes=d.available_outcomes||[]; if(outcomes.length===2)return outcomes.map(o=><button disabled={disabled} key={`${d.id}-${o}`} onClick={()=>onArm({...d,outcome:o})} className={`event-button ${armed?.id===d.id&&armed?.outcome===o?'selected':''}`}><b>{d.quick_label||d.name}</b><span>{label(o)}</span></button>);return <button disabled={disabled} key={d.id} onClick={()=>onArm({...d,outcome:d.default_outcome||null})} className={`event-button ${armed?.id===d.id?'selected':''}`}><b>{d.quick_label||d.name}</b><span>{d.default_outcome?label(d.default_outcome):label(d.category)}</span></button>})}</div></section>
+}

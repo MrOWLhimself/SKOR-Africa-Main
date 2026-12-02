@@ -1,0 +1,3 @@
+-- Production migration applied to Supabase: commercial_admin_organizer_console_v1
+-- Adds secure RPCs used by the SKOR Admin Ads Console and competition organizer commercial dashboard.
+-- Canonical SQL is represented in the production migration history.

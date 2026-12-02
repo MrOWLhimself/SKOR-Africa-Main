@@ -1,0 +1,89 @@
+{
+  "name": "SponsorMetric",
+  "type": "object",
+  "properties": {
+    "sponsor_id": {
+      "type": "string"
+    },
+    "sponsor_name": {
+      "type": "string"
+    },
+    "competition_id": {
+      "type": "string"
+    },
+    "season_id": {
+      "type": "string"
+    },
+    "tournament_id": {
+      "type": "string"
+    },
+    "match_id": {
+      "type": "string"
+    },
+    "placement": {
+      "type": "string",
+      "enum": [
+        "homepage",
+        "match_centre",
+        "live_match",
+        "graphics",
+        "ticketing",
+        "newsroom",
+        "rankings",
+        "gate_checkin",
+        "club_page",
+        "player_page",
+        "general"
+      ]
+    },
+    "metric_type": {
+      "type": "string"
+    },
+    "page_path": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string"
+    },
+    "impressions": {
+      "type": "number",
+      "default": 0
+    },
+    "engagements": {
+      "type": "number",
+      "default": 0
+    },
+    "clicks": {
+      "type": "number",
+      "default": 0
+    },
+    "checkins": {
+      "type": "number",
+      "default": 0
+    },
+    "lead_captures": {
+      "type": "number",
+      "default": 0
+    },
+    "campaign_value": {
+      "type": "number",
+      "default": 0
+    },
+    "last_event_type": {
+      "type": "string"
+    },
+    "last_event_at": {
+      "type": "string"
+    }
+  },
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

@@ -1,0 +1,63 @@
+<?php
+declare(strict_types=1);
+
+$path = isset($_GET['path']) ? (string) $_GET['path'] : '/';
+if ($path === '' || $path[0] !== '/') $path = '/' . $path;
+$version = max(1, (int) ($_GET['v'] ?? 1));
+header('Content-Type: image/png');
+header('Cache-Control: public, max-age=31536000, immutable');
+header('X-Content-Type-Options: nosniff');
+
+function requestBytes(string $url, ?string $postBody = null): string|false {
+  if (!function_exists('curl_init')) return false;
+  $h = curl_init($url);
+  $options = [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 8, CURLOPT_USERAGENT => 'SKOR-Social-Card/1.0'];
+  if ($postBody !== null) $options += [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $postBody, CURLOPT_HTTPHEADER => ['Content-Type: application/json']];
+  curl_setopt_array($h, $options); $data = curl_exec($h); $code = (int) curl_getinfo($h, CURLINFO_HTTP_CODE); curl_close($h);
+  return $code >= 200 && $code < 300 && is_string($data) ? $data : false;
+}
+function fontPath(): ?string {
+  $candidates = ['/tmp/skor-share-bold.ttf','/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf','/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf'];
+  foreach ($candidates as $candidate) if (is_readable($candidate)) return $candidate;
+  $download = requestBytes('https://fonts.gstatic.com/s/inter/v18/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2');
+  if ($download && @file_put_contents('/tmp/skor-share-bold.woff2', $download)) return null;
+  return null;
+}
+function textLines(string $text, int $maxChars, int $maxLines): array {
+  $words = preg_split('/\s+/', trim($text)); $lines = []; $line = '';
+  foreach ($words as $word) { $next = trim($line . ' ' . $word); if (mb_strlen($next) > $maxChars && $line !== '') { $lines[] = $line; $line = $word; if (count($lines) >= $maxLines - 1) break; } else $line = $next; }
+  if ($line !== '' && count($lines) < $maxLines) $lines[] = $line;
+  if (count($words) && count($lines) === $maxLines && mb_strlen(implode(' ', $lines)) < mb_strlen($text)) $lines[$maxLines - 1] = rtrim($lines[$maxLines - 1], '., ') . '...';
+  return $lines;
+}
+function drawText($image, string $text, int $x, int $y, int $size, int $color, ?string $font): void {
+  if ($font && function_exists('imagettftext')) imagettftext($image, $size, 0, $x, $y, $color, $font, $text);
+  else imagestring($image, 5, $x, max(0, $y - 18), $text, $color);
+}
+
+$payload = json_encode(['path' => $path, 'query' => '', 'card_source' => true], JSON_UNESCAPED_SLASHES);
+$raw = requestBytes('https://cqnvtzzenifzeojeotcx.supabase.co/functions/v1/social-preview-v1', $payload);
+$decoded = $raw ? json_decode($raw, true) : null;
+$meta = is_array($decoded) && !empty($decoded['success']) ? ($decoded['data'] ?? []) : [];
+$title = (string) ($meta['title'] ?? 'SKOR Africa');
+$description = (string) ($meta['description'] ?? 'African sports competition data and digital infrastructure.');
+$sourceImage = (string) ($meta['source_image'] ?? '');
+$entity = strtoupper(str_replace('_', ' ', (string) ($meta['entity_type'] ?? 'SPORTS')));
+
+if (!function_exists('imagecreatetruecolor')) { readfile(__DIR__ . '/icon-512.png'); exit; }
+$canvas = imagecreatetruecolor(1200, 630); imagealphablending($canvas, true); imagesavealpha($canvas, true);
+$black = imagecolorallocate($canvas, 6, 10, 8); $white = imagecolorallocate($canvas, 250, 252, 250); $muted = imagecolorallocate($canvas, 180, 187, 181); $green = imagecolorallocate($canvas, 191, 254, 0); $line = imagecolorallocate($canvas, 43, 53, 46);
+imagefill($canvas, 0, 0, $black);
+for ($i = 0; $i < 420; $i++) { $alpha = 115 + (int) (($i / 420) * 12); $shade = imagecolorallocatealpha($canvas, 30, 65, 25, min(127, $alpha)); imageline($canvas, 780 + $i, 0, 1200, 420 - $i, $shade); }
+imagefilledrectangle($canvas, 0, 0, 18, 630, $green); imagefilledrectangle($canvas, 72, 82, 148, 88, $green);
+
+if ($sourceImage !== '') {
+  $bytes = requestBytes($sourceImage); $source = $bytes ? @imagecreatefromstring($bytes) : false;
+  if ($source) { $sw = imagesx($source); $sh = imagesy($source); $boxX=860; $boxY=110; $boxW=270; $boxH=270; $scale=min($boxW/$sw,$boxH/$sh); $dw=max(1,(int)($sw*$scale)); $dh=max(1,(int)($sh*$scale)); imagefilledrectangle($canvas,$boxX-12,$boxY-12,$boxX+$boxW+12,$boxY+$boxH+12,$white); imagecopyresampled($canvas,$source,$boxX+(int)(($boxW-$dw)/2),$boxY+(int)(($boxH-$dh)/2),0,0,$dw,$dh,$sw,$sh); imagedestroy($source); }
+}
+
+$font = fontPath(); drawText($canvas, 'SKOR AFRICA', 72, 68, 25, $white, $font); drawText($canvas, $entity . '  •  VERIFIED DATA', 72, 128, 14, $green, $font);
+$y = 205; foreach (textLines($title, 31, 3) as $lineText) { drawText($canvas, $lineText, 72, $y, 42, $white, $font); $y += 58; }
+$y += 18; foreach (textLines($description, 70, 2) as $lineText) { drawText($canvas, $lineText, 72, $y, 17, $muted, $font); $y += 27; }
+imageline($canvas, 72, 555, 1128, 555, $line); drawText($canvas, 'LIVE SCORES  •  FIXTURES  •  STANDINGS  •  PLAYER HISTORY', 72, 595, 13, $green, $font); drawText($canvas, 'SKOR.AFRICA', 955, 595, 14, $white, $font);
+imagepng($canvas, null, 6); imagedestroy($canvas);

@@ -1,0 +1,59 @@
+{
+  "name": "ClubAccess",
+  "type": "object",
+  "properties": {
+    "club_id": {
+      "type": "string",
+      "description": "Reference to Club"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "User ID with access"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Email of user"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "club_admin",
+        "season_manager",
+        "read_only"
+      ],
+      "description": "Access level"
+    },
+    "season_id": {
+      "type": "string",
+      "description": "Season ID if season_manager role (null for club_admin)"
+    },
+    "granted_by": {
+      "type": "string",
+      "description": "User ID who granted access"
+    },
+    "granted_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "revoked_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When access was revoked (null if still active)"
+    }
+  },
+  "required": [
+    "club_id",
+    "user_email",
+    "role"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

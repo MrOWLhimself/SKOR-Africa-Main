@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Page Not Found — Skôr Africa</title>
+<meta name="theme-color" content="#0a0a0a" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --fg: #ffffff;
+    --primary: #BFFE00;
+    --muted: #9a9a9a;
+    --card-border: #232323;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'DM Sans', sans-serif;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  /* faint pitch-line grid background, echoes the homepage hero */
+  body::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(191,254,0,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(191,254,0,0.05) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(circle at 50% 40%, black, transparent 75%);
+    pointer-events: none;
+  }
+  .glow {
+    position: absolute;
+    width: 520px;
+    height: 520px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(191,254,0,0.16), transparent 70%);
+    top: -180px;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 560px;
+    width: 100%;
+    text-align: center;
+  }
+  .wordmark {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 0.15em;
+    color: var(--primary);
+    margin-bottom: 2.5rem;
+  }
+  .scoreboard {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    border: 1px solid var(--card-border);
+    background: #111111;
+    border-radius: 16px;
+    padding: 1.75rem 2.5rem;
+    margin-bottom: 1.75rem;
+  }
+  .scoreboard .code {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 6rem;
+    line-height: 1;
+    color: var(--fg);
+    letter-spacing: 0.05em;
+  }
+  .scoreboard .code em {
+    font-style: normal;
+    color: var(--primary);
+  }
+  .badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--bg);
+    background: var(--primary);
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    margin-bottom: 1.25rem;
+  }
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.25rem;
+    letter-spacing: 0.03em;
+    margin: 0 0 0.75rem;
+  }
+  p.sub {
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.6;
+    max-width: 420px;
+    margin: 0 auto 2.25rem;
+  }
+  .actions {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  a.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    padding: 0.85rem 1.5rem;
+    border-radius: 10px;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+  a.btn:hover { transform: translateY(-1px); }
+  a.btn.primary {
+    background: var(--primary);
+    color: var(--bg);
+  }
+  a.btn.secondary {
+    background: transparent;
+    color: var(--fg);
+    border: 1px solid var(--card-border);
+  }
+  .footer-note {
+    margin-top: 2.5rem;
+    font-size: 0.75rem;
+    color: #555;
+  }
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9371028335002747"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="wrap">
+    <div class="wordmark">SKÔR AFRICA</div>
+
+    <span class="badge">● Full-time whistle</span>
+
+    <div class="scoreboard">
+      <span class="code">4<em>0</em>4</span>
+    </div>
+
+    <h1>Offside — This Page Doesn't Exist</h1>
+    <p class="sub">
+      The page you're looking for isn't on the pitch. It may have been moved,
+      renamed, or never kicked off. Let's get you back into the game.
+    </p>
+
+    <div class="actions">
+      <a class="btn primary" href="/">Back to the Stadium</a>
+      <a class="btn secondary" href="/discover">Explore Competitions</a>
+    </div>
+
+    <div class="footer-note">Skôr Africa — The Digital Stadium of African Football</div>
+  </div>
+</body>
+</html>

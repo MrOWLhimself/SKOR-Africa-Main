@@ -1,0 +1,2 @@
+-- Deployed to production as fix_historical_champion_trophy_dedup_v1.
+-- Prevents duplicate Hall of Fame trophy rows for the same club+tournament during historical season archival.

@@ -1,0 +1,4 @@
+-- Applied to production on 2026-09-23. Canonical source copy for deployment parity.
+-- Adds placement tier metadata, public live lifecycle compatibility, context columns,
+-- qualified event RPC and the first SKOR-wide sponsorship inventory registry.
+-- See production migration commercial_inventory_delivery_engine_v1 for canonical DDL.

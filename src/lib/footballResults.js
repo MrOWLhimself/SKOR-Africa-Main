@@ -1,0 +1,10 @@
+export const isWalkover = match => String(match?.result_type || '').trim().toLowerCase() === 'walkover';
+export const isFinishedFootballMatch = match => ['completed','ended','finished','closed','full_time','full time','full-time','ft'].includes(String(match?.status || '').toLowerCase());
+export function footballGoalSummary(matches = []) {
+  return matches.filter(isFinishedFootballMatch).reduce((r,m) => {
+    const goals=Number(m.home_score||0)+Number(m.away_score||0);
+    if(isWalkover(m)){r.awardedGoals+=goals;r.awardedMatches++;}
+    else{r.playedGoals+=goals;r.playedMatches++;}
+    return r;
+  },{playedGoals:0,awardedGoals:0,playedMatches:0,awardedMatches:0});
+}

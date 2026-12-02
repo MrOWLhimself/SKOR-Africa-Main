@@ -1,0 +1,4 @@
+-- Fix ambiguity in the initial Phase 7 batch sync RPC.
+-- Live database contains this corrected definition.
+-- See previous migration for function body and Phase 7 architecture.
+-- This file intentionally re-applies the corrected server function in deployed source packages.

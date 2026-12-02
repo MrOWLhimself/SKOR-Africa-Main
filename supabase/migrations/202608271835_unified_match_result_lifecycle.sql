@@ -1,0 +1,22 @@
+-- V66.5 unified match result lifecycle
+-- Production migration is split into the following database capabilities:
+--   public.match_result_submissions
+--   public.get_match_result_submission(text)
+--   public.submit_match_result_for_validation(text)
+--   public.validate_match_result_submission(text)
+--   public.advance_validated_knockout_result(text)
+--   public.reconcile_tournament_completion(text)
+--   trg_matches_reconcile_tournament_completion
+--
+-- Policy:
+-- 1. A completed score is provisional.
+-- 2. Submit Match snapshots the result and locks it for review.
+-- 3. Validate Result/Validate Winner publishes the competition result.
+-- 4. Knockout progression happens only after validation.
+-- 5. A cup closes only after its published Final has a resolved winner.
+-- 6. A league closes only when every fixture is completed and published and
+--    the final standings reconcile to two team appearances per fixture.
+--
+-- This file is intentionally a release marker because the complete migration
+-- was applied to production through Supabase migration operations on 2026-08-27.
+-- Do not replace an existing production database from this marker alone.

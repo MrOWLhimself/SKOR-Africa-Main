@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {gamesState} from '../../src/lib/waugProduction.js';
+const game={start_date:'2026-10-02',end_date:'2026-10-12',competition_start_date:'2026-10-03',closing_date:'2026-10-11'};
+test('Official Games day uses Lagos programme dates while retaining arrival dates',()=>{assert.equal(gamesState(game,new Date('2026-10-02T22:59:00Z')),'Starts in 1 day');assert.equal(gamesState(game,new Date('2026-10-02T23:00:00Z')),'Games Day 1');assert.equal(gamesState(game,new Date('2026-10-10T23:00:00Z')),'Games Day 9');assert.equal(gamesState(game,new Date('2026-10-11T23:00:00Z')),'Games completed');});

@@ -1,0 +1,1 @@
+-- Private EKO 2026 demonstration seed. Safe/idempotent and deliberately not public.\ninsert into public.multi_sport_games (slug,name,short_name,edition,status,is_public,brand_config)\nselect 'eko-2026','EKO 2026 National Intermediate Games','EKO 2026','2026','upcoming',false,'{}'::jsonb\nwhere not exists (select 1 from public.multi_sport_games where slug='eko-2026');\n

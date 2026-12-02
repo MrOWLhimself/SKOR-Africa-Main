@@ -1,0 +1,18 @@
+alter table public.club_roles add column if not exists permissions text[] not null default '{}';
+alter table public.club_roles add column if not exists squad_ids uuid[] not null default '{}';
+alter table public.club_roles add column if not exists invited_name text;
+alter table public.club_roles add column if not exists invited_by_email text;
+alter table public.club_roles add column if not exists last_login_at timestamptz;
+alter table public.club_player_movements add column if not exists submitted_for_verification_at timestamptz;
+alter table public.club_player_movements add column if not exists verified_by uuid;
+alter table public.club_player_movements add column if not exists verified_at timestamptz;
+alter table public.club_player_movements add column if not exists verification_notes text;
+create table if not exists public.club_sponsor_metrics (id uuid primary key default gen_random_uuid(),club_id text not null references public.clubs(id) on delete cascade,sponsor_id uuid not null references public.club_sponsors(id) on delete cascade,metric_date date not null default current_date,page_impressions bigint not null default 0,widget_impressions bigint not null default 0,logo_clicks bigint not null default 0,link_clicks bigint not null default 0,media_impressions bigint not null default 0,estimated_value numeric,currency text not null default 'NGN',source text not null default 'skor',metadata jsonb not null default '{}'::jsonb,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),unique(sponsor_id,metric_date,source));
+create table if not exists public.club_storage_usage (id uuid primary key default gen_random_uuid(),club_id text not null references public.clubs(id) on delete cascade,provider_id uuid references public.media_storage_providers(id) on delete set null,usage_date date not null default current_date,bytes_uploaded bigint not null default 0,file_count bigint not null default 0,media_count bigint not null default 0,document_count bigint not null default 0,metadata jsonb not null default '{}'::jsonb,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),unique(club_id,usage_date));
+create index if not exists club_trials_discovery_idx on public.club_trials(is_public,status,application_deadline,starts_at);
+create index if not exists club_player_movements_verification_idx on public.club_player_movements(verification_status,submitted_for_verification_at);
+create index if not exists club_sponsor_metrics_club_date_idx on public.club_sponsor_metrics(club_id,metric_date desc);
+alter table public.club_sponsor_metrics enable row level security;
+alter table public.club_storage_usage enable row level security;
+revoke all on public.club_sponsor_metrics,public.club_storage_usage from anon,authenticated;
+grant all on public.club_sponsor_metrics,public.club_storage_usage to service_role;

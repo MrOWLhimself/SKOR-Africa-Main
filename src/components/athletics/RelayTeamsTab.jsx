@@ -1,0 +1,16 @@
+import React, { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { skor } from "@/api/skorClient";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
+
+export default function RelayTeamsTab({ tournamentId, events, isOrganizer }) {
+  const qc=useQueryClient(); const [eventId,setEventId]=useState(""); const [athleteId,setAthleteId]=useState(""); const [leg,setLeg]=useState("1");
+  const relayEvents=events.filter(e=>e.event_category==="relay"||String(e.discipline).toLowerCase().includes("relay"));
+  const {data:athletes=[]}=useQuery({queryKey:["athletics-registrations",tournamentId],queryFn:()=>skor.entities.AthleticsRegistration.filter({tournament_id:tournamentId},"athlete_name",300),enabled:!!tournamentId});
+  const {data:members=[]}=useQuery({queryKey:["athletics-relay-members",tournamentId],queryFn:()=>skor.entities.AthleticsRelayMember.filter({tournament_id:tournamentId},"leg_number",300),enabled:!!tournamentId});
+  const add=async()=>{const athlete=athletes.find(a=>a.id===athleteId);if(!eventId||!athlete)return;try{await skor.entities.AthleticsRelayMember.create({tournament_id:tournamentId,event_id:eventId,team_id:athlete.team_id,team_name:athlete.team_name,athlete_id:athlete.id,athlete_name:athlete.athlete_name,leg_number:Number(leg)});qc.invalidateQueries({queryKey:["athletics-relay-members",tournamentId]});}catch(e){toast.error(e.message||"Could not add relay member");}};
+  return <div className="space-y-5">{isOrganizer&&<div className="grid sm:grid-cols-[1fr_1fr_100px_auto] gap-2 bg-card border border-border rounded-xl p-4"><Select value={eventId} onValueChange={setEventId}><SelectTrigger><SelectValue placeholder="Relay event"/></SelectTrigger><SelectContent>{relayEvents.map(e=><SelectItem key={e.id} value={e.id}>{e.event_name}</SelectItem>)}</SelectContent></Select><Select value={athleteId} onValueChange={setAthleteId}><SelectTrigger><SelectValue placeholder="Athlete"/></SelectTrigger><SelectContent>{athletes.map(a=><SelectItem key={a.id} value={a.id}>{a.athlete_name} · {a.team_name||"Independent"}</SelectItem>)}</SelectContent></Select><Select value={leg} onValueChange={setLeg}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{[1,2,3,4,5,6,7,8].map(n=><SelectItem key={n} value={String(n)}>Leg {n}</SelectItem>)}</SelectContent></Select><Button onClick={add}>Add</Button></div>}
+    {relayEvents.map(event=><section key={event.id}><h3 className="font-heading text-xl mb-2">{event.event_name}</h3><div className="grid sm:grid-cols-2 gap-3">{Object.entries(members.filter(m=>m.event_id===event.id).reduce((groups,m)=>{const key=m.team_id||m.team_name||"Independent";(groups[key] ||= []).push(m);return groups;},{})).map(([team,list])=><div key={team} className="rounded-xl border border-border bg-card p-4"><p className="font-semibold mb-2">{list[0]?.team_name||team}</p>{list.sort((a,b)=>a.leg_number-b.leg_number).map(m=><p key={m.id} className="text-sm text-muted-foreground">Leg {m.leg_number}: {m.athlete_name}</p>)}</div>)}</div></section>)}{!relayEvents.length&&<p className="text-muted-foreground">Create a relay event to manage relay teams.</p>}</div>;
+}

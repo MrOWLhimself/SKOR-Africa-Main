@@ -1,0 +1,24 @@
+{
+  "name": "FanPrediction",
+  "fields": {
+    "user_id": "string",
+    "user_name": "string",
+    "match_id": "string",
+    "home_team": "string",
+    "away_team": "string",
+    "home_score": "number",
+    "away_score": "number",
+    "status": "string",
+    "points_awarded": "number"
+  },
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

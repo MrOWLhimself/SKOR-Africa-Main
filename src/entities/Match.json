@@ -1,0 +1,210 @@
+{
+  "name": "Match",
+  "type": "object",
+  "properties": {
+    "tournament_id": {
+      "type": "string"
+    },
+    "competition_id": {
+      "type": "string"
+    },
+    "stage_id": {
+      "type": "string",
+      "description": "Reference to Stage entity"
+    },
+    "season_id": {
+      "type": "string"
+    },
+    "home_team_id": {
+      "type": "string"
+    },
+    "away_team_id": {
+      "type": "string"
+    },
+    "home_team_name": {
+      "type": "string"
+    },
+    "away_team_name": {
+      "type": "string"
+    },
+    "home_score": {
+      "type": "number",
+      "default": 0
+    },
+    "away_score": {
+      "type": "number",
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "upcoming",
+        "live",
+        "completed",
+        "postponed",
+        "cancelled",
+        "Scheduled",
+        "Live",
+        "Completed"
+      ],
+      "default": "upcoming"
+    },
+    "match_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "match_time": {
+      "type": "string"
+    },
+    "venue": {
+      "type": "string"
+    },
+    "round": {
+      "type": "string"
+    },
+    "stage": {
+      "type": "string"
+    },
+    "featured": {
+      "type": "boolean",
+      "default": false
+    },
+    "sponsor_name": {
+      "type": "string"
+    },
+    "sponsor_logo_url": {
+      "type": "string"
+    },
+    "match_minute": {
+      "type": "number",
+      "default": 0,
+      "description": "Current match minute \u2014 updated by organiser during live play"
+    },
+    "match_period": {
+      "type": "string",
+      "enum": [
+        "1st Half",
+        "Half Time",
+        "2nd Half",
+        "Extra Time",
+        "Penalties",
+        "Full Time"
+      ],
+      "description": "Current period of the match"
+    },
+    "match_mode": {
+      "type": "string",
+      "enum": [
+        "tournament",
+        "single",
+        "friendly",
+        "exhibition",
+        "league",
+        "knockout"
+      ],
+      "default": "tournament",
+      "description": "Unified match engine mode. single/friendly/exhibition are standalone matches."
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "tournament",
+        "competition",
+        "club",
+        "single_match"
+      ],
+      "default": "tournament",
+      "description": "Where this match was created from."
+    },
+    "single_match_event_id": {
+      "type": "string",
+      "description": "Linked SingleMatchEvent.id for legacy single match pages."
+    },
+    "event_slug": {
+      "type": "string",
+      "description": "Public single match slug"
+    },
+    "event_name": {
+      "type": "string",
+      "description": "Standalone public match/event name"
+    },
+    "is_public": {
+      "type": "boolean",
+      "default": true
+    },
+    "banner_url": {
+      "type": "string"
+    },
+    "poster_url": {
+      "type": "string"
+    },
+    "accent_color": {
+      "type": "string",
+      "default": "#BFFE00"
+    },
+    "livestream_link": {
+      "type": "string"
+    },
+    "ticket_link": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "organizer_email": {
+      "type": "string"
+    },
+    "organizer_id": {
+      "type": "string"
+    },
+    "man_of_match_name": {
+      "type": "string"
+    },
+    "man_of_match_player_id": {
+      "type": "string"
+    },
+    "post_match_report": {
+      "type": "string"
+    },
+    "stage_type": {
+      "type": "string",
+      "description": "Canonical stage type used for fixture and standings scoping."
+    },
+    "matchweek": {
+      "type": "number",
+      "description": "League/group matchweek. Independent from knockout round_number."
+    },
+    "zone_name": {
+      "type": "string"
+    },
+    "division_name": {
+      "type": "string"
+    },
+    "home_score_90": {
+      "type": "number"
+    },
+    "away_score_90": {
+      "type": "number"
+    },
+    "home_score_et": {
+      "type": "number"
+    },
+    "away_score_et": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "home_team_name",
+    "away_team_name"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

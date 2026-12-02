@@ -1,0 +1,34 @@
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { useAuth } from '@/lib/AuthContext';
+import { listMissions, myFanWallet } from '@/lib/fanCommercialV50';
+import { completeMissionV2, createReferral, listMissionsV2 } from '@/lib/platformV51';
+import ImageUploadOrUrl from '@/components/media/ImageUploadOrUrl';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { Trophy, Play, Share2, Heart, Camera, Target, MapPin, Users, Gift, Zap, CheckCircle2, Lock } from 'lucide-react';
+
+const icons={watch:Play,share:Share2,react:Heart,create:Camera,prediction:Target,checkin:MapPin,follow:Users,challenge:Trophy,custom:Zap,poll:Target,quiz:Target,referral:Users};
+const labels={watch:'Watch',share:'Share',react:'React',create:'Create',prediction:'Predict',checkin:'Check in',follow:'Follow',challenge:'Challenge',poll:'Vote',quiz:'Quiz',referral:'Refer',custom:'Mission'};
+export default function FanMissions(){
+ const {user}=useAuth(), qc=useQueryClient(); const [active,setActive]=useState(null),[qr,setQr]=useState(''),[evidence,setEvidence]=useState(''),[note,setNote]=useState('');
+ const {data:missions=[]}=useQuery({queryKey:['v50-missions'],queryFn:()=>user?listMissionsV2():listMissions(),refetchInterval:30000});
+ const {data:wallet}=useQuery({queryKey:['v50-wallet',user?.id],queryFn:myFanWallet,enabled:!!user});
+ const mutation=useMutation({mutationFn:async({mission,qr_token,evidence_url})=>{if(mission.mission_type==='referral')await createReferral({source:'mission'});return completeMissionV2({mission_id:mission.id,qr_token,evidence_url,device_time:new Date().toISOString()})},onSuccess:()=>{setActive(null);setQr('');setEvidence('');setNote('Mission submitted.');qc.invalidateQueries({queryKey:['v50-missions']});qc.invalidateQueries({queryKey:['v50-wallet']})},onError:e=>setNote(e.message)});
+ return <div className="max-w-7xl mx-auto px-4 py-8 space-y-7">
+  <section className="rounded-[2rem] border border-primary/20 bg-[radial-gradient(circle_at_top_left,hsl(var(--primary)/.18),transparent_38%),linear-gradient(135deg,hsl(var(--card)),hsl(var(--background)))] p-7 md:p-10 overflow-hidden relative">
+   <div className="absolute right-[-40px] top-[-50px] text-[13rem] font-heading text-primary/5 select-none">XP</div>
+   <Badge className="bg-primary text-primary-foreground mb-4">SKOR FAN OS</Badge>
+   <div className="grid md:grid-cols-[1fr_auto] gap-8 items-end"><div><h1 className="font-heading text-5xl md:text-7xl leading-[.9]">PLAY THE GAME<br/><span className="text-primary">BEYOND THE PITCH.</span></h1><p className="mt-4 text-muted-foreground max-w-xl">Complete matchday missions, support your club, earn SKOR XP and turn your football activity into real rewards.</p></div>
+   <div className="rounded-2xl border border-primary/20 bg-black/20 px-6 py-5 min-w-56"><p className="text-xs uppercase tracking-widest text-muted-foreground">Your balance</p><p className="font-heading text-5xl text-primary mt-1">{wallet?.total_xp||0}</p><p className="text-xs text-muted-foreground">SKOR XP · {wallet?.level||'Rookie'}</p></div></div>
+  </section>
+  <div className="flex items-center justify-between gap-3 flex-wrap"><div><h2 className="font-heading text-3xl">ACTIVE MISSIONS</h2><p className="text-sm text-muted-foreground">Watch. Share. React. Create. Challenge.</p></div><Button variant="outline" asChild><Link to="/rewards"><Gift className="w-4 h-4 mr-2"/>Rewards</Link></Button></div>
+  <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">{missions.map(m=>{const Icon=icons[m.mission_type]||Zap; const done=m.completion_status==='completed'; const pending=m.completion_status==='pending'; return <Card key={m.id} className="overflow-hidden border-border hover:border-primary/40 transition-all"><CardContent className="p-0"><div className="p-5 space-y-4"><div className="flex justify-between items-start"><div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center"><Icon className="text-primary w-5 h-5"/></div><Badge variant="outline" className="text-primary border-primary/30">+{m.points} XP</Badge></div><div><p className="text-[10px] uppercase tracking-[.2em] text-muted-foreground">{labels[m.mission_type]||m.mission_type}</p><h3 className="font-heading text-2xl mt-1">{m.title}</h3><p className="text-sm text-muted-foreground mt-2 min-h-10">{m.description||'Complete this mission to earn points.'}</p></div>{m.sponsor_name&&<p className="text-xs text-muted-foreground">Powered by <span className="text-foreground font-semibold">{m.sponsor_name}</span></p>}</div><div className="border-t border-border p-4 bg-secondary/30">{!user?<Button className="w-full" asChild><Link to="/login"><Lock className="w-4 h-4 mr-2"/>Sign in to play</Link></Button>:<Button disabled={done||pending||mutation.isPending} onClick={()=>{if(m.verification_mode==='qr'||m.mission_type==='checkin'||m.evidence_required){setActive(m);setQr('');setEvidence('')}else mutation.mutate({mission:m})}} className="w-full">{done?<><CheckCircle2 className="w-4 h-4 mr-2"/>Completed</>:m.completion_status==='pending'?'Pending review':m.verification_mode==='qr'?'Scan / enter QR':m.evidence_required?'Submit evidence':m.verification_mode==='manual'?'Submit mission':'Complete mission'}</Button>}</div></CardContent></Card>})}</div>
+
+  {note&&<div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm">{note}</div>}
+  {active&&<div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4"><div className="w-full max-w-lg rounded-3xl border border-border bg-card p-6"><h2 className="font-heading text-3xl">{active.title}</h2><p className="mt-2 text-sm text-muted-foreground">{active.evidence_instructions||'Complete the verification below to submit this mission.'}</p>{(active.verification_mode==='qr'||active.mission_type==='checkin')&&<input value={qr} onChange={e=>setQr(e.target.value)} placeholder="Matchday QR code" className="mt-5 w-full rounded-xl border border-border bg-background p-3"/>}{active.evidence_required&&<div className="mt-5"><ImageUploadOrUrl label="Mission evidence" value={evidence} onChange={setEvidence}/></div>}<div className="mt-6 flex gap-2"><Button variant="outline" onClick={()=>setActive(null)}>Cancel</Button><Button disabled={mutation.isPending} onClick={()=>mutation.mutate({mission:active,qr_token:qr,evidence_url:evidence})}>Submit mission</Button></div></div></div>}
+  {!missions.length&&<div className="rounded-3xl border border-dashed border-border p-16 text-center text-muted-foreground"><Trophy className="w-12 h-12 mx-auto mb-4 opacity-30"/><p>No active missions right now.</p></div>}
+ </div>
+}

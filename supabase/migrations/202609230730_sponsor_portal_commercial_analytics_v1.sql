@@ -1,0 +1,3 @@
+-- Production migration already applied. Sponsor portal access + campaign delivery analytics.
+-- Canonical SQL is represented by public.commercial_sponsor_users,
+-- public.link_my_commercial_sponsor_access() and public.get_my_commercial_sponsor_portal().

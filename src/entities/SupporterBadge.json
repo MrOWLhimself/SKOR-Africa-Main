@@ -1,0 +1,23 @@
+{
+  "name": "SupporterBadge",
+  "fields": {
+    "user_id": "string",
+    "user_name": "string",
+    "badge_type": "string",
+    "badge_name": "string",
+    "target_type": "string",
+    "target_id": "string",
+    "points_required": "number",
+    "awarded_at": "string"
+  },
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

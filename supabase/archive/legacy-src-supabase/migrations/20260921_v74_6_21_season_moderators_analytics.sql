@@ -1,0 +1,3 @@
+-- Production migration applied: season moderator role presets, owner-managed season moderator RPCs,
+-- season-scoped analytics RPC, and reuse of competition_operation_memberships via the season's
+-- internal tournament operation space. See production migration v74_6_21_season_moderators_and_analytics.

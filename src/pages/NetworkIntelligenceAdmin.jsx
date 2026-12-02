@@ -1,0 +1,10 @@
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { AlertTriangle, BarChart3, Building2, Database, Radio, Search, Users } from 'lucide-react';
+import { networkAdminIntelligence } from '@/lib/networkPhase6';
+
+export default function NetworkIntelligenceAdmin(){
+ const {data={},isLoading,error}=useQuery({queryKey:['network-admin-intelligence'],queryFn:networkAdminIntelligence});
+ const cards=[['Institutions',data.institutions,Building2],['Canonical athletes',data.canonical_athletes,Users],['Sports',data.sports,Radio],['Competitions',data.competitions,Database],['Matches and events',data.matches_events,BarChart3],['Followers',data.followers,Users],['Opportunities',data.opportunities,Search],['API requests, 24h',data.api_requests_24h,Radio]];
+ return <main className="mx-auto max-w-7xl px-4 py-10"><p className="text-xs font-black tracking-[.2em] text-primary">SKOR NETWORK INTELLIGENCE</p><h1 className="mt-3 text-4xl font-black">Platform operations</h1><p className="mt-3 text-muted-foreground">Real production metrics only. No sensitive athlete fields or cross-Institution private analytics.</p>{isLoading?<p className="mt-10">Loading…</p>:error?<p className="mt-10 text-destructive">Network intelligence could not load.</p>:<><section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{cards.map(([label,value,Icon])=><div key={label} className="rounded-2xl border border-border bg-card p-5"><Icon className="text-primary"/><p className="mt-4 text-3xl font-black">{Number(value||0).toLocaleString()}</p><p className="text-sm text-muted-foreground">{label}</p></div>)}</section><section className="mt-8 rounded-2xl border border-border bg-card p-6"><div className="flex items-center gap-2"><AlertTriangle className="text-amber-500"/><h2 className="text-xl font-black">Data quality</h2></div><div className="mt-5 grid gap-3 sm:grid-cols-3">{Object.entries(data.data_quality||{}).map(([k,v])=><div key={k} className="rounded-xl bg-secondary p-4"><b>{Number(v||0).toLocaleString()}</b><p className="text-xs capitalize text-muted-foreground">{k.replaceAll('_',' ')}</p></div>)}</div></section></>}</main>;
+}

@@ -1,0 +1,3 @@
+-- V74.6.51: sponsor financial statement + controlled organizer payment recording.
+-- Production migration applied through Supabase on 2026-09-23.
+-- Canonical functions: public.get_commercial_financial_statement(uuid), public.record_commercial_payment(...).

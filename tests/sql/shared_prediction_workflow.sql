@@ -1,0 +1,26 @@
+BEGIN;
+SELECT set_config('request.jwt.claim.sub','2593fc42-5ce1-47fa-a32f-4a1b588d8f5b',true);
+DO $$ DECLARE b sport_engine_bindings%rowtype; eid uuid; p jsonb;t jsonb; denied boolean; BEGIN
+ SELECT * INTO b FROM sport_engine_bindings WHERE id='54c4cdb1-fee0-429e-9207-98be61539f21';
+ INSERT INTO sport_engine_events(binding_id,platform_sport_id,rule_profile_id,title,event_date,start_time,home_participant_id,away_participant_id,home_name,away_name,status,verification_status) VALUES(b.id,b.platform_sport_id,b.rule_profile_id,'CONTROLLED PREDICTION TEST',current_date+10,'12:00','test-home','test-away','Test Home','Test Away','scheduled','draft') RETURNING id INTO eid;
+ t:=private.sport_prediction_target('native_event',eid::text);IF NOT (private.sport_prediction_capabilities(t)->>'open')::boolean THEN RAISE EXCEPTION 'Eligibility failed';END IF;
+ denied:=false;BEGIN PERFORM public.save_sport_prediction_v1('native_event',eid::text,'winner','{"winner":"not-entered"}');EXCEPTION WHEN OTHERS THEN denied:=true;END;IF NOT denied THEN RAISE EXCEPTION 'Unentered participant accepted';END IF;
+ denied:=false;BEGIN PERFORM public.save_sport_prediction_v1('native_event',eid::text,'set_score','{"home":3,"away":1}');EXCEPTION WHEN OTHERS THEN denied:=true;END;IF NOT denied THEN RAISE EXCEPTION 'Unsupported format accepted';END IF;
+ p:=public.save_sport_prediction_v1('native_event',eid::text,'exact_score','{"home":82,"away":70}');
+ denied:=false;BEGIN PERFORM public.save_sport_prediction_v1('native_event',eid::text,'winner','{"winner":"participant:test-home"}');EXCEPTION WHEN OTHERS THEN denied:=true;END;IF NOT denied THEN RAISE EXCEPTION 'Duplicate accepted';END IF;
+ denied:=false;BEGIN UPDATE fan_predictions SET points_awarded=999 WHERE id=p->>'id';EXCEPTION WHEN OTHERS THEN denied:=true;END;IF NOT denied THEN RAISE EXCEPTION 'Point forgery accepted';END IF;
+ UPDATE sport_engine_events SET status='completed',home_score=82,away_score=70,winner_participant_id='test-home',verification_status='verified',verified_at=now(),verified_by=auth.uid() WHERE id=eid;
+ IF NOT EXISTS(SELECT 1 FROM fan_predictions WHERE id=p->>'id' AND points_awarded=7 AND pick_state='scored') THEN RAISE EXCEPTION 'Scoring failed';END IF;
+ UPDATE sport_engine_events SET verification_status='draft',verified_at=NULL WHERE id=eid;
+ IF NOT EXISTS(SELECT 1 FROM fan_predictions WHERE id=p->>'id' AND points_awarded=0 AND pick_state='pending') THEN RAISE EXCEPTION 'Correction reset failed';END IF;
+ UPDATE sport_engine_events SET home_score=81,verification_status='verified',verified_at=now() WHERE id=eid;
+ IF NOT EXISTS(SELECT 1 FROM fan_predictions WHERE id=p->>'id' AND points_awarded=0 AND pick_state='scored') THEN RAISE EXCEPTION 'Correction scoring failed';END IF;
+ IF (SELECT count(*) FROM private.sport_prediction_score_audit WHERE prediction_id=p->>'id')<>3 THEN RAISE EXCEPTION 'Audit failed';END IF;
+ UPDATE sport_engine_events SET status='scheduled',verification_status='draft',event_date=current_date-1 WHERE id=eid;
+ denied:=false;BEGIN PERFORM public.save_sport_prediction_v1('native_event',eid::text,'winner','{"winner":"participant:test-home"}');EXCEPTION WHEN OTHERS THEN denied:=true;END;IF NOT denied THEN RAISE EXCEPTION 'Late pick accepted';END IF;
+ PERFORM set_config('request.jwt.claim.sub','',true);
+ IF jsonb_array_length(public.sport_prediction_catalog_v1(NULL,NULL,0,'native_event',eid::text)->'rows')<>1 THEN RAISE EXCEPTION 'Public lookup failed';END IF;
+ denied:=false;BEGIN PERFORM public.configure_sport_predictions_v1('native_event',eid::text,'{"enabled":false}');EXCEPTION WHEN insufficient_privilege THEN denied:=true;END;IF NOT denied THEN RAISE EXCEPTION 'Anonymous settings accepted';END IF;
+ denied:=false;BEGIN PERFORM public.my_sport_predictions_v1();EXCEPTION WHEN insufficient_privilege THEN denied:=true;END;IF NOT denied THEN RAISE EXCEPTION 'Anonymous history accepted';END IF;
+END $$;
+ROLLBACK;

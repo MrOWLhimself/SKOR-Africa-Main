@@ -1,0 +1,1214 @@
+{
+  "today": "2026-10-03",
+  "sports": [
+    {
+      "id": "39c00bf1-b6a1-483c-83fa-fd938d31126a",
+      "name": "Football",
+      "alerts": [
+        "SPORT STARTS TODAY, NO DETAILED SCHEDULE",
+        null
+      ],
+      "events": 0,
+      "end_date": "2026-10-11",
+      "completed": false,
+      "start_date": "2026-10-03",
+      "engine_type": "football",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "da827e22-4007-4e7b-ac06-a5e85748600f",
+      "name": "Basketball",
+      "alerts": [
+        null,
+        "SPORT STARTS TOMORROW, NO PARTICIPANTS"
+      ],
+      "events": 0,
+      "end_date": "2026-10-10",
+      "completed": false,
+      "start_date": "2026-10-04",
+      "engine_type": "basketball",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "6f6977a7-75d1-476c-90c0-f2413dab32fe",
+      "name": "Tennis",
+      "alerts": [
+        null,
+        "SPORT STARTS TOMORROW, NO PARTICIPANTS"
+      ],
+      "events": 0,
+      "end_date": "2026-10-10",
+      "completed": false,
+      "start_date": "2026-10-04",
+      "engine_type": "specialist_sets",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "6423c9b1-417f-4d6e-b7f1-02989de05bdd",
+      "name": "Table Tennis",
+      "alerts": [
+        null,
+        "SPORT STARTS TOMORROW, NO PARTICIPANTS"
+      ],
+      "events": 0,
+      "end_date": "2026-10-10",
+      "completed": false,
+      "start_date": "2026-10-04",
+      "engine_type": "specialist_sets",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "42df55b5-6f45-48e1-b1a1-e753f09a67f1",
+      "name": "Chess",
+      "alerts": [
+        null,
+        "SPORT STARTS TOMORROW, NO PARTICIPANTS"
+      ],
+      "events": 0,
+      "end_date": "2026-10-10",
+      "completed": false,
+      "start_date": "2026-10-04",
+      "engine_type": "specialist_table",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "1fc1222e-c2ae-4a17-a694-14f7b21baa13",
+      "name": "Scrabble",
+      "alerts": [
+        null,
+        "SPORT STARTS TOMORROW, NO PARTICIPANTS"
+      ],
+      "events": 0,
+      "end_date": "2026-10-10",
+      "completed": false,
+      "start_date": "2026-10-04",
+      "engine_type": "specialist_table",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "e5559547-fa5c-4272-8f5a-a6be48eecc60",
+      "name": "Swimming",
+      "alerts": [
+        null,
+        "SPORT STARTS TOMORROW, NO PARTICIPANTS"
+      ],
+      "events": 0,
+      "end_date": "2026-10-09",
+      "completed": false,
+      "start_date": "2026-10-04",
+      "engine_type": "timed_performance",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "2009051e-4de9-4e1c-b767-1a5de44de760",
+      "name": "Judo",
+      "alerts": [
+        null,
+        "SPORT STARTS TOMORROW, NO PARTICIPANTS"
+      ],
+      "events": 0,
+      "end_date": "2026-10-07",
+      "completed": false,
+      "start_date": "2026-10-04",
+      "engine_type": "combat_specialist",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "4f989090-84c3-4988-bff7-bbf54984f3cb",
+      "name": "Taekwondo",
+      "alerts": [
+        null,
+        "SPORT STARTS TOMORROW, NO PARTICIPANTS"
+      ],
+      "events": 0,
+      "end_date": "2026-10-07",
+      "completed": false,
+      "start_date": "2026-10-04",
+      "engine_type": "taekwondo_specialist",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "3f2f74a3-a143-4571-aa3b-6322da28f7f1",
+      "name": "Volleyball",
+      "alerts": [
+        null,
+        null
+      ],
+      "events": 0,
+      "end_date": "2026-10-10",
+      "completed": false,
+      "start_date": "2026-10-05",
+      "engine_type": "specialist_sets",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "978bb8dd-34ac-4c98-a479-b2ba17f0b1bc",
+      "name": "Squash",
+      "alerts": [
+        null,
+        null
+      ],
+      "events": 0,
+      "end_date": "2026-10-10",
+      "completed": false,
+      "start_date": "2026-10-06",
+      "engine_type": "generic",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "4077f482-e042-415f-bea5-1ca937b0f3fd",
+      "name": "Athletics",
+      "alerts": [
+        null,
+        null
+      ],
+      "events": 0,
+      "end_date": "2026-10-10",
+      "completed": false,
+      "start_date": "2026-10-06",
+      "engine_type": "athletics_specialist",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "60cd2169-9fab-459a-9264-a0b8561e51aa",
+      "name": "Hockey",
+      "alerts": [
+        null,
+        null
+      ],
+      "events": 0,
+      "end_date": "2026-10-10",
+      "completed": false,
+      "start_date": "2026-10-07",
+      "engine_type": "hockey_specialist",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "14c233a6-3a22-43ae-881b-e22f1b440f8c",
+      "name": "Handball",
+      "alerts": [
+        null,
+        null
+      ],
+      "events": 0,
+      "end_date": "2026-10-10",
+      "completed": false,
+      "start_date": "2026-10-07",
+      "engine_type": "handball_specialist",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "964aee0e-4f20-4bec-aa5e-bd81e5f65ed0",
+      "name": "Cricket",
+      "alerts": [
+        null,
+        null
+      ],
+      "events": 0,
+      "end_date": "2026-10-10",
+      "completed": false,
+      "start_date": "2026-10-07",
+      "engine_type": "cricket_specialist",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "b7975043-24d9-44c5-9df4-cad92837c8e5",
+      "name": "Esports",
+      "alerts": [
+        null,
+        null
+      ],
+      "events": 0,
+      "end_date": "2026-10-10",
+      "completed": false,
+      "start_date": "2026-10-07",
+      "engine_type": "generic",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    },
+    {
+      "id": "7711788d-e782-46d3-9e81-61d74ba8885c",
+      "name": "Badminton",
+      "alerts": [
+        null,
+        null
+      ],
+      "events": 0,
+      "end_date": "2026-10-10",
+      "completed": false,
+      "start_date": "2026-10-08",
+      "engine_type": "specialist_sets",
+      "engine_ready": false,
+      "participants": 0,
+      "requirements": [
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "athletes_rosters"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "competition_format"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "draws"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "event_programme"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "groups"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "institutions"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "results_official"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "technical_rules"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "venue"
+        },
+        {
+          "notes": "",
+          "status": "awaiting_waug",
+          "requirement": "verification_official"
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "id": "0debdbb8-c2f6-4f1b-9a97-4146212641fd",
+      "slug": "heads-of-delegates-meeting",
+      "title": "Heads of Delegates Meeting",
+      "status": "scheduled",
+      "game_id": "f513c7ca-2a9a-40cb-b73d-93b3948d1903",
+      "created_at": "2026-10-03T03:44:12.621561+00:00",
+      "start_time": "11:00:00",
+      "updated_at": "2026-10-03T03:44:12.621561+00:00",
+      "visibility": "operations",
+      "source_type": "official_organiser",
+      "activity_date": "2026-10-03",
+      "activity_type": "meeting",
+      "source_reference": "WAUG team, high-level calendar supplied 3 October 2026",
+      "verification_status": "confirmed"
+    },
+    {
+      "id": "86751732-ae1a-4fe5-b878-765b0dd03dc1",
+      "slug": "technical-meeting",
+      "title": "Technical Meeting",
+      "status": "scheduled",
+      "game_id": "f513c7ca-2a9a-40cb-b73d-93b3948d1903",
+      "created_at": "2026-10-03T03:44:12.621561+00:00",
+      "start_time": "13:00:00",
+      "updated_at": "2026-10-03T03:44:12.621561+00:00",
+      "visibility": "operations",
+      "source_type": "official_organiser",
+      "activity_date": "2026-10-03",
+      "activity_type": "meeting",
+      "source_reference": "WAUG team, high-level calendar supplied 3 October 2026",
+      "verification_status": "confirmed"
+    },
+    {
+      "id": "edd43369-2dd7-484b-b529-37659724340b",
+      "slug": "opening-ceremony",
+      "title": "Opening Ceremony",
+      "status": "scheduled",
+      "game_id": "f513c7ca-2a9a-40cb-b73d-93b3948d1903",
+      "created_at": "2026-10-03T03:44:12.621561+00:00",
+      "start_time": "16:00:00",
+      "updated_at": "2026-10-03T03:44:12.621561+00:00",
+      "visibility": "public",
+      "source_type": "official_organiser",
+      "activity_date": "2026-10-03",
+      "activity_type": "ceremony",
+      "source_reference": "WAUG team, high-level calendar supplied 3 October 2026",
+      "verification_status": "confirmed"
+    },
+    {
+      "id": "14b808d2-f493-48e9-af99-dcabfff46497",
+      "slug": "closing-ceremony",
+      "title": "Closing Ceremony",
+      "status": "scheduled",
+      "game_id": "f513c7ca-2a9a-40cb-b73d-93b3948d1903",
+      "created_at": "2026-10-03T03:44:12.621561+00:00",
+      "start_time": "10:00:00",
+      "updated_at": "2026-10-03T03:44:12.621561+00:00",
+      "visibility": "public",
+      "source_type": "official_organiser",
+      "activity_date": "2026-10-11",
+      "activity_type": "ceremony",
+      "source_reference": "WAUG team, high-level calendar supplied 3 October 2026",
+      "verification_status": "confirmed"
+    }
+  ],
+  "confirmation_items": [
+    "CONFIRMATION REQUIRED: supplied list has 17 sports, brief says 16.",
+    "CONFIRMATION REQUIRED: football programme on 11 October relative to Closing Ceremony at 10:00 AM."
+  ]
+}

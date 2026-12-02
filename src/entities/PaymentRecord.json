@@ -1,0 +1,59 @@
+{
+  "name": "PaymentRecord",
+  "type": "object",
+  "properties": {
+    "reference": {
+      "type": "string"
+    },
+    "payer_name": {
+      "type": "string"
+    },
+    "payer_email": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string",
+      "default": "NGN"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "success",
+        "failed"
+      ],
+      "default": "pending"
+    },
+    "provider": {
+      "type": "string",
+      "default": "paystack"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "entity_id": {
+      "type": "string"
+    },
+    "commission_amount": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "amount",
+    "purpose"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

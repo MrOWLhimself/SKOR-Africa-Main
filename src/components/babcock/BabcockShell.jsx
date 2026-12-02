@@ -1,0 +1,8 @@
+import React from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
+import { BABCOCK_NAV } from '@/lib/babcockSports';
+import './babcock.css';
+export default function BabcockShell({children,preview=false}) {
+  return <div className="bu-hub"><header className="bu-header"><div className="bu-header-inner"><Link to="/babcock" className="bu-brand"><img src="/babcock-university-logo.png" alt="Babcock University"/><span>SPORTS<small>ON SKOR AFRICA</small></span></Link><div className="bu-header-links"><Link to="/babcock/demo">Meeting preview</Link><Link to="/" className="bu-platform">SKOR Africa <ArrowUpRight size={14}/></Link></div></div><nav className="bu-nav" aria-label="Babcock Sports">{BABCOCK_NAV.map(([path,label])=><NavLink end={path===''} key={label} to={`/babcock${path?`/${path}`:''}`}>{label}</NavLink>)}</nav></header><div className="bu-launch"><span>{preview?'Meeting preview. Every sample score and athlete is illustrative.':'Babcock Sports on SKOR • Proposal awaiting university approval'}</span><Link to={preview?'/babcock':'/babcock/demo'}>{preview?'Back to institution hub':'Explore the working preview'} <ArrowUpRight size={13}/></Link></div>{children}<footer className="bu-footer"><div><strong>Babcock Sports</strong><p>A home for campus sport, athlete histories and the moments worth keeping.</p></div><div><Link to="/babcock/history">Historical archive</Link><Link to="/babcock/office">Sports office</Link><a href="https://www.babcock.edu.ng/sports" target="_blank" rel="noopener noreferrer">University sports website ↗</a></div><div><Link to="/">Powered by SKOR Africa</Link><small>Published university records and meeting examples are kept separate.</small></div></footer></div>;
+}

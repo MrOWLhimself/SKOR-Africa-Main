@@ -1,0 +1,2 @@
+-- Production migration applied 2026-08-14 as gatig_registration_summary_review_fields_v2.
+-- Extends game_registration_summary with registration_status, review_notes, submitted_at and reviewed_at.

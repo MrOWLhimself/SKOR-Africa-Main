@@ -1,0 +1,12 @@
+import React from 'react';
+export function readObserverAnalysis(info){
+ if(typeof info!=='string')return null;
+ const marker='\n[SKOR_ANALYSIS_V1]\n';const start=info.indexOf(marker);if(start<0)return null;
+ try{const data=JSON.parse(info.slice(start+marker.length));return data.version===1&&Array.isArray(data.reports)?data:null;}catch{return null;}
+}
+const metrics=[['corners','Corners'],['fouls','Fouls'],['saves','Goalkeeper saves'],['shots_on_target','Shots on target'],['shots_off_target','Shots off target'],['offsides','Offsides']];
+const count=v=>Number.isInteger(v)&&v>=0?v:'Not recorded';
+export default function MatchObserverAnalysis({match}){
+ const data=readObserverAnalysis(match?.info);if(!data)return null;
+ return <section className="mt-5 overflow-hidden rounded-2xl border border-amber-300/20 bg-[#101914] text-white"><div className="border-b border-white/10 p-5"><span className="text-[10px] font-black uppercase tracking-widest text-amber-200">Provisional observer reports</span><h2 className="mt-2 text-xl font-bold">First-half match analysis</h2><p className="mt-2 text-xs leading-6 text-white/60">These are separate observations of the same half. Figures have not been added together. Differences remain pending reconciliation. Blank entries do not mean zero.</p></div><div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead><tr className="bg-white/5"><th className="p-4" scope="col">Statistic</th>{data.reports.map((r,i)=><th className="p-4" colSpan={2} scope="colgroup" key={r.source||i}>{r.label||`Observer ${i+1}`}</th>)}</tr><tr className="text-white/50"><th className="p-4" scope="col">First half</th>{data.reports.map((r,i)=><React.Fragment key={r.source||i}><th className="p-4" scope="col">{match.home_team_name}</th><th className="p-4" scope="col">{match.away_team_name}</th></React.Fragment>)}</tr></thead><tbody>{metrics.map(([key,label])=><tr className="border-t border-white/10" key={key}><th className="p-4 font-medium" scope="row">{label}</th>{data.reports.map((r,i)=><React.Fragment key={r.source||i}><td className="p-4">{count(r.home?.[key])}</td><td className="p-4">{count(r.away?.[key])}</td></React.Fragment>)}</tr>)}</tbody></table></div><div className="space-y-2 border-t border-white/10 p-5 text-xs leading-6 text-white/55">{data.reports.map((r,i)=><p key={r.source||i}>{r.label}: {r.notes}</p>)}{data.missing_source?<p className="text-amber-200">The third observer's sheet is awaiting upload.</p>:null}</div></section>;
+}

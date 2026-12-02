@@ -1,0 +1,28 @@
+{
+  "name": "CompetitionStage",
+  "fields": {
+    "season_id": "string",
+    "name": "string",
+    "stage_type": "string",
+    "order": "number"
+  },
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.id}}"
+    },
+    "delete": {
+      "created_by": "{{user.id}}"
+    }
+  },
+  "properties": {
+    "auto_advance": {
+      "type": "boolean",
+      "default": false
+    },
+    "progression_error": {
+      "type": "string"
+    }
+  }
+}

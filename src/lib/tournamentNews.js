@@ -1,0 +1,5 @@
+import {supabase} from '@/lib/supabase';
+const fields='id,title,slug,excerpt,cover_image_url,cover_image,category,published_at,created_at';
+async function linked(column,id){if(!id)return [];const {data,error}=await supabase.from('blog_posts').select(fields).eq('status','Published').eq(column,id).order('published_at',{ascending:false}).limit(60);if(error)throw error;return data||[];}
+export function mergeTournamentNews(...sources){return [...new Map(sources.flat().filter(row=>row?.id&&row.slug).map(row=>[row.id,row])).values()].sort((a,b)=>String(b.published_at||b.created_at||'').localeCompare(String(a.published_at||a.created_at||'')));}
+export async function getTournamentNews(tournament){const [direct,competition,games]=await Promise.all([linked('tournament_id',tournament.id),linked('competition_id',tournament.competition_id),tournament.competition_id?supabase.rpc('competition_games_news_v1',{p_competition:tournament.competition_id}):Promise.resolve({data:[]})]);if(games.error)throw games.error;return mergeTournamentNews(direct,competition,games.data||[]);}

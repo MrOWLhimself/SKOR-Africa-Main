@@ -1,0 +1,14 @@
+import React from 'react';
+import {useQuery} from '@tanstack/react-query';
+import {supabase} from '@/lib/supabase';
+
+export default function WaugPublicBoxScore({eventId}){
+ const query=useQuery({queryKey:['waug-public-boxscore',eventId],enabled:!!eventId,queryFn:async()=>{const {data,error}=await supabase.rpc('waug_public_boxscore_v1',{p_event:eventId});if(error)throw error;return data;},staleTime:30000,retry:1});
+ if(query.isLoading)return <p role="status" className="mt-5 text-xs text-slate-500">Loading player box score…</p>;
+ if(query.isError)return <p role="alert" className="mt-5 text-xs">The box score could not be loaded. <button onClick={()=>query.refetch()} className="min-h-11 underline">Retry</button></p>;
+ const rows=query.data?.rows||[];
+ if(!rows.length)return null;
+ const teams=[...new Set(rows.map(r=>r.team_name||'Team'))];
+ const shooting=(made,attempted)=>made!=null&&attempted!=null?`${made}/${attempted}`:'—';
+ return <section className="waug-section"><div className="waug-section-label"><div><h2>Player box score</h2><p>Basketball performances from the recorded match report. Scroll the tables for shooting and defensive statistics.</p></div></div>{teams.map(team=><div key={team} className="mb-6"><h3 className="mb-3 text-base font-bold">{team}</h3><div className="waug-table-wrap"><table className="waug-medal-table"><caption className="sr-only">{team} player box score. Points, rebounds, assists, shooting and defensive statistics.</caption><thead><tr>{['#','Player','MIN','PTS','REB','AST','STL','BLK','FG','2PT','3PT','FT','OR','DR','TO','PF','+/−'].map(k=><th key={k} scope="col"><abbr title={{MIN:'Minutes played',PTS:'Points',REB:'Rebounds',AST:'Assists',STL:'Steals',BLK:'Blocks',FG:'Field goals made / attempted','2PT':'Two-point field goals made / attempted','3PT':'Three-point field goals made / attempted',FT:'Free throws made / attempted',OR:'Offensive rebounds',DR:'Defensive rebounds',TO:'Turnovers',PF:'Personal fouls','+/−':'Plus / minus'}[k]||k}>{k}</abbr></th>)}</tr></thead><tbody>{rows.filter(r=>(r.team_name||'Team')===team).map(r=><tr key={r.id}><td>{r.jersey_number??'—'}</td><th scope="row">{r.player_name}{r.is_captain?' (C)':''}{r.is_starter?' *':''}</th><td>{r.did_not_play?'DNP':r.minutes_seconds!=null?`${Math.floor(r.minutes_seconds/60)}:${String(Math.round(r.minutes_seconds%60)).padStart(2,'0')}`:r.minutes_played??'—'}</td>{[r.points,r.reb,r.ast,r.stl,r.blk,shooting(r.fgm,r.fga),shooting(r.two_pm,r.two_pa),shooting(r.three_pm,r.three_pa),shooting(r.ftm,r.fta),r.oreb,r.dreb,r.turnovers,r.pf,r.plus_minus].map((value,i)=><td key={i} className={i===0?'font-extrabold text-[#476316]':''}>{r.did_not_play?'—':value??'—'}</td>)}</tr>)}</tbody></table></div></div>)}<p className="text-xs text-slate-500">* Starter · (C) Captain · DNP Did not play. Report values are retained as recorded.</p></section>;
+}

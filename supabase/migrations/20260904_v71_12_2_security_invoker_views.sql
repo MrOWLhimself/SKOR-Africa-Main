@@ -1,0 +1,14 @@
+alter view public.gatig_individual_awards_public set (security_invoker = true);
+alter view public.gatig_football_data_quality_v1 set (security_invoker = true);
+alter view public.gatig_football_scorer_leaderboard_v1 set (security_invoker = true);
+alter view public.gatig_basketball_leaderboard_v1 set (security_invoker = true);
+alter view public.gatig_volleyball_match_leaderboard_v1 set (security_invoker = true);
+alter view public.gatig_2026_history_summary_v1 set (security_invoker = true);
+alter view public.gatig_athlete_career_intelligence_v1 set (security_invoker = true);
+alter view public.gatig_volleyball_leaderboard_v1 set (security_invoker = true);
+alter view public.gatig_basketball_leaderboard_v2 set (security_invoker = true);
+alter view public.gatig_2026_history_summary_v2 set (security_invoker = true);
+alter view public.gatig_history_champions_v1 set (security_invoker = true);
+alter view public.tournament_player_market_values set (security_invoker = true);
+alter view public.tournament_transfer_market_v1 set (security_invoker = true);
+alter view public.sport_engine_runtime_v1 set (security_invoker = true);

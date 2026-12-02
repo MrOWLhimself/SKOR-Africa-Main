@@ -1,0 +1,10 @@
+import React,{useState} from 'react';
+import {Link} from 'react-router-dom';
+import {useQuery} from '@tanstack/react-query';
+import {waugService as api} from '@/services/waugService';
+import {eventName,label,resultText,resultIsOfficial} from '@/lib/waugProduction';
+export default function WaugAthleteFixtures({athleteId}){
+ const [offset,setOffset]=useState(0);
+ const data=useQuery({queryKey:['waug-athlete-fixtures',athleteId,offset],queryFn:()=>api.athleteFixtures(athleteId,offset),enabled:!!athleteId,retry:1,staleTime:15000});
+ return <section className="mt-8"><h2 className="text-xl font-bold">Team sheet selections</h2><p className="mt-2 text-sm text-slate-600">Confirmed lineup selections for this athlete. A substitute selection does not confirm playing time.</p>{data.isLoading?<p className="mt-4" role="status">Loading fixture selections...</p>:data.isError?<p className="mt-4 text-sm">Fixture selections could not be loaded. <button className="min-h-11 underline" onClick={()=>data.refetch()}>Retry</button></p>:<div className="mt-4 space-y-3">{!data.data?.rows?.length&&<p className="rounded-xl border bg-white p-4 text-sm">Submitted team sheet selections will appear here.</p>}{(data.data?.rows||[]).map(r=><Link key={r.match_id} to={`/matches/${r.match_id}?games=waug-2026`} className="block rounded-xl border bg-white p-4"><h3 className="font-semibold">{eventName(r)}</h3><p className="mt-2 text-sm text-slate-600">{r.event_date} {r.start_time} · {r.is_starter?'Starter':'Substitute'}{r.jersey_number!=null?` · #${r.jersey_number}`:''}</p><p className="mt-2 text-sm">{label(r.status)}{resultText(r)?` · ${resultText(r)}`:''}{resultIsOfficial(r)?' · Official result':''}</p></Link>)}</div>}<div className="mt-3 flex gap-4"><button className="min-h-11 underline disabled:opacity-40" disabled={!offset} onClick={()=>setOffset(Math.max(0,offset-50))}>Previous selections</button><button className="min-h-11 underline disabled:opacity-40" disabled={(data.data?.rows?.length||0)<50} onClick={()=>setOffset(offset+50)}>More selections</button></div></section>;
+}

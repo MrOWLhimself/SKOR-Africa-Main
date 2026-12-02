@@ -1,0 +1,3 @@
+-- Applied live to project cqnvtzzenifzeojeotcx as gatig_advanced_delegation_and_id_issuance.
+-- Adds one-active-ID protection, school scoped ID reads, GATIG ID issuance/check-in RPCs,
+-- and an enriched School Room snapshot with per-athlete sports, IDs and readiness stats.

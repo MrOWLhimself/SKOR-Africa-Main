@@ -1,0 +1,3 @@
+-- Applied live via Supabase migration v35_sport_expansion_club_academy_os.
+-- Source reconciliation: canonical sport expansion and Club & Academy OS tables/columns.
+-- See release notes for live schema scope.

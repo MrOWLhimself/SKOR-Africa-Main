@@ -1,0 +1,109 @@
+{
+  "name": "VerificationRequest",
+  "type": "object",
+  "properties": {
+    "requester_id": {
+      "type": "string"
+    },
+    "requested_by": {
+      "type": "string",
+      "description": "Email of user requesting verification"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "entity_type": {
+      "type": "string",
+      "enum": [
+        "player",
+        "coach",
+        "referee",
+        "organizer",
+        "club",
+        "competition"
+      ]
+    },
+    "entity_id": {
+      "type": "string"
+    },
+    "entity_name": {
+      "type": "string",
+      "description": "Name of entity to verify"
+    },
+    "full_name": {
+      "type": "string"
+    },
+    "document_url": {
+      "type": "string"
+    },
+    "evidence_url": {
+      "type": "string"
+    },
+    "verification_level": {
+      "type": "string",
+      "enum": [
+        "basic",
+        "standard",
+        "premium"
+      ],
+      "default": "standard"
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "request_type": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "default": "pending"
+    },
+    "review_note": {
+      "type": "string"
+    },
+    "reviewed_at": {
+      "type": "string"
+    },
+    "skor_id": {
+      "type": "string"
+    },
+    "federation_reference": {
+      "type": "string"
+    },
+    "review_score": {
+      "type": "number",
+      "default": 0
+    },
+    "expires_at": {
+      "type": "string"
+    },
+    "badge_label": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "entity_type"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

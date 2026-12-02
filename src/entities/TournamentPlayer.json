@@ -1,0 +1,147 @@
+{
+  "name": "TournamentPlayer",
+  "type": "object",
+  "properties": {
+    "club_id": {
+      "type": "string"
+    },
+    "team_id": {
+      "type": "string"
+    },
+    "competition_id": {
+      "type": "string"
+    },
+    "season_id": {
+      "type": "string"
+    },
+    "tournament_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "profile_id": {
+      "type": "string",
+      "description": "PlayerProfile.id \u2014 permanent identity link"
+    },
+    "player_id": {
+      "type": "string"
+    },
+    "display_name": {
+      "type": "string"
+    },
+    "player_name": {
+      "type": "string"
+    },
+    "full_name": {
+      "type": "string"
+    },
+    "player_email": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "player_phone": {
+      "type": "string"
+    },
+    "whatsapp_number": {
+      "type": "string"
+    },
+    "position": {
+      "type": "string"
+    },
+    "jersey_number": {
+      "type": "number"
+    },
+    "photo_url": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "invited",
+        "active",
+        "rejected",
+        "declined",
+        "released"
+      ],
+      "default": "pending"
+    },
+    "source": {
+      "type": "string"
+    },
+    "club_name": {
+      "type": "string"
+    },
+    "team_name": {
+      "type": "string"
+    },
+    "invited_by": {
+      "type": "string"
+    },
+    "joined_date": {
+      "type": "string"
+    },
+    "activated_date": {
+      "type": "string"
+    },
+    "released_date": {
+      "type": "string"
+    },
+    "goals": {
+      "type": "number",
+      "default": 0
+    },
+    "assists": {
+      "type": "number",
+      "default": 0
+    },
+    "yellow_cards": {
+      "type": "number",
+      "default": 0
+    },
+    "red_cards": {
+      "type": "number",
+      "default": 0
+    },
+    "appearances": {
+      "type": "number",
+      "default": 0
+    },
+    "clean_sheets": {
+      "type": "number",
+      "default": 0
+    },
+    "own_goals": {
+      "type": "number",
+      "default": 0
+    },
+    "motm_awards": {
+      "type": "number",
+      "default": 0
+    },
+    "team_player_id": {
+      "type": "string"
+    },
+    "registration_status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "tournament_id",
+    "team_id",
+    "display_name"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

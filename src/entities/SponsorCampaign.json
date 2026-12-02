@@ -1,0 +1,80 @@
+{
+  "name": "SponsorCampaign",
+  "type": "object",
+  "properties": {
+    "sponsor_id": {
+      "type": "string"
+    },
+    "sponsor_name": {
+      "type": "string"
+    },
+    "competition_id": {
+      "type": "string"
+    },
+    "tournament_id": {
+      "type": "string"
+    },
+    "season_id": {
+      "type": "string"
+    },
+    "campaign_name": {
+      "type": "string"
+    },
+    "objective": {
+      "type": "string",
+      "enum": [
+        "awareness",
+        "traffic",
+        "leads",
+        "sales",
+        "community",
+        "activation"
+      ],
+      "default": "awareness"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "budget": {
+      "type": "number",
+      "default": 0
+    },
+    "target_impressions": {
+      "type": "number",
+      "default": 0
+    },
+    "target_leads": {
+      "type": "number",
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "active",
+        "paused",
+        "completed"
+      ],
+      "default": "draft"
+    }
+  },
+  "required": [
+    "sponsor_name",
+    "campaign_name"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

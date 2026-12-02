@@ -1,0 +1,137 @@
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CalendarClock, ClipboardList, ExternalLink, Loader2, Pencil, Search, ShieldAlert, Telescope, UserPlus } from "lucide-react";
+import { toast } from "sonner";
+import { COACH_ROLES, coachDashboard, endTeamLink, requestTeam, roleLabel, saveCoachProfile, searchTeams } from "@/lib/coach";
+
+const LINEUP = { MISSING: ["Not submitted", "bg-red-500/15 text-red-300"], DRAFT: ["Draft", "bg-amber-500/15 text-amber-300"], SUBMITTED: ["Waiting for approval", "bg-primary/20 text-primary"],
+  CHANGES_REQUESTED: ["Changes asked", "bg-amber-500/15 text-amber-300"], APPROVED: ["Approved", "bg-emerald-500/15 text-emerald-300"], LOCKED: ["Locked", "bg-emerald-500/15 text-emerald-300"] };
+const day = (d) => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : "Date TBC");
+const input = "mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm";
+const btn = "inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border px-3 text-xs font-bold hover:border-primary";
+
+/** Coach home: profile, teams (with approval status), next fixtures with lineup status, scout reports. */
+export default function CoachHub() {
+  const qc = useQueryClient();
+  const { data, isLoading, error } = useQuery({ queryKey: ["coach-dashboard"], queryFn: coachDashboard });
+  const [editing, setEditing] = useState(false);
+  const refresh = () => qc.invalidateQueries({ queryKey: ["coach-dashboard"] });
+  if (isLoading) return <Shell><Loader2 className="h-6 w-6 animate-spin text-primary" /></Shell>;
+  if (error) return <Shell><p className="text-sm text-red-400">{error.message}</p></Shell>;
+  const p = data?.profile;
+  if (!p || editing) return <Shell><ProfileForm profile={p} onDone={() => { setEditing(false); refresh(); }} onCancel={p ? () => setEditing(false) : null} /></Shell>;
+  const teams = data.teams || [];
+  return (
+    <Shell>
+      <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4">
+        <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-secondary text-xl font-black text-primary">{p.photo_url ? <img src={p.photo_url} alt="" className="h-full w-full object-cover" /> : (p.display_name || "?")[0]}</div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-black uppercase tracking-[.2em] text-primary">Coach</p>
+          <h1 className="truncate font-heading text-2xl">{p.display_name}</h1>
+          <p className="text-xs text-muted-foreground">{[p.license_level && `Licence: ${p.license_level}`, p.years_experience ? `${p.years_experience} yrs experience` : null, p.preferred_formation && `Plays ${p.preferred_formation}`].filter(Boolean).join(" · ") || "Add your licence and experience"}</p>
+        </div>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <button type="button" onClick={() => setEditing(true)} className={btn}><Pencil className="h-3.5 w-3.5" />Edit</button>
+          <Link to={`/coach/${encodeURIComponent(p.slug || p.id)}`} className={btn}><ExternalLink className="h-3.5 w-3.5" />My coach CV</Link>
+        </div>
+      </section>
+
+      {teams.length === 0 && <p className="rounded-2xl border border-primary/25 bg-primary/5 p-4 text-sm">Join the team you coach. The team manager or competition organiser approves it, then you can submit lineups and see scout reports for your matches.</p>}
+      {teams.map((t) => <TeamCard key={t.link_id} t={t} onChanged={refresh} />)}
+      <JoinTeam onJoined={refresh} />
+    </Shell>
+  );
+}
+
+function TeamCard({ t, onChanged }) {
+  const leave = async () => { if (!window.confirm(t.status === "pending" ? "Cancel this request?" : `Leave ${t.team}?`)) return; try { await endTeamLink(t.link_id); onChanged(); } catch (e) { toast.error(e.message); } };
+  return (
+    <section className="rounded-2xl border border-border bg-card p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1"><h2 className="font-bold">{t.team}</h2><p className="text-xs text-muted-foreground">{roleLabel(t.role)} · {t.tournament}{t.position ? ` · ${t.position}${["th", "st", "nd", "rd"][(t.position % 100 > 10 && t.position % 100 < 14) ? 0 : Math.min(t.position % 10, 4) % 4] || "th"} in the table` : ""}</p></div>
+        {t.status === "pending" ? <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-black text-amber-300">Waiting for approval</span>
+          : t.suspended > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2.5 py-1 text-xs font-black text-red-300"><ShieldAlert className="h-3.5 w-3.5" />{t.suspended} suspended</span>}
+        <button type="button" onClick={leave} className="text-xs text-muted-foreground underline">{t.status === "pending" ? "Cancel" : "Leave"}</button>
+      </div>
+      {t.status === "approved" && <>
+        <div className="mt-3 space-y-2">
+          {(t.next || []).length === 0 && <p className="text-sm text-muted-foreground">No upcoming fixtures.</p>}
+          {(t.next || []).map((m) => { const [label, cls] = LINEUP[m.lineup] || [String(m.lineup).toLowerCase(), "bg-white/10 text-muted-foreground"]; return (
+            <div key={m.match_id} className="rounded-xl border border-border/70 p-3">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <CalendarClock className="h-4 w-4 text-primary" /><b>{day(m.date)}{m.time ? ` · ${m.time}` : ""}</b>
+                <span className="min-w-0 flex-1">{m.home ? "vs" : "at"} <b>{m.opponent || "opponent to be decided"}</b></span>
+              </div>
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span>{[m.round, m.venue].filter(Boolean).join(" · ")}</span><span className={`rounded-full px-2 py-0.5 text-[11px] font-black ${cls}`}>Lineup: {label}</span></p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Link to={`/squad?match=${encodeURIComponent(m.match_id)}&team=${encodeURIComponent(t.team_id)}`} className={btn}><ClipboardList className="h-3.5 w-3.5" />{m.lineup === "MISSING" || m.lineup === "DRAFT" ? "Submit lineup" : "View lineup"}</Link>
+                {m.opponent_id && <Link to={`/coach/report?match=${encodeURIComponent(m.match_id)}&team=${encodeURIComponent(t.team_id)}`} className={btn}><Telescope className="h-3.5 w-3.5" />Scout report</Link>}
+              </div>
+            </div>); })}
+        </div>
+        {(t.recent || []).length > 0 && <p className="mt-3 text-xs text-muted-foreground">Recent: {t.recent.map((r) => `${r.gf > r.ga ? "W" : r.gf === r.ga ? "D" : "L"} ${r.gf}-${r.ga} vs ${r.opponent}`).join(" · ")}</p>}
+      </>}
+    </section>
+  );
+}
+
+function JoinTeam({ onJoined }) {
+  const [q, setQ] = useState(""); const [role, setRole] = useState("head_coach"); const [busy, setBusy] = useState(null);
+  const { data: results = [], isFetching } = useQuery({ queryKey: ["coach-team-search", q], queryFn: () => searchTeams(q), enabled: q.trim().length >= 2 });
+  const join = async (team) => {
+    setBusy(team.id);
+    try { const r = await requestTeam(team.id, role); toast.success(r.status === "approved" ? `You are now ${roleLabel(role).toLowerCase()} of ${team.name}` : "Request sent to the team manager"); setQ(""); onJoined(); }
+    catch (e) { toast.error(e.message); } finally { setBusy(null); }
+  };
+  return (
+    <section className="rounded-2xl border border-border bg-card p-4">
+      <h2 className="flex items-center gap-2 font-bold"><UserPlus className="h-4 w-4 text-primary" />Join a team</h2>
+      <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]">
+        <label className="relative block"><Search className="absolute left-3 top-[1.15rem] h-4 w-4 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Team name" className={`${input} pl-9`} aria-label="Search teams" /></label>
+        <select value={role} onChange={(e) => setRole(e.target.value)} className={input} aria-label="Your role">{COACH_ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+      </div>
+      {isFetching && <Loader2 className="mt-3 h-4 w-4 animate-spin text-primary" />}
+      <div className="mt-2 divide-y divide-border/60">{results.map((t) => (
+        <div key={t.id} className="flex items-center gap-3 py-2 text-sm">
+          <div className="min-w-0 flex-1"><p className="truncate font-bold">{t.name}</p><p className="truncate text-xs text-muted-foreground">{t.tournament}</p></div>
+          <button type="button" disabled={busy === t.id} onClick={() => join(t)} className="min-h-10 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-60">Ask to join</button>
+        </div>))}
+        {q.trim().length >= 2 && !isFetching && results.length === 0 && <p className="py-2 text-sm text-muted-foreground">No team found in a current competition.</p>}
+      </div>
+    </section>
+  );
+}
+
+function ProfileForm({ profile, onDone, onCancel }) {
+  const p = profile || {};
+  const [f, setF] = useState({ display_name: p.display_name || "", license_level: p.license_level || "", years_experience: p.years_experience ?? "", preferred_formation: p.preferred_formation || "",
+    association: p.association || "", state: p.state || "", specialties: p.specialties || "", bio: p.bio || "", photo_url: p.photo_url || "", is_public: p.is_public ?? true });
+  const [busy, setBusy] = useState(false);
+  const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
+  const save = async (e) => { e.preventDefault(); setBusy(true); try { await saveCoachProfile(f); toast.success("Coach profile saved"); onDone(); } catch (err) { toast.error(err.message); } finally { setBusy(false); } };
+  return (
+    <form onSubmit={save} className="space-y-3 rounded-2xl border border-border bg-card p-4">
+      <p className="text-xs font-black uppercase tracking-[.2em] text-primary">Coach profile</p>
+      <h1 className="font-heading text-2xl">{profile ? "Edit your coach profile" : "Set up your coach account"}</h1>
+      {!profile && <p className="text-sm text-muted-foreground">Your coach CV is built from the matches your teams play on SKOR. Add your details once.</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm font-bold">Full name<input required value={f.display_name} onChange={(e) => set("display_name", e.target.value)} className={input} /></label>
+        <label className="text-sm font-bold">Coaching licence<input value={f.license_level} onChange={(e) => set("license_level", e.target.value)} placeholder="e.g. CAF D, NFF Grade 2" className={input} /></label>
+        <label className="text-sm font-bold">Years coaching<input type="number" min="0" max="60" value={f.years_experience} onChange={(e) => set("years_experience", e.target.value)} className={input} /></label>
+        <label className="text-sm font-bold">Preferred formation<input value={f.preferred_formation} onChange={(e) => set("preferred_formation", e.target.value)} placeholder="e.g. 4-3-3" className={input} /></label>
+        <label className="text-sm font-bold">Association or school<input value={f.association} onChange={(e) => set("association", e.target.value)} className={input} /></label>
+        <label className="text-sm font-bold">State<input value={f.state} onChange={(e) => set("state", e.target.value)} className={input} /></label>
+      </div>
+      <label className="block text-sm font-bold">Strengths<input value={f.specialties} onChange={(e) => set("specialties", e.target.value)} placeholder="e.g. youth development, pressing, set pieces" className={input} /></label>
+      <label className="block text-sm font-bold">About you<textarea value={f.bio} onChange={(e) => set("bio", e.target.value)} rows={3} className={`${input} py-2`} /></label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!f.is_public} onChange={(e) => set("is_public", e.target.checked)} className="h-5 w-5 accent-primary" />Show my coach CV publicly</label>
+      <div className="flex gap-2">
+        <button type="submit" disabled={busy} className="min-h-11 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-60">{busy ? "Saving…" : "Save"}</button>
+        {onCancel && <button type="button" onClick={onCancel} className="min-h-11 rounded-xl border border-border px-4 text-sm font-bold">Cancel</button>}
+      </div>
+    </form>
+  );
+}
+
+function Shell({ children }) { return <main className="mx-auto max-w-3xl space-y-3 px-4 py-6 pb-28">{children}</main>; }

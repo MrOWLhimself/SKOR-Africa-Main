@@ -1,0 +1,24 @@
+import React from 'react';
+import { PLAYOFF_DRAW_OPTIONS, createPlayoffPairs, playoffRanks } from '@/lib/playoffDraw';
+export default function PlayoffRulesEditor({rules,onChange,onError,singleLegOnly=false}) {
+ const groups=rules.group_rules||[];
+ const update=(i,patch)=>onChange({...rules,group_rules:groups.map((g,j)=>i===j?{...g,...patch}:g)});
+ const control='w-full rounded-md border border-input bg-background p-3 text-sm';
+ const draw=(g,i)=>{try{update(i,{playoff_pairs:createPlayoffPairs(g,g.playoff_draw,g.playoff_pairs),playoff_drawn_at:new Date().toISOString()});}catch(e){onError(e.message);}};
+ return <section className="rounded-2xl border border-border bg-card p-5 space-y-4">
+ <h2 className="font-heading text-xl">Table playoff rules</h2>
+ <p className="text-sm text-muted-foreground">Each group can use a random draw, highest against lowest finishing position, or organizer-selected pairings. Save the rules to keep the draw. Positions become teams only after final league standings are confirmed.</p>
+ <label className="block text-sm">Playoff legs<select className={control} value={rules.playoff_legs||1} onChange={e=>onChange({...rules,playoff_legs:Number(e.target.value)})}><option value={1}>Single leg: one game per pairing</option>{!singleLegOnly&&<option value={2}>Two legs: home and away</option>}</select></label>
+ {groups.map((g,i)=>{let ranks=[];try{ranks=playoffRanks(g);}catch{/* Validation appears when saving. */}
+ return <div key={i} className="border border-border rounded-xl p-4 space-y-3">
+ <label className="block text-sm">Table name (leave blank for one league)<input className={control} value={g.group_name} onChange={e=>update(i,{group_name:e.target.value})}/></label>
+ <div className="grid sm:grid-cols-3 gap-3">{[['direct_qualifiers','Automatic qualifiers'],['playoff_rank_start','Playoff starts at position'],['playoff_rank_end','Playoff ends at position']].map(([key,label])=><label key={key} className="block text-sm">{label}<input className={control} type="number" min={key==='direct_qualifiers'?0:1} value={g[key]} onChange={e=>update(i,{[key]:Number(e.target.value),playoff_pairs:[]})}/></label>)}</div>
+ <label className="block text-sm">Playoff rounds<select className={control} value={g.playoff_rounds||1} onChange={e=>update(i,{playoff_rounds:Number(e.target.value)})}><option value={1}>1 round: playoff winners qualify</option><option value={2}>2 rounds: playoff winners play each other again</option><option value={3}>3 rounds</option></select></label>
+ {Number(g.playoff_rounds||1)>1&&ranks.length>0&&<p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">{(()=>{const first=ranks.length/2;let games=first,lines=[`Round 1: ${first} games (positions ${ranks[0]}-${ranks[ranks.length-1]}).`];for(let r=2;r<=Number(g.playoff_rounds);r++){if(games%2){lines.push(`Round ${r}: not possible, round ${r-1} has an odd number of games.`);break;}games=games/2;lines.push(`Round ${r}: ${games} games, winner of game 1 v winner of game 2, game 3 v game 4, and so on.`);}lines.push(`${games} team${games===1?'':'s'} go through to the knockout.`);return lines.join(' ');})()}</p>}
+ <label className="block text-sm">Draw method<select className={control} value={g.playoff_draw||''} onChange={e=>update(i,{playoff_draw:e.target.value,playoff_pairs:[]})}><option value="">Choose a method</option>{PLAYOFF_DRAW_OPTIONS.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
+ {g.playoff_draw==='manual'?Array.from({length:ranks.length/2},(_,j)=><div key={j} className="grid grid-cols-2 gap-3">{[0,1].map(side=><label className="text-sm" key={side}>Match {j+1}, {side?'away':'home'} position<select className={control} value={g.playoff_pairs?.[j]?.[side]||''} onChange={e=>{const pairs=Array.from({length:ranks.length/2},(_,n)=>[...(g.playoff_pairs?.[n]||[null,null])]);pairs[j][side]=Number(e.target.value)||null;update(i,{playoff_pairs:pairs});}}><option value="">Choose position</option>{ranks.map(rank=><option key={rank} value={rank}>{rank}</option>)}</select></label>)}</div>):<><button type="button" className="rounded-lg border border-border px-4 py-2 text-sm" disabled={!g.playoff_draw} onClick={()=>draw(g,i)}>{g.playoff_pairs?.length?'Redraw pairings':'Preview pairings'}</button>{(g.playoff_pairs||[]).map((p,j)=><p key={j} className="text-sm">Match {j+1}: position {p[0]} vs position {p[1]}</p>)}</>}
+ <button type="button" className="text-sm text-destructive" onClick={()=>onChange({...rules,group_rules:groups.filter((_,j)=>j!==i)})}>Remove group rule</button>
+ </div>;})}
+ <button type="button" className="rounded-lg border border-border px-4 py-2 text-sm" onClick={()=>onChange({...rules,group_rules:[...groups,{group_name:`Group ${groups.length+1}`,direct_qualifiers:0,playoff_rank_start:1,playoff_rank_end:4,playoff_draw:'',playoff_pairs:[]}]})}>Add group rule</button>
+ </section>;
+}

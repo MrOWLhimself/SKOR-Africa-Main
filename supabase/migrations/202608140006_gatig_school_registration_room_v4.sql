@@ -1,0 +1,2 @@
+-- GATIG School Registration Room V4
+-- Production migration applied 2026-08-14. See Supabase migration gatig_school_registration_room_v4.
