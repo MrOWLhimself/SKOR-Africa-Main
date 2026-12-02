@@ -95,7 +95,7 @@ function Box({ opening, small, branded = true, label = "" }) {
     <div style={{ width: w }}>
       <div style={{ height: small ? 30 : 44, borderRadius: "6px 6px 3px 3px", background: "linear-gradient(180deg,#2a2a2a,#151515)", border: "1px solid rgba(214,186,120,.55)", animation: opening ? "skorLid .9s ease-in .1s forwards" : undefined, margin: "0 auto" }} />
       <div className="relative" style={{ height: small ? 100 : 150, borderRadius: "3px 3px 8px 8px", background: "linear-gradient(180deg,#141414,#0d0d0d)", border: "1px solid rgba(214,186,120,.25)", borderTop: "none", boxShadow: "0 40px 60px rgba(0,0,0,.7)" }}>
-        {branded && <img src="/icon-512.png" alt="" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-xl" style={{ width: small ? 44 : 62, mixBlendMode: "screen" }} />}
+        {branded && <img src="/skor-mark.png" alt="" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ width: small ? 40 : 58 }} />}
         <div className="absolute inset-x-3 bottom-4 truncate text-center tracking-[.4em]" style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: small ? 10 : 14, color: "rgba(214,186,120,.85)" }}>{branded ? "SKÔR AFRICA" : label}</div>
       </div>
     </div>

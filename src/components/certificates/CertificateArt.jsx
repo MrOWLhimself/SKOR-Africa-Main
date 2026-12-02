@@ -102,7 +102,7 @@ function Classic({ c, t, branded, logo }) {
       <div style={{ position: "absolute", inset: 22, border: `2px solid ${GREEN}` }} /><div style={{ position: "absolute", inset: 30, border: `1px solid ${GOLD}` }} />
       {[[40, 40, "3px 0 0 3px"], [40, null, "3px 3px 0 0"], [null, 40, "0 0 3px 3px"], [null, null, "0 3px 3px 0"]].map(([top, left, bw], i) => (
         <div key={i} style={{ position: "absolute", width: 64, height: 64, borderStyle: "solid", borderColor: GOLD, borderWidth: bw, top: top ?? undefined, bottom: top == null ? 40 : undefined, left: left ?? undefined, right: left == null ? 40 : undefined }} />))}
-      {branded && <img src="/icon-512.png" alt="" style={{ position: "absolute", left: "50%", top: "50%", width: 420, transform: "translate(-50%,-46%)", opacity: 0.045, filter: "grayscale(1)" }} />}
+      {branded && <img src="/skor-mark.png" alt="" style={{ position: "absolute", left: "50%", top: "50%", width: 400, transform: "translate(-50%,-46%)", opacity: 0.06, filter: "grayscale(1)" }} />}
       <div style={{ position: "absolute", top: 64, left: 80, right: 80, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         {branded ? <Wordmark /> : <span />}
         <div style={{ display: "flex", alignItems: "center", gap: 12, textAlign: "right", font: `600 12px/1.5 ${SANS}`, letterSpacing: 1, textTransform: "uppercase", color: "#4b5a50" }}>
@@ -139,7 +139,7 @@ function Modern({ c, t, branded, logo }) {
   const big = c.kind === "top_scorer" ? [s.goals, "GOALS"] : c.kind === "best_goalkeeper" ? [s.clean_sheets, "CLEAN SHEETS"] : c.kind === "referee_of_tournament" ? [s.matches, "MATCHES"] : c.kind === "coach_of_tournament" ? [s.won, "WINS"] : null;
   const row = c.recipient_type === "referee" ? [["Matches", s.matches], ["Finals", s.finals]]
     : c.recipient_type === "coach" ? [["Played", s.played], ["Won", s.won], ["Lost", s.lost]]
-    : [["Apps", s.apps], ["Goals", s.goals], ["Assists", s.assists]];
+    : [["Apps", s.apps], [c.kind === "top_scorer" ? "Assists" : "Goals", c.kind === "top_scorer" ? s.assists : s.goals], [c.kind === "top_scorer" ? "Minutes" : "Assists", c.kind === "top_scorer" ? s.minutes : s.assists]];
   const titleSize = Math.max(first.length, rest.length) > 10 ? 86 : 110;
   return (
     <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 85% 15%,rgba(191,254,0,.22),transparent 40%),radial-gradient(circle at 10% 95%,rgba(191,254,0,.12),transparent 45%),linear-gradient(135deg,#0a1f14,#050c08)", color: "#fff", overflow: "hidden" }}>
@@ -159,8 +159,8 @@ function Modern({ c, t, branded, logo }) {
         {c.team_name && <div style={{ font: `600 18px ${SANS}`, color: LIME, marginTop: 6 }}>{c.team_name}</div>}
         <div style={{ font: `15px/1.6 ${SANS}`, color: "rgba(255,255,255,.75)", marginTop: 16, width: 560 }}>{c.competition}{c.season ? `, ${c.season}` : ""}. Recorded and verified on SKOR.</div>
       </div>
-      <Photo src={c.player?.photo} dark ring={LIME} style={{ left: 760, top: 150, width: 150, height: 192, borderRadius: 10 }} />
-      {big && big[0] != null && <div style={{ position: "absolute", right: 70, top: 200, width: 200, textAlign: "center" }}><div style={{ font: `400 190px/0.85 ${HEAD}`, color: LIME }}>{big[0]}</div><div style={{ font: `800 16px ${SANS}`, letterSpacing: 6, color: "rgba(255,255,255,.8)" }}>{big[1]}</div></div>}
+      <Photo src={c.player?.photo} dark ring={LIME} style={{ left: 690, top: 150, width: 140, height: 180, borderRadius: 10 }} />
+      {big && big[0] != null && <div style={{ position: "absolute", right: 56, top: 190, width: 190, textAlign: "center" }}><div style={{ font: `400 190px/0.85 ${HEAD}`, color: LIME }}>{big[0]}</div><div style={{ font: `800 16px ${SANS}`, letterSpacing: 6, color: "rgba(255,255,255,.8)" }}>{big[1]}</div></div>}
       <div style={{ position: "absolute", right: 86, top: 470, display: "flex", gap: 10 }}>
         {row.map(([l, v]) => <div key={l} style={{ width: 96, padding: "12px 0", textAlign: "center", border: "1px solid rgba(255,255,255,.14)", borderRadius: 10, background: "rgba(255,255,255,.04)" }}><div style={{ font: `800 24px ${SANS}` }}>{v ?? 0}</div><div style={{ font: `600 10px ${SANS}`, letterSpacing: 2, color: "rgba(255,255,255,.55)", textTransform: "uppercase" }}>{l}</div></div>)}
       </div>

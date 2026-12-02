@@ -20,7 +20,7 @@ export default function MyCertificates() {
   const readiness = profiles[0]?.readiness;
   if (l1 || l2) return <main className="grid min-h-[60vh] place-items-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></main>;
   return (
-    <main className="mx-auto max-w-3xl space-y-4 px-4 py-6 pb-28">
+    <main className="mx-auto w-full max-w-3xl space-y-4 overflow-x-hidden px-4 py-6 pb-28">
       <header><p className="text-xs font-black uppercase tracking-[.2em] text-primary">Yours</p><h1 className="font-heading text-3xl">{ordersView ? "Framed copies" : "My certificates"}</h1></header>
       <div className="flex gap-2">
         <Link to="/certificates" className={`min-h-10 rounded-xl px-4 py-2 text-sm font-bold ${!ordersView ? "bg-primary text-primary-foreground" : "border border-border"}`}>Certificates</Link>
@@ -34,11 +34,11 @@ export default function MyCertificates() {
           <Link to="/profile/complete" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground">Complete my profile</Link>
         </section>}
         {ready.length === 0 && held.length === 0 && <p className="rounded-2xl border border-border p-6 text-sm text-muted-foreground">No certificates yet. When an organiser issues certificates for a competition you played, coached or refereed in, they'll arrive here.</p>}
-        <div className="grid gap-2">{[...ready, ...held].map((c) => (
-          <Link key={c.id} to={`/certificates/${c.id}`} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 hover:border-primary">
+        <div className="grid min-w-0 grid-cols-1 gap-2">{[...ready, ...held].map((c) => (
+          <Link key={c.id} to={`/certificates/${c.id}`} className="flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-card p-3 hover:border-primary">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-secondary">{c.status === "awaiting_profile" ? <Lock className="h-5 w-5 text-amber-400" /> : !c.opened ? <Gift className="h-5 w-5 text-primary" /> : <Award className="h-5 w-5 text-primary" />}</span>
             <span className="min-w-0 flex-1"><span className="block truncate font-bold">{String(c.honour || KIND_LABEL[c.kind]).split(" — ")[0]}</span><span className="block truncate text-xs text-muted-foreground">{c.competition}{c.season ? ` · ${c.season}` : ""}{c.who !== "player" ? ` · as ${c.who}` : ""}</span></span>
-            <span className="text-xs font-bold text-primary">{c.status === "awaiting_profile" ? "Locked" : !c.opened ? "Open your gift" : "View"}</span>
+            <span className="shrink-0 text-xs font-bold text-primary">{c.status === "awaiting_profile" ? "Locked" : !c.opened ? "Open your gift" : "View"}</span>
           </Link>))}</div>
       </>) : (
         <div className="grid gap-2">{orders.length === 0 ? <p className="rounded-2xl border border-border p-6 text-sm text-muted-foreground">No framed copies yet. Open any certificate and tap "Order a framed copy".</p> : orders.map((o) => (
