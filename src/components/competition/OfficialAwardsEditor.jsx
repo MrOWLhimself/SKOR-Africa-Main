@@ -71,6 +71,8 @@ export default function OfficialAwardsEditor({ tournamentId }) {
       if (error) throw error;
       toast.success(`${payload.length} official award${payload.length === 1 ? "" : "s"} saved`);
       qc.invalidateQueries({ queryKey: ["tournament-awards", tournamentId] });
+      qc.invalidateQueries({ queryKey: ["player-competition-awards"] });
+      qc.invalidateQueries({ queryKey: ["player-cv"] });
     } catch (e) { toast.error(e.message || "Could not save the awards"); } finally { setBusy(false); }
   };
 

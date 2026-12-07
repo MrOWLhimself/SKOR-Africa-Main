@@ -6,8 +6,10 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import RequestVerification from "@/components/player/RequestVerification";
+import { getPlayerAwards } from "@/lib/playerAwards";
+import "./PlayerCV.css";
 
-// Player CV: one printable page built from verified SKOR match records, for trials, academies and scouts.
+// Player CV: one printable page built from SKOR match records, for trials, academies and scouts.
 // Never shows phone or email; under-18s show age only, and their photo only with a parent's consent (server-side).
 const n = (v) => Number(v || 0);
 const fmt = (d) => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
@@ -41,6 +43,10 @@ export default function PlayerCV() {
     queryFn: async () => { const { data: d, error: e } = await supabase.rpc("skor_player_cv", { p_ref: ref }); if (e) throw new Error(e.message); return d; },
   });
   const p = data?.profile || {}, t = data?.totals || {}, cv = data?.cv || {}, career = cv.career || {};
+  const { data: awardList = [], isPending: awardsPending, isError: awardsError, refetch: retryAwards } = useQuery({
+    queryKey: ["player-competition-awards", p.id], enabled: !!p.id, queryFn: () => getPlayerAwards(p.id),
+  });
+  const awards = awardList.filter((x) => !x.id.startsWith("match-")); // Man of the Match is already counted above
   const pageUrl = p.slug ? `${window.location.origin}/player?id=${encodeURIComponent(p.slug)}` : "";
 
   useEffect(() => {
@@ -50,7 +56,7 @@ export default function PlayerCV() {
 
   usePageMeta(data ? {
     title: `${p.name} — Player CV | SKOR Africa`,
-    description: `${p.name}${p.position ? `, ${p.position}` : ""}: ${n(career.matches)} matches, ${n(t.g)} goals, ${n(t.a)} assists in ${n(career.competitions)} competitions. Player CV from verified SKOR Africa match records.`,
+    description: `${p.name}${p.position ? `, ${p.position}` : ""}: ${n(career.matches)} matches, ${n(t.g)} goals, ${n(t.a)} assists in ${n(career.competitions)} competitions. Player CV with competition history and recorded performances.`,
     url: p.slug ? `https://skor.africa/player/cv/${encodeURIComponent(p.slug)}` : undefined, type: "profile",
   } : { title: "Player CV | SKOR Africa" });
 
@@ -73,29 +79,31 @@ export default function PlayerCV() {
     ["Progressive carries", a.progressive_carries], ["Tackles won", a.tackles_won], ["Interceptions", a.interceptions], ["Recoveries", a.recoveries],
     ["Blocks", a.blocks], ["Clearances", a.clearances], ["Duels won", a.duels_won]].filter(([, v]) => n(v) > 0);
   const details = [p.position2 && `Also ${p.position2}`, p.foot && `${p.foot} foot`, p.height && `${p.height} cm`, p.weight && `${p.weight} kg`, p.nationality].filter(Boolean);
+  // Honours from the CV feed that the awards list above does not already show.
+  const extraHonours = (data.honours || []).filter((h) => !awards.some((x) => x.title.toLowerCase() === String(h.label).toLowerCase() && (!h.tournament || x.competition === h.tournament)));
   const initials = String(p.name || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
   return (
-    <main className="min-h-screen bg-zinc-200 px-3 py-4 text-zinc-900 print:bg-white print:p-0">
-      <style>{"@media print { @page { size: A4; margin: 12mm; } body * { visibility: hidden !important; } #skor-cv, #skor-cv * { visibility: visible !important; } #skor-cv { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; } }"}</style>
+    <main className="player-cv-page min-h-screen bg-zinc-200 px-3 py-4 text-zinc-900 print:bg-white print:p-0">
       <div className="mx-auto mb-3 flex max-w-[820px] flex-wrap items-center gap-2 print:hidden">
         <Link to={`/player?id=${encodeURIComponent(p.slug)}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white px-3 text-sm font-bold shadow-sm"><ChevronLeft className="h-4 w-4" />Profile</Link>
         <div className="ml-auto flex gap-2">
           <button type="button" onClick={share} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white px-4 text-sm font-bold shadow-sm"><Share2 className="h-4 w-4" />Share</button>
-          <button type="button" onClick={() => window.print()} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-zinc-900 px-4 text-sm font-bold text-white shadow-sm"><Download className="h-4 w-4" />Download PDF</button>
+          <button type="button" disabled={awardsPending || awardsError || !qr} onClick={() => window.print()} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-zinc-900 px-4 text-sm font-bold text-white shadow-sm"><Download className="h-4 w-4" />Print / Save PDF</button>
         </div>
       </div>
 
       {p.is_owner && !p.verified && <RequestVerification profileId={p.id} defaultName={p.name} />}
 
       <article id="skor-cv" className="mx-auto max-w-[820px] rounded-xl bg-white p-5 shadow-lg sm:p-8">
-        <header className="flex gap-4">
+        <div className="cv-masthead"><span>SKOR AFRICA</span><span>Football curriculum vitae</span></div>
+        <header className="cv-header flex gap-4">
           <div className="h-28 w-24 shrink-0 overflow-hidden rounded-lg bg-zinc-100 sm:h-32 sm:w-28">
             {p.photo ? <img src={p.photo} alt={p.name} className="h-full w-full object-cover object-top" />
               : <div className="grid h-full w-full place-items-center text-center"><div><p className="text-3xl font-black text-zinc-400">{initials}</p>{cv.photo_hidden && <p className="mt-1 px-1 text-[9px] font-bold leading-tight text-zinc-500">Photo hidden (under 18)</p>}</div></div>}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-black uppercase tracking-[.2em] text-zinc-500">Player CV</p>
+            <p className="text-[10px] font-black uppercase tracking-[.2em] text-zinc-500">Player dossier</p>
             <h1 className="mt-0.5 break-words text-2xl font-black leading-tight sm:text-3xl">{p.name}{p.verified && <BadgeCheck className="ml-1.5 inline h-6 w-6 text-emerald-600" aria-label="Verified" />}</h1>
             {p.nickname && <p className="text-sm text-zinc-500">"{p.nickname}"</p>}
             <p className="mt-1 text-sm font-bold">{[p.position || "Player", p.number && `#${p.number}`, cv.age != null && `Age ${cv.age}`].filter(Boolean).join(" · ")}</p>
@@ -106,15 +114,15 @@ export default function PlayerCV() {
           {qr && <div className="hidden shrink-0 text-center sm:block"><img src={qr} alt="QR code to the player's SKOR page" className="h-24 w-24" /><p className="mt-1 w-24 text-[9px] leading-tight text-zinc-500">Scan to check this record on SKOR Africa</p></div>}
         </header>
 
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          <Check ok={cv.checks?.claimed}>Claimed by the player</Check>
-          <Check ok={cv.checks?.verified}>Profile verified</Check>
-          <Check ok={cv.checks?.age_on_record}>Date of birth on record</Check>
+        <div className="cv-status mt-4 flex flex-wrap gap-1.5">
+          <Check ok={cv.checks?.claimed}>{cv.checks?.claimed ? "Player account linked" : "Profile not claimed"}</Check>
+          <Check ok={cv.checks?.verified}>{cv.checks?.verified ? "Profile verified" : "Profile not verified"}</Check>
+          <Check ok={cv.checks?.age_on_record}>{cv.checks?.age_on_record ? "Birth date recorded" : "Birth date not supplied"}</Check>
           {cv.minor && <Check ok={cv.checks?.parent_consent}>Parent consent</Check>}
           <Check ok={n(career.matches) > 0 && n(career.verified_matches) === n(career.matches)}>{n(career.verified_matches)} of {n(career.matches)} matches officially verified</Check>
         </div>
 
-        <Section title="Career at a glance">
+        <Section title="Recorded career performance">
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
             <Stat label="Matches" value={n(career.matches)} />
             <Stat label="Minutes" value={n(career.minutes).toLocaleString()} />
@@ -132,7 +140,7 @@ export default function PlayerCV() {
 
         {p.bio && <Section title="Profile"><p className="whitespace-pre-line text-sm leading-relaxed text-zinc-700">{p.bio}</p></Section>}
 
-        {rows.length > 0 && <Section title="Career">
+        {rows.length > 0 && <Section title="Competition history">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[520px] text-left text-xs">
               <thead><tr className="text-[10px] uppercase tracking-wider text-zinc-500"><th className="py-1.5 pr-2">Year</th><th className="pr-2">Competition</th><th className="pr-2">Team</th><th className="px-1 text-right">Apps</th><th className="px-1 text-right">Mins</th><th className="px-1 text-right">{keeper ? "CS" : "G"}</th><th className="px-1 text-right">A</th><th className="px-1 text-right">Cards</th><th className="pl-1 text-right">Rating</th></tr></thead>
@@ -146,8 +154,15 @@ export default function PlayerCV() {
           </div>
         </Section>}
 
-        {(data.honours || []).length > 0 && <Section title="Honours">
-          <ul className="space-y-1 text-sm">{data.honours.map((h, i) => <li key={i}><b>{h.label}</b>{n(h.count) > 1 && h.type !== "top_scorer" ? ` ×${h.count}` : ""}{h.type === "top_scorer" ? ` (${h.count} goals)` : ""}{h.tournament ? <span className="text-zinc-500"> · {h.tournament}</span> : ""}</li>)}</ul>
+        <Section title="Individual awards">
+          {awardsPending ? <p className="text-sm text-zinc-500">Loading official awards...</p>
+            : awardsError ? <p className="text-sm text-red-700">Awards could not be loaded. <button type="button" onClick={() => retryAwards()} className="underline print:hidden">Retry</button></p>
+              : awards.length ? <div className="cv-awards">{awards.map((x) => <div key={x.id} className="cv-award"><h3>{x.title}</h3><p>{x.competition}{x.season ? ` · ${x.season}` : ""}</p>{x.detail && <span>{x.detail}</span>}</div>)}</div>
+                : <p className="text-sm text-zinc-500">No individual awards recorded.</p>}
+        </Section>
+
+        {extraHonours.length > 0 && <Section title="Additional honours">
+          <ul className="space-y-1 text-sm">{extraHonours.map((h, i) => <li key={i}><b>{h.label}</b>{n(h.count) > 1 && h.type !== "top_scorer" ? ` ×${h.count}` : ""}{h.type === "top_scorer" ? ` (${h.count} goals)` : ""}{h.tournament ? <span className="text-zinc-500"> · {h.tournament}</span> : ""}</li>)}</ul>
         </Section>}
 
         {actions.length > 0 && <Section title="Detailed performance">
@@ -174,7 +189,8 @@ export default function PlayerCV() {
         </Section>}
 
         <footer className="mt-8 border-t border-zinc-200 pt-3 text-[10px] leading-relaxed text-zinc-500">
-          <p>Built from SKOR Africa match records on {fmt(cv.generated_at)}. {data.coverage?.note}</p>
+          <p>Record generated on {fmt(cv.generated_at)}. {data.coverage?.note}</p>
+          <p className="mt-1">Statistics cover matches recorded on SKOR Africa and may not represent the player's entire career. Identity verification and match verification are separate.</p>
           <p className="mt-1">To contact this player{cv.minor ? " (under 18: through a parent or guardian)" : ""}, use SKOR Africa: <span className="font-bold text-zinc-700">{pageUrl.replace(/^https?:\/\//, "")}</span>. Contact details are never printed on this CV.</p>
         </footer>
       </article>
