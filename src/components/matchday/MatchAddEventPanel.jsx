@@ -367,13 +367,15 @@ export default function MatchAddEventPanel({ match, tournamentId, isOrganizer, c
               className="bg-secondary" min="0" max="130" />
           </div>
 
+          <p className="text-xs text-white/60">Enter when the event happened. Earlier events go into their own half without moving the live clock.</p>
+
           {/* Event type grid */}
           <div>
             <p className="text-xs mb-2" style={{ color: "rgba(255,255,255,0.4)" }}>Event Type</p>
             <div className="flex flex-wrap gap-2">
               {Object.entries(EVENT_GROUPS).map(([, types]) =>
                 types.map(t => (
-                  <button key={t} onClick={() => setForm(f => ({ ...f, event_type: t, player_id: "", related_player_id: "", ...captureTime() }))}
+                  <button key={t} onClick={() => setForm(f => ({ ...f, event_type: t, player_id: "", related_player_id: "" }))}
                     className="px-3 py-1.5 rounded-full text-xs font-bold transition-all"
                     style={{
                       background: form.event_type === t ? "#BFFE00" : "rgba(255,255,255,0.07)",
