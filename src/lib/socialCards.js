@@ -337,78 +337,136 @@ export async function renderAwardWinnerCard({ competition, logo, award, name, te
   return blob(c);
 }
 
-/** Individual nomination, based on the IHFL gold-and-black awards design. */
-export async function renderAwardNominationCard({ competition, logo, award, name, team, position, photo, highlight, format = 'post' }) {
-  const montserrat = 'Award Montserrat';
+/** True when an image already has its background removed (transparent corners and edges). */
+function hasCutout(img) {
+  try {
+    const s = 64, cv = doc().createElement('canvas'); cv.width = s; cv.height = s;
+    const x = cv.getContext('2d'); x.drawImage(img, 0, 0, s, s);
+    const d = x.getImageData(0, 0, s, s).data; let clear = 0, edge = 0;
+    for (let i = 0; i < s; i += 1) for (const [px, py] of [[i, 0], [0, i], [s - 1, i]]) { edge += 1; if (d[(py * s + px) * 4 + 3] < 40) clear += 1; }
+    return clear / edge > 0.6;
+  } catch { return false; }
+}
+async function loadAwardFonts(weights) {
+  if (!globalThis.FontFace || !doc().fonts) return;
+  await Promise.all(weights.map(async ([family, file, weight]) => {
+    try { const face = new globalThis.FontFace(family, `url(/fonts/${file}-latin-${weight}-normal.woff2)`, { weight: String(weight) }); doc().fonts.add(await face.load()); } catch { /* system font */ }
+  }));
+}
+function spaced(ctx, value, x, y, spacing, align = 'left') {
+  const t = String(value ?? '');
+  if ('letterSpacing' in ctx) { ctx.letterSpacing = `${spacing}px`; const w = ctx.measureText(t).width; ctx.textAlign = 'left'; ctx.fillText(t, align === 'center' ? x - (w - spacing) / 2 : align === 'right' ? x - w + spacing : x, y); ctx.letterSpacing = '0px'; return; }
+  ctx.textAlign = align; ctx.fillText(t, x, y);
+}
+
+/**
+ * Individual nomination in the SKOR awards style (gold on black, competition colour halo).
+ * A photo with a transparent background is drawn as a cut-out that breaks out of the gold frame; an ordinary photo is
+ * graded and framed inside it. stats: { appearances, motm, goals } fill the bottom row when no highlight is given.
+ */
+export async function renderAwardNominationCard({ competition, logo, award, name, team, position, photo, cutout, highlight, stats, accent, format = 'post' }) {
+  const M = 'Award Montserrat';
   const [player, crestImg, skor] = await Promise.all([
-    loadImage(photo), loadImage(logo), loadImage('/icon-192.png'),
-    ...[200, 700].map(async (weight) => {
-      if (!globalThis.FontFace || !doc().fonts) return;
-      try {
-        const face = new globalThis.FontFace(montserrat, `url(/fonts/montserrat-latin-${weight}-normal.woff2)`, { weight: String(weight) });
-        doc().fonts.add(await face.load());
-      } catch { /* Use the system font if the bundled font is unavailable. */ }
-    }),
+    loadImage(cutout || photo, 6000), loadImage(logo), loadImage('/icon-192.png'),
+    loadAwardFonts([[M, 'montserrat', 200], [M, 'montserrat', 500], [M, 'montserrat', 700]]),
   ]);
   const { c, ctx, story } = frame(format);
-  const ink = '#030604', gold = '#E9C57C';
-  ctx.fillStyle = ink;
-  ctx.fillRect(0, story ? -250 : 0, W, c.height);
-  const glow = ctx.createRadialGradient(620, 605, 50, 540, 670, 630);
-  glow.addColorStop(0, '#315124'); glow.addColorStop(1, ink);
-  ctx.fillStyle = glow; ctx.fillRect(0, 275, W, 900);
+  const ink = '#030604', gold = '#E9C57C', top = story ? -250 : 0;
+  const tint = /^#[0-9a-f]{6}$/i.test(accent || '') ? accent : '#188F00';
+  const rgba = (a) => `rgba(${parseInt(tint.slice(1, 3), 16)},${parseInt(tint.slice(3, 5), 16)},${parseInt(tint.slice(5, 7), 16)},${a})`;
+  const font = (weight, size) => `${weight} ${size}px "${M}", Arial, sans-serif`;
+  ctx.fillStyle = ink; ctx.fillRect(0, top, W, c.height);
+  const halo = ctx.createRadialGradient(540, 640, 30, 540, 660, 620); halo.addColorStop(0, rgba(0.38)); halo.addColorStop(0.6, rgba(0.1)); halo.addColorStop(1, rgba(0));
+  ctx.fillStyle = halo; ctx.fillRect(0, 250, W, 900);
 
-  const text = (value, x, y, max, size, weight = 700, align = 'left', color = gold) => {
-    ctx.font = `${weight} ${size}px "${montserrat}", Arial, sans-serif`;
-    ctx.textAlign = align; ctx.fillStyle = color;
-    ctx.fillText(String(value || ''), x, y, max);
-  };
-  const nameGold = ctx.createLinearGradient(0, 105, 0, 337);
-  nameGold.addColorStop(0, '#FFF4CF'); nameGold.addColorStop(0.54, '#DBB369'); nameGold.addColorStop(1, '#F6DC96');
-  const parts = name.trim().toUpperCase().split(/\s+/);
-  if (parts.length > 1) text(parts.slice(0, -1).join(' '), 96, 183, 888, 104, 200, 'left', nameGold);
-  text(parts.at(-1), 96, 320, 888, 132, 700, 'left', nameGold);
+  // Name: thin given names over a bold surname, in brushed gold, shrunk to fit the frame width.
+  const metal = ctx.createLinearGradient(0, 95, 0, 320);
+  metal.addColorStop(0, '#FFF4CF'); metal.addColorStop(0.38, '#F0CF86'); metal.addColorStop(0.62, '#B8893D'); metal.addColorStop(1, '#F6DC96');
+  const parts = String(name || '').trim().toUpperCase().split(/\s+/).filter(Boolean);
+  const last = parts.length > 1 ? parts.at(-1) : parts[0] || '';
+  const first = parts.length > 1 ? parts.slice(0, -1).join(' ') : '';
+  const sized = (text, weight, size) => { let s = size; ctx.font = font(weight, s); while (s > 48 && ctx.measureText(text).width > 888) { s -= 4; ctx.font = font(weight, s); } return s; };
+  ctx.fillStyle = metal; ctx.textAlign = 'left';
+  if (first) { sized(first, 200, 104); ctx.fillText(first, 94, 176); }
+  sized(last, 700, 132); ctx.fillText(last, 92, first ? 312 : 290);
 
-  const panel = ctx.createRadialGradient(735, 505, 40, 630, 635, 675);
-  panel.addColorStop(0, '#A58B5F'); panel.addColorStop(0.4, '#554B33'); panel.addColorStop(1, '#0B170C');
-  ctx.fillStyle = panel; ctx.fillRect(96, 420, 888, 690);
-  ctx.strokeStyle = gold; ctx.lineWidth = 2; ctx.strokeRect(96, 420, 888, 690);
+  // Gold frame with a warm spotlight and a touch of the competition colour.
+  const PX = 96, PY = 420, PW = 888, PH = 690;
+  ctx.save(); ctx.shadowColor = 'rgba(233,197,124,.28)'; ctx.shadowBlur = 60; ctx.fillStyle = '#050805'; ctx.fillRect(PX, PY, PW, PH); ctx.restore();
+  const spot = ctx.createRadialGradient(PX + PW * 0.72, PY + PH * 0.16, 10, PX + PW * 0.6, PY + PH * 0.4, PW * 0.78);
+  spot.addColorStop(0, 'rgba(170,140,90,.92)'); spot.addColorStop(0.42, 'rgba(70,62,44,.72)'); spot.addColorStop(1, 'rgba(8,12,10,.97)');
+  ctx.fillStyle = spot; ctx.fillRect(PX, PY, PW, PH);
+  const corner = ctx.createRadialGradient(PX, PY + PH, 0, PX, PY + PH, PW * 0.6); corner.addColorStop(0, rgba(0.5)); corner.addColorStop(1, rgba(0));
+  ctx.fillStyle = corner; ctx.fillRect(PX, PY, PW, PH);
+  ctx.fillStyle = 'rgba(255,255,255,.035)';
+  for (let i = 0; i < 2600; i += 1) { const nx = PX + ((i * 7919) % PW), ny = PY + ((i * 104729) % PH); ctx.fillRect(nx, ny, 2, 2); }
 
-  if (player) {
-    ctx.save();
-    ctx.beginPath(); ctx.rect(98, 350, 884, 758); ctx.clip();
-    cover(ctx, player, 205, 350, 600, 758, true);
+  const cut = player && (cutout || hasCutout(player));
+  if (cut) {
+    // Cut-out: stands in front of the frame, head above its top edge.
+    const h = 800, w = Math.min(880, player.width * (h / player.height));
+    const dh = player.height * (w / player.width) > h ? h : player.height * (w / player.width);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 30;
+    ctx.drawImage(player, 470 - w / 2, 1110 - dh, w, dh); ctx.restore();
+  } else if (player) {
+    // Ordinary photo: graded to sit inside the frame, fading into the spotlight.
+    ctx.save(); ctx.beginPath(); ctx.rect(PX + 2, PY + 2, PW - 4, PH - 4); ctx.clip();
+    ctx.globalAlpha = 0.92; ctx.filter = 'saturate(.8) contrast(1.08) brightness(.92)';
+    cover(ctx, player, PX + 40, PY, 640, PH, true); ctx.filter = 'none'; ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = 'rgba(233,197,124,.45)'; ctx.fillRect(PX, PY, PW, PH);
+    ctx.globalCompositeOperation = 'source-over';
+    const l = ctx.createLinearGradient(PX + 40, 0, PX + 200, 0); l.addColorStop(0, 'rgba(5,8,5,.95)'); l.addColorStop(1, 'rgba(5,8,5,0)');
+    ctx.fillStyle = l; ctx.fillRect(PX + 40, PY, 160, PH); ctx.fillStyle = 'rgba(5,8,5,.95)'; ctx.fillRect(PX, PY, 40, PH);
+    const r = ctx.createLinearGradient(PX + 520, 0, PX + 680, 0); r.addColorStop(0, 'rgba(5,8,5,0)'); r.addColorStop(1, 'rgba(5,8,5,.9)');
+    ctx.fillStyle = r; ctx.fillRect(PX + 520, PY, 160, PH); ctx.fillStyle = 'rgba(5,8,5,.9)'; ctx.fillRect(PX + 680, PY, PW - 680, PH);
     ctx.restore();
   } else {
-    text(initials(name), 512, 840, 480, 245, 200, 'center');
+    // No photo: large gold initials.
+    const ig = ctx.createLinearGradient(0, 640, 0, 860); ig.addColorStop(0, '#FFF4CF'); ig.addColorStop(0.5, '#D8AE62'); ig.addColorStop(1, '#F6DC96');
+    ctx.fillStyle = ig; ctx.font = font(200, 260); ctx.textAlign = 'center'; ctx.fillText(initials(name), 450, 860);
   }
-  const fade = ctx.createLinearGradient(0, 900, 0, 1109);
-  fade.addColorStop(0, 'rgba(3,6,4,0)'); fade.addColorStop(1, ink);
-  ctx.fillStyle = fade; ctx.fillRect(98, 900, 884, 209);
+  ctx.strokeStyle = 'rgba(233,197,124,.75)'; ctx.lineWidth = 2;
+  if (cut) { ctx.beginPath(); ctx.moveTo(PX, PY + PH); ctx.lineTo(PX, PY); ctx.lineTo(PX + PW, PY); ctx.lineTo(PX + PW, PY + PH); ctx.stroke(); } else ctx.strokeRect(PX, PY, PW, PH);
+  const fade = ctx.createLinearGradient(0, 930, 0, 1110); fade.addColorStop(0, 'rgba(3,6,4,0)'); fade.addColorStop(0.85, ink);
+  ctx.fillStyle = fade; ctx.fillRect(PX + 2, 930, PW - 4, 182);
 
-  ctx.fillStyle = ink; ctx.fillRect(790, 470, 224, 248);
-  ctx.strokeRect(790, 470, 224, 248);
-  if (crestImg) {
-    const scale = 91 / Math.max(crestImg.width, crestImg.height);
-    const w = crestImg.width * scale, h = crestImg.height * scale;
-    ctx.drawImage(crestImg, 902 - w / 2, 529 - h / 2, w, h);
-  }
-  ctx.font = `700 23px "${montserrat}", Arial, sans-serif`;
-  wrap(ctx, award.toUpperCase(), 196, 3).forEach((line, i) => text(line, 902, 602 + i * 23, 196, 23, 700, 'center'));
-  ctx.beginPath(); ctx.moveTo(790, 669); ctx.lineTo(1014, 669); ctx.stroke();
-  text('NOMINEE', 902, 700, 192, 21, 700, 'center');
+  // Award badge: crest, award name, NOMINEE.
+  ctx.font = font(500, 21); const lines = wrap(ctx, String(award || 'Award').toUpperCase(), 176, 3);
+  const BX = W - 66 - 200, BY = 470, crestH = crestImg ? 122 : 24, BH = crestH + lines.length * 25 + 18 + 50;
+  ctx.fillStyle = 'rgba(3,6,4,.9)'; ctx.fillRect(BX, BY, 200, BH); ctx.strokeStyle = 'rgba(233,197,124,.85)'; ctx.strokeRect(BX, BY, 200, BH);
+  if (crestImg) { const s = Math.min(96 / crestImg.width, 90 / crestImg.height); ctx.drawImage(crestImg, BX + 100 - crestImg.width * s / 2, BY + 18 + (90 - crestImg.height * s) / 2, crestImg.width * s, crestImg.height * s); }
+  ctx.fillStyle = gold; lines.forEach((t, i) => { ctx.font = font(500, 21); spaced(ctx, t, BX + 100, BY + crestH + 18 + i * 25, 1, 'center'); });
+  const dy = BY + BH - 50; ctx.beginPath(); ctx.moveTo(BX, dy); ctx.lineTo(BX + 200, dy); ctx.stroke();
+  ctx.font = font(700, 16); spaced(ctx, 'NOMINEE', BX + 100, dy + 31, 4, 'center');
 
-  const details = [position, team, highlight].filter(Boolean);
-  const column = 888 / Math.max(details.length, 1);
-  details.forEach((detail, i) => {
-    if (i) ctx.fillRect(95 + i * column, 1148, 2, 72);
-    ctx.font = `700 31px "${montserrat}", Arial, sans-serif`;
-    const lines = wrap(ctx, detail, column - 30);
-    lines.forEach((line, j) => text(line, 96 + (i + 0.5) * column, 1192 + (j - (lines.length - 1) / 2) * 35, column - 30, 31, 700, 'center'));
+  // Bottom row: position and matches | team | Man of the Match (or the organiser's highlight).
+  const n = (v) => Number(v || 0);
+  const cols = [
+    { a: position, b: n(stats?.appearances) ? `${n(stats.appearances)} match${n(stats.appearances) === 1 ? '' : 'es'}` : '' },
+    { a: team, b: '' },
+    highlight ? { a: highlight, b: '' }
+      : n(stats?.motm) ? { a: 'Man of the Match', b: `${n(stats.motm)} award${n(stats.motm) === 1 ? '' : 's'}` }
+        : n(stats?.goals) ? { a: 'Goals', b: String(n(stats.goals)) } : null,
+  ].filter((x) => x && (x.a || x.b));
+  const cw = 888 / Math.max(cols.length, 1);
+  cols.forEach((col, i) => {
+    const align = cols.length === 1 ? 'center' : i === 0 ? 'left' : i === cols.length - 1 ? 'right' : 'center';
+    const x = align === 'left' ? 96 : align === 'right' ? 984 : 96 + (i + 0.5) * cw;
+    if (i) { ctx.fillStyle = 'rgba(233,197,124,.6)'; ctx.fillRect(96 + i * cw, 1150, 2, 96); }
+    ctx.fillStyle = gold; ctx.textAlign = align;
+    const room = cw - 36;
+    const fitSize = (t, w) => { let sz = 32; ctx.font = font(w, sz); while (sz > 22 && ctx.measureText(t).width > room) { sz -= 1; ctx.font = font(w, sz); } return sz; };
+    ctx.font = font(500, 32); const single = String(col.a || ''); const top2 = col.b || ctx.measureText(single).width <= room * 1.35 ? [single] : wrap(ctx, single, room, 2);
+    const all = [...top2.map((t) => [t, 500]), ...(col.b ? [[col.b, 700]] : [])];
+    all.forEach(([t, w], j) => { ctx.font = font(w, fitSize(t, w)); ctx.fillText(fit(ctx, t, room), x, 1198 + (j - (all.length - 1) / 2) * 40); });
   });
-  if (skor) ctx.drawImage(skor, 95, 1275, 30, 30);
-  text(`SKOR AFRICA · ${competition.toUpperCase()} AWARDS`, 138, 1297, 660, 20);
-  text('SKOR.AFRICA', 984, 1297, 155, 20, 700, 'right');
+
+  // Footer
+  ctx.font = font(700, 18); ctx.fillStyle = 'rgba(243,215,158,.6)';
+  const label = `SKOR AFRICA · ${String(competition || '').toUpperCase()} AWARDS`;
+  const lw = Math.min(ctx.measureText(label).width + label.length * 4, 860);
+  if (skor) { ctx.save(); rr(ctx, 540 - lw / 2 - 44, 1290, 32, 32, 7); ctx.clip(); ctx.drawImage(skor, 540 - lw / 2 - 44, 1290, 32, 32); ctx.restore(); }
+  spaced(ctx, label, 540 + 0, 1313, 4, 'center');
   return blob(c);
 }
 
