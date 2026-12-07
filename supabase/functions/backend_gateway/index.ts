@@ -1,7 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.107.0";
 
 const cors = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://skor.africa",
+  "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -662,6 +663,8 @@ Deno.serve(async (req: Request) => {
         return response({ success: true, analysis: inserted });
       }
       case "sendWhatsAppNotification": {
+        await requireAdmin(admin, user);
+        if (!/^\+?[1-9]\d{7,14}$/.test(String(body.to || "")) || typeof body.message !== "string" || !body.message.trim() || body.message.length > 4096) return fail("Enter a valid recipient and a message of 1 to 4096 characters");
         const token = Deno.env.get("WHATSAPP_ACCESS_TOKEN"); const phoneId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
         if (!token || !phoneId) throw new Error("WhatsApp credentials are not configured");
         const result = await fetch(`https://graph.facebook.com/v23.0/${phoneId}/messages`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", to: body.to, type: "text", text: { body: body.message } }) });

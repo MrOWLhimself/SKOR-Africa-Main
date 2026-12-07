@@ -1,7 +1,7 @@
 {
   "name": "skor-africa",
   "private": true,
-  "version": "74.6.312",
+  "version": "74.6.339",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -31,7 +31,8 @@
     "audit:scrabble": "node --test tests/unit/scrabbleImport.test.mjs",
     "verify:squad-documents": "node scripts/verify-squad-documents.mjs && node scripts/verify-squad-downloads-browser.mjs",
     "verify:audience": "node scripts/verify-profile-control-v159.mjs && node scripts/verify-audience-browser-v159.mjs",
-    "verify:mobile-startup": "node scripts/verify-mobile-startup-v160.mjs && node scripts/verify-android-browser-v160.mjs"
+    "verify:mobile-startup": "node scripts/verify-mobile-startup-v160.mjs && node scripts/verify-android-browser-v160.mjs",
+    "verify:release": "node scripts/verify-release-339.mjs && node --test tests/reliability/*.test.mjs && npm run security:audit && npm run seo:audit && npm run production:audit"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.1.6",

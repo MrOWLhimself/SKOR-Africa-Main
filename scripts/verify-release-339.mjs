@@ -1,0 +1,11 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';
+const read=p=>fs.readFileSync(p,'utf8');
+assert.equal(JSON.parse(read('package.json')).version,JSON.parse(read('public/release.json')).version);
+assert.match(read('public/.htaccess'),/camera=\(self\), microphone=\(\), geolocation=\(self\)/);
+assert.match(read('src/pages/Register.jsx'),/const accountRole = selectedRole;/);
+const auth=read('supabase/functions/auth-onboarding-v50-1/index.ts');
+assert.match(auth,/const allowed = \[[^\]]*"coach"/);
+assert.match(auth,/const role = \[[^\]]*"coach"/);
+assert.match(read('supabase/functions/backend_gateway/index.ts'),/case "sendWhatsAppNotification": \{\s*await requireAdmin\(admin, user\)/);
+assert.ok(!read('supabase/functions/backend_gateway/index.ts').includes('"Access-Control-Allow-Origin": "*"'));
+console.log('Release identity, role, media policy and gateway permission checks passed');

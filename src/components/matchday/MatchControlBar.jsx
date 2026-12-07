@@ -1,3 +1,4 @@
+import MatchAwardPanel from "./MatchAwardPanel";
 import MatchPlayerCountNotice from './MatchPlayerCountNotice';
 import FootballRulesPanel from './FootballRulesPanel';
 import MatchWalkoverPanel from './MatchWalkoverPanel';
@@ -160,6 +161,7 @@ export default function MatchControlBar({ match, onStatusChange, tournamentId })
   return (
     <>
     <MatchWalkoverPanel key={match.id} match={match} onSaved={refresh}/>
+    <MatchAwardPanel key={"award-"+match.id} match={match} onSaved={refresh}/>
     <FootballRulesPanel match={match}/>
     <MatchPlayerCountNotice match={match}/>
     <div className="mx-4 my-3 rounded-2xl overflow-hidden" style={{ background: "#161B22", border: "1px solid rgba(191,254,0,0.15)" }}>

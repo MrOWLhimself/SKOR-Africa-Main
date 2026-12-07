@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "syncUserProfile") {
       const { data: current } = await admin.from("app_users").select("role").eq("id", user.id).maybeSingle();
-      const role = ["fan","player","organizer","referee","club_manager","scout","admin","super_admin"].includes(String(current?.role || "").toLowerCase()) ? String(current.role).toLowerCase() : "fan";
+      const role = ["fan","player","organizer","referee","club_manager","coach","scout","admin","super_admin"].includes(String(current?.role || "").toLowerCase()) ? String(current.role).toLowerCase() : "fan";
       const { error } = await admin.from("app_users").upsert({ id: user.id, email, full_name: metadataName || null, auth_provider: provider, role, updated_at: new Date().toISOString() }, { onConflict: "id" });
       if (error) throw error;
       return json({ success: true, user_id: user.id, role, full_name: metadataName, email, provider }, 200, cors);
@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "completeUserOnboarding") {
       const requestedRole = String(body.role || "fan").toLowerCase();
-      const allowed = ["fan", "player", "organizer", "referee", "club_manager"];
+      const allowed = ["fan", "player", "organizer", "referee", "club_manager", "coach", "scout"];
       if (!allowed.includes(requestedRole)) return json({ success: false, error: "Invalid signup role" }, 400, cors);
       const fullName = String(body.full_name || metadataName || "").trim();
       const { data: current } = await admin.from("app_users").select("role,onboarding_completed").eq("id", user.id).maybeSingle();

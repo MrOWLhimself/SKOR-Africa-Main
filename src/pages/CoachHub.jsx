@@ -1,9 +1,13 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, ClipboardList, ExternalLink, Loader2, Pencil, Search, ShieldAlert, Telescope, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { COACH_ROLES, coachDashboard, endTeamLink, requestTeam, roleLabel, saveCoachProfile, searchTeams } from "@/lib/coach";
+
+import { skor } from "@/api/skorClient";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/AuthContext";
 
 const LINEUP = { MISSING: ["Not submitted", "bg-red-500/15 text-red-300"], DRAFT: ["Draft", "bg-amber-500/15 text-amber-300"], SUBMITTED: ["Waiting for approval", "bg-primary/20 text-primary"],
   CHANGES_REQUESTED: ["Changes asked", "bg-amber-500/15 text-amber-300"], APPROVED: ["Approved", "bg-emerald-500/15 text-emerald-300"], LOCKED: ["Locked", "bg-emerald-500/15 text-emerald-300"] };
@@ -16,7 +20,10 @@ export default function CoachHub() {
   const qc = useQueryClient();
   const { data, isLoading, error } = useQuery({ queryKey: ["coach-dashboard"], queryFn: coachDashboard });
   const [editing, setEditing] = useState(false);
-  const refresh = () => qc.invalidateQueries({ queryKey: ["coach-dashboard"] });
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["coach-dashboard"] });
+    qc.invalidateQueries({ queryKey: ["coach-cv"] });
+  };
   if (isLoading) return <Shell><Loader2 className="h-6 w-6 animate-spin text-primary" /></Shell>;
   if (error) return <Shell><p className="text-sm text-red-400">{error.message}</p></Shell>;
   const p = data?.profile;
@@ -50,7 +57,7 @@ function TeamCard({ t, onChanged }) {
     <section className="rounded-2xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1"><h2 className="font-bold">{t.team}</h2><p className="text-xs text-muted-foreground">{roleLabel(t.role)} · {t.tournament}{t.position ? ` · ${t.position}${["th", "st", "nd", "rd"][(t.position % 100 > 10 && t.position % 100 < 14) ? 0 : Math.min(t.position % 10, 4) % 4] || "th"} in the table` : ""}</p></div>
-        {t.status === "pending" ? <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-black text-amber-300">Waiting for approval</span>
+        {t.status === "pending" ? <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-black text-amber-300">Waiting for club manager or organiser approval</span>
           : t.suspended > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2.5 py-1 text-xs font-black text-red-300"><ShieldAlert className="h-3.5 w-3.5" />{t.suspended} suspended</span>}
         <button type="button" onClick={leave} className="text-xs text-muted-foreground underline">{t.status === "pending" ? "Cancel" : "Leave"}</button>
       </div>
@@ -107,14 +114,102 @@ function ProfileForm({ profile, onDone, onCancel }) {
   const p = profile || {};
   const [f, setF] = useState({ display_name: p.display_name || "", license_level: p.license_level || "", years_experience: p.years_experience ?? "", preferred_formation: p.preferred_formation || "",
     association: p.association || "", state: p.state || "", specialties: p.specialties || "", bio: p.bio || "", photo_url: p.photo_url || "", is_public: p.is_public ?? true });
+  const { user } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState("");
+  const { data: playerPhoto } = useQuery({
+    queryKey: ["coach-existing-player-photo", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("player_profiles").select("photo_url")
+        .eq("user_id", user.id).not("photo_url", "is", null).neq("photo_url", "")
+        .order("updated_at", { ascending: false }).order("id").limit(1).maybeSingle();
+      if (error) throw error;
+      return data?.photo_url || "";
+    },
+  });
+  useEffect(() => {
+    if (!photoFile) { setPhotoPreview(""); return; }
+    const url = URL.createObjectURL(photoFile);
+    setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photoFile]);
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
-  const save = async (e) => { e.preventDefault(); setBusy(true); try { await saveCoachProfile(f); toast.success("Coach profile saved"); onDone(); } catch (err) { toast.error(err.message); } finally { setBusy(false); } };
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      let photoUrl = f.photo_url;
+      if (photoFile) {
+        const { file_url } = await skor.integrations.Core.UploadFile({ file: photoFile });
+        if (!file_url) throw new Error("Photo upload failed");
+        photoUrl = file_url;
+        set("photo_url", file_url);
+        setPhotoFile(null);
+      }
+      await saveCoachProfile({ ...f, photo_url: photoUrl });
+      toast.success("Coach profile saved");
+      onDone();
+    } catch (err) {
+      toast.error(err.message || "Could not save coach profile");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const changePhoto = (url) => {
+    setPhotoFile(null);
+    set("photo_url", url);
+  };
+  const checkPhoto = async (source) => {
+    const image = new Image();
+    image.src = source;
+    try {
+      await image.decode();
+      return true;
+    } catch {
+      toast.error("This photo format could not be opened. Choose a JPG, PNG or WebP.");
+      return false;
+    }
+  };
+  const choosePhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const source = URL.createObjectURL(file);
+    setBusy(true);
+    try {
+      if (await checkPhoto(source)) setPhotoFile(file);
+    } finally {
+      URL.revokeObjectURL(source);
+      setBusy(false);
+    }
+  };
+  const usePlayerPhoto = async () => {
+    setBusy(true);
+    try {
+      if (await checkPhoto(playerPhoto)) changePhoto(playerPhoto);
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <form onSubmit={save} className="space-y-3 rounded-2xl border border-border bg-card p-4">
       <p className="text-xs font-black uppercase tracking-[.2em] text-primary">Coach profile</p>
       <h1 className="font-heading text-2xl">{profile ? "Edit your coach profile" : "Set up your coach account"}</h1>
       {!profile && <p className="text-sm text-muted-foreground">Your coach CV is built from the matches your teams play on SKOR. Add your details once.</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-secondary text-xl font-black text-primary">
+          {photoPreview || f.photo_url ? <img src={photoPreview || f.photo_url} alt="Coach photo preview" className="h-full w-full object-cover" /> : (f.display_name || "?")[0]}
+        </div>
+        <div className="min-w-0 space-y-2 text-sm">
+          <label className="block font-bold">Profile photo
+            <input type="file" accept="image/*" disabled={busy} className="mt-1 block max-w-full text-xs" onChange={choosePhoto} />
+          </label>
+          {playerPhoto && <button type="button" disabled={busy} className={btn} onClick={usePlayerPhoto}>Use my player photo</button>}
+          {(f.photo_url || photoFile) && <button type="button" disabled={busy} className="ml-2 underline" onClick={() => changePhoto("")}>Remove photo</button>}
+        </div>
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-bold">Full name<input required value={f.display_name} onChange={(e) => set("display_name", e.target.value)} className={input} /></label>
         <label className="text-sm font-bold">Coaching licence<input value={f.license_level} onChange={(e) => set("license_level", e.target.value)} placeholder="e.g. CAF D, NFF Grade 2" className={input} /></label>
@@ -128,7 +223,7 @@ function ProfileForm({ profile, onDone, onCancel }) {
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!f.is_public} onChange={(e) => set("is_public", e.target.checked)} className="h-5 w-5 accent-primary" />Show my coach CV publicly</label>
       <div className="flex gap-2">
         <button type="submit" disabled={busy} className="min-h-11 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-60">{busy ? "Saving…" : "Save"}</button>
-        {onCancel && <button type="button" onClick={onCancel} className="min-h-11 rounded-xl border border-border px-4 text-sm font-bold">Cancel</button>}
+        {onCancel && <button type="button" disabled={busy} onClick={onCancel} className="min-h-11 rounded-xl border border-border px-4 text-sm font-bold">Cancel</button>}
       </div>
     </form>
   );

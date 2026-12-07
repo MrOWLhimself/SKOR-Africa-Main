@@ -337,6 +337,192 @@ export async function renderAwardWinnerCard({ competition, logo, award, name, te
   return blob(c);
 }
 
+/** Individual nomination, based on the IHFL gold-and-black awards design. */
+export async function renderAwardNominationCard({ competition, logo, award, name, team, position, photo, highlight, format = 'post' }) {
+  const montserrat = 'Award Montserrat';
+  const [player, crestImg, skor] = await Promise.all([
+    loadImage(photo), loadImage(logo), loadImage('/icon-192.png'),
+    ...[200, 700].map(async (weight) => {
+      if (!globalThis.FontFace || !doc().fonts) return;
+      try {
+        const face = new globalThis.FontFace(montserrat, `url(/fonts/montserrat-latin-${weight}-normal.woff2)`, { weight: String(weight) });
+        doc().fonts.add(await face.load());
+      } catch { /* Use the system font if the bundled font is unavailable. */ }
+    }),
+  ]);
+  const { c, ctx, story } = frame(format);
+  const ink = '#030604', gold = '#E9C57C';
+  ctx.fillStyle = ink;
+  ctx.fillRect(0, story ? -250 : 0, W, c.height);
+  const glow = ctx.createRadialGradient(620, 605, 50, 540, 670, 630);
+  glow.addColorStop(0, '#315124'); glow.addColorStop(1, ink);
+  ctx.fillStyle = glow; ctx.fillRect(0, 275, W, 900);
+
+  const text = (value, x, y, max, size, weight = 700, align = 'left', color = gold) => {
+    ctx.font = `${weight} ${size}px "${montserrat}", Arial, sans-serif`;
+    ctx.textAlign = align; ctx.fillStyle = color;
+    ctx.fillText(String(value || ''), x, y, max);
+  };
+  const nameGold = ctx.createLinearGradient(0, 105, 0, 337);
+  nameGold.addColorStop(0, '#FFF4CF'); nameGold.addColorStop(0.54, '#DBB369'); nameGold.addColorStop(1, '#F6DC96');
+  const parts = name.trim().toUpperCase().split(/\s+/);
+  if (parts.length > 1) text(parts.slice(0, -1).join(' '), 96, 183, 888, 104, 200, 'left', nameGold);
+  text(parts.at(-1), 96, 320, 888, 132, 700, 'left', nameGold);
+
+  const panel = ctx.createRadialGradient(735, 505, 40, 630, 635, 675);
+  panel.addColorStop(0, '#A58B5F'); panel.addColorStop(0.4, '#554B33'); panel.addColorStop(1, '#0B170C');
+  ctx.fillStyle = panel; ctx.fillRect(96, 420, 888, 690);
+  ctx.strokeStyle = gold; ctx.lineWidth = 2; ctx.strokeRect(96, 420, 888, 690);
+
+  if (player) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(98, 350, 884, 758); ctx.clip();
+    cover(ctx, player, 205, 350, 600, 758, true);
+    ctx.restore();
+  } else {
+    text(initials(name), 512, 840, 480, 245, 200, 'center');
+  }
+  const fade = ctx.createLinearGradient(0, 900, 0, 1109);
+  fade.addColorStop(0, 'rgba(3,6,4,0)'); fade.addColorStop(1, ink);
+  ctx.fillStyle = fade; ctx.fillRect(98, 900, 884, 209);
+
+  ctx.fillStyle = ink; ctx.fillRect(790, 470, 224, 248);
+  ctx.strokeRect(790, 470, 224, 248);
+  if (crestImg) {
+    const scale = 91 / Math.max(crestImg.width, crestImg.height);
+    const w = crestImg.width * scale, h = crestImg.height * scale;
+    ctx.drawImage(crestImg, 902 - w / 2, 529 - h / 2, w, h);
+  }
+  ctx.font = `700 23px "${montserrat}", Arial, sans-serif`;
+  wrap(ctx, award.toUpperCase(), 196, 3).forEach((line, i) => text(line, 902, 602 + i * 23, 196, 23, 700, 'center'));
+  ctx.beginPath(); ctx.moveTo(790, 669); ctx.lineTo(1014, 669); ctx.stroke();
+  text('NOMINEE', 902, 700, 192, 21, 700, 'center');
+
+  const details = [position, team, highlight].filter(Boolean);
+  const column = 888 / Math.max(details.length, 1);
+  details.forEach((detail, i) => {
+    if (i) ctx.fillRect(95 + i * column, 1148, 2, 72);
+    ctx.font = `700 31px "${montserrat}", Arial, sans-serif`;
+    const lines = wrap(ctx, detail, column - 30);
+    lines.forEach((line, j) => text(line, 96 + (i + 0.5) * column, 1192 + (j - (lines.length - 1) / 2) * 35, column - 30, 31, 700, 'center'));
+  });
+  if (skor) ctx.drawImage(skor, 95, 1275, 30, 30);
+  text(`SKOR AFRICA · ${competition.toUpperCase()} AWARDS`, 138, 1297, 660, 20);
+  text('SKOR.AFRICA', 984, 1297, 155, 20, 700, 'right');
+  return blob(c);
+}
+
+/** Group award graphic for three to six finalists, in the organiser's selection order. */
+export async function renderAwardFinalistsCard({ competition, logo, award, players, format = 'post' }) {
+  if (players.length < 3 || players.length > 6) throw new Error('Select three to six finalists.');
+  const [competitionLogo, photos] = await Promise.all([
+    loadImage(logo || '/icon-192.png'),
+    Promise.all(players.map((player) => loadImage(player.photo))),
+    ...[['Award Oswald', 'oswald'], ['Award Montserrat', 'montserrat']].map(async ([family, file]) => {
+      if (!globalThis.FontFace || !doc().fonts) return;
+      try {
+        const face = new globalThis.FontFace(family, `url(/fonts/${file}-latin-700-normal.woff2)`, { weight: '700' });
+        doc().fonts.add(await face.load());
+      } catch { /* Use the system font when the bundled font is unavailable. */ }
+    }),
+  ]);
+  const { c, ctx, story } = frame(format);
+  const top = story ? -250 : 0;
+  const gold = '#E9C57C', ink = '#050705';
+  ctx.fillStyle = ink; ctx.fillRect(0, top, W, c.height);
+  const glow = ctx.createRadialGradient(265, 390, 25, 400, 545, 760);
+  glow.addColorStop(0, '#23421A'); glow.addColorStop(1, ink);
+  ctx.fillStyle = glow; ctx.fillRect(0, top, W, c.height);
+  ctx.strokeStyle = 'rgba(233,197,124,.09)';
+  ctx.beginPath();
+  for (let x = -c.height; x <= W + c.height; x += 48) {
+    ctx.moveTo(x, top); ctx.lineTo(x + c.height * 0.55, top + c.height);
+    ctx.moveTo(x, top); ctx.lineTo(x - c.height * 0.55, top + c.height);
+  }
+  ctx.stroke();
+  const text = (value, x, y, max, size, { align = 'left', color = gold, family = 'Award Montserrat' } = {}) => {
+    ctx.font = `700 ${size}px "${family}", Arial, sans-serif`;
+    ctx.fillStyle = color; ctx.textAlign = align;
+    ctx.fillText(value, x, y, max);
+  };
+
+  if (competitionLogo) {
+    const scale = 88 / Math.max(competitionLogo.width, competitionLogo.height);
+    ctx.drawImage(competitionLogo, 60, 44, competitionLogo.width * scale, competitionLogo.height * scale);
+  }
+  text(competition.toUpperCase(), 166, 80, 760, 27);
+  text('AWARDS', 166, 117, 250, 23);
+  ctx.fillStyle = gold; ctx.fillRect(315, 109, 644, 1); ctx.fillRect(959, 89, 1, 41);
+
+  const singleRow = players.length === 3;
+  const heroX = singleRow ? 230 : 180, heroY = singleRow ? 366 : 260;
+  const radius = singleRow ? 142 : 83;
+  const metal = ctx.createLinearGradient(heroX - radius, 0, heroX + radius, 0);
+  metal.addColorStop(0, '#64461D'); metal.addColorStop(.53, '#F6DC96'); metal.addColorStop(1, '#705023');
+  const orb = ctx.createRadialGradient(heroX - radius * .32, heroY - radius * .35, 2, heroX, heroY, radius);
+  orb.addColorStop(0, '#FFF1BF'); orb.addColorStop(.5, '#C99A48'); orb.addColorStop(1, '#5A3E18');
+  ctx.fillStyle = orb; ctx.beginPath(); ctx.arc(heroX, heroY, radius, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = metal; ctx.beginPath();
+  ctx.moveTo(heroX - radius * .25, heroY + radius * .95); ctx.lineTo(heroX + radius * .25, heroY + radius * .95);
+  ctx.lineTo(heroX + radius * .48, heroY + radius * 1.63); ctx.lineTo(heroX - radius * .48, heroY + radius * 1.63);
+  ctx.closePath(); ctx.fill();
+  ctx.fillRect(heroX - radius * .64, heroY + radius * 1.63, radius * 1.28, radius * .16);
+
+  const titleX = singleRow ? 440 : 318;
+  const titleSize = singleRow ? 95 : 68;
+  const titleWidth = 1020 - titleX;
+  const titleMaxLines = singleRow ? 3 : 2;
+  ctx.font = `700 ${titleSize}px "Award Oswald", Arial, sans-serif`;
+  const titleLines = wrap(ctx, award.toUpperCase(), titleWidth, 8);
+  const lines = titleLines.length <= titleMaxLines ? titleLines : [award.toUpperCase()];
+  const step = titleSize * 1.02;
+  const titleTop = (singleRow ? 413 : 316) - (lines.length - 1) * step;
+  const titleGold = ctx.createLinearGradient(0, titleTop - titleSize, 0, titleTop + lines.length * step);
+  titleGold.addColorStop(0, '#FFF3C8'); titleGold.addColorStop(.65, '#BC8B3E'); titleGold.addColorStop(1, '#F5D996');
+  const titleStyle = { family: 'Award Oswald', color: titleGold };
+  lines.forEach((line, i) => text(line, titleX, titleTop + step * i, titleWidth, titleSize, titleStyle));
+  text('FINALISTS', titleX, titleTop + lines.length * step, titleWidth, titleSize, titleStyle);
+
+  const columns = players.length === 4 ? 2 : 3;
+  const gap = 25, width = (960 - (columns - 1) * gap) / columns;
+  const height = singleRow ? 483 : 356;
+  const gridTop = singleRow ? 648 : 447;
+  players.forEach((player, i) => {
+    const row = Math.floor(i / columns);
+    const rowCount = Math.min(columns, players.length - row * columns);
+    const x = (W - rowCount * width - (rowCount - 1) * gap) / 2 + (i % columns) * (width + gap);
+    const y = gridTop + row * (height + gap);
+    const photoHeight = height - 88;
+    const photo = photos[i];
+    const lighting = ctx.createRadialGradient(x + width / 2, y + 80, 15, x + width / 2, y + 100, height * .85);
+    lighting.addColorStop(0, '#7D6537'); lighting.addColorStop(1, '#10100B');
+    ctx.save();
+    rr(ctx, x, y, width, height, 14); ctx.clip();
+    ctx.fillStyle = lighting; ctx.fillRect(x, y, width, height);
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, width, photoHeight); ctx.clip();
+    if (photo) cover(ctx, photo, x, y, width, photoHeight, true);
+    else text(initials(player.name), x + width / 2, y + photoHeight * .64, width - 50, 78, { align: 'center' });
+    ctx.restore();
+    const shade = ctx.createLinearGradient(0, y + photoHeight - 110, 0, y + photoHeight);
+    shade.addColorStop(0, 'rgba(5,7,5,0)'); shade.addColorStop(1, ink);
+    ctx.fillStyle = shade; ctx.fillRect(x, y + photoHeight - 110, width, 110);
+    if (player.team) {
+      ctx.fillStyle = '#228300'; ctx.fillRect(x + 16, y + 16, 48, 29);
+      text(initials(player.team), x + 40, y + 37, 40, 17, { align: 'center', color: '#FFFFFF' });
+    }
+    rr(ctx, x + 10, y + photoHeight, width - 20, 78, 8);
+    ctx.fillStyle = '#090A06'; ctx.fill(); ctx.strokeStyle = 'rgba(233,197,124,.55)'; ctx.stroke();
+    ctx.font = '700 22px "Award Montserrat", Arial, sans-serif';
+    const names = wrap(ctx, player.name.toUpperCase(), width - 48);
+    names.forEach((line, j) => text(line, x + 24, y + photoHeight + 29 + j * 21, width - 48, 22, { color: '#FFF0CF' }));
+    if (player.team) text(player.team.toUpperCase(), x + 24, y + photoHeight + 69, width - 48, 15);
+    ctx.restore();
+    rr(ctx, x, y, width, height, 14); ctx.strokeStyle = 'rgba(233,197,124,.7)'; ctx.stroke();
+  });
+  text('SKOR AFRICA  ·  SKOR.AFRICA', W / 2, 1284, 940, 27, { align: 'center' });
+  return blob(c);
+}
+
 /** Matchday hype for one fixture (single match). */
 export async function renderMatchdayCard({ competition, logo, home, away, home_logo, away_logo, date, time, venue, round, format = 'post', sponsor, qr }) {
   const { c, ctx, story } = frame(format);

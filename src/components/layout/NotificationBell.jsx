@@ -55,8 +55,8 @@ export default function NotificationBell({ className = "" }) {
     enabled: !!user?.id,
     queryFn: () => countUnreadNotifications(user.id),
     staleTime: 15_000,
-    refetchInterval: 30_000,
-    refetchIntervalInBackground: true,
+    refetchInterval: (query) => query.state.error ? 120_000 : 60_000,
+    refetchIntervalInBackground: false,
     retry: false,
   });
 

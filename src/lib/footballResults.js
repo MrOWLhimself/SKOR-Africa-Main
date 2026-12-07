@@ -4,6 +4,10 @@ export function footballGoalSummary(matches = []) {
   return matches.filter(isFinishedFootballMatch).reduce((r,m) => {
     const goals=Number(m.home_score||0)+Number(m.away_score||0);
     if(isWalkover(m)){r.awardedGoals+=goals;r.awardedMatches++;}
+    else if(String(m.result_type||'').toLowerCase()==='awarded'){
+      r.awardedGoals+=goals;r.awardedMatches++;r.playedMatches++;
+      r.playedGoals+=Number(m.awarded_decision?.original_home_score||0)+Number(m.awarded_decision?.original_away_score||0);
+    }
     else{r.playedGoals+=goals;r.playedMatches++;}
     return r;
   },{playedGoals:0,awardedGoals:0,playedMatches:0,awardedMatches:0});

@@ -1,3 +1,4 @@
+import CoachRequestsTask from "@/components/organizer/CoachRequestsTask";
 import { clubCompetitionEntries } from "@/lib/clubCompetitionEntries";
 import { readClubFixtures } from "@/lib/clubManagerFixtures";
 import React, { useState, useMemo, useEffect } from "react";
@@ -1193,10 +1194,13 @@ export default function ClubManagerDashboard() {
       </div>
 
       {activeSection === "staff" && (
+        <div className="space-y-4">
+        <CoachRequestsTask teamIds={managedTeamIds} showEmpty />
         <ClubStaffPanel
           club={club}
           canManageAccess={clubAccess.can("manage_staff")}
         />
+        </div>
       )}
       {activeSection === "identity" && <ClubIdentityReview players={players} />}
       {activeSection === "media" && <ClubMediaPanel club={club} />}

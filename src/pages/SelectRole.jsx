@@ -5,6 +5,7 @@ import { Loader2, Trophy, Users, BarChart3 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const ROLE_OPTIONS = [
+  { id: "coach", name: "Coach", description: "Manage your coaching profile, join a team and prepare lineups.", icon: Users, color: "from-green-600 to-green-400" },
   {
     id: "player",
     name: "Player",
@@ -46,7 +47,7 @@ export default function SelectRole() {
       await skor.auth.updateMe({ role: roleId });
       
       // Redirect to dashboard
-      window.location.href = "/dashboard";
+      window.location.href = roleId === "coach" ? "/coach" : "/dashboard";
     } catch (err) {
       setError(err.message || "Failed to set role. Please try again.");
       setLoading(false);

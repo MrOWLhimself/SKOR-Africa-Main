@@ -1,3 +1,4 @@
+import CoachRequestsTask from "@/components/organizer/CoachRequestsTask";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -450,6 +451,7 @@ function StaffTab({ hub, clubId }) {
   const staff = hub.staff || [];
   return (
     <div className="space-y-4">
+      <CoachRequestsTask teamIds={(hub.competitions || []).map((c) => c.team_id).filter(Boolean)} showEmpty />
       <Card>
         <H2 right={hub.can_edit ? <Link to={`/club-os?club=${encodeURIComponent(clubId)}`} className="btn-lime"><UserPlus className="h-4 w-4" />Invite</Link> : null}>Staff</H2>
         {hub.club?.manager_name && <div className="mb-2 flex min-h-12 items-center gap-3 rounded-2xl bg-white/[.03] px-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/15 text-xs font-black text-primary">{initials(hub.club.manager_name)}</span><span className="flex-1 text-sm font-bold">{hub.club.manager_name}</span><Chip tone="good">Manager</Chip></div>}

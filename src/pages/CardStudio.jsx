@@ -1,3 +1,4 @@
+import { roleLabel } from "@/lib/coach";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import * as Cards from "@/lib/socialCards";
 import { AUDIENCES, DEFAULT_AUDIENCES, captionFor, deliverCard, deliveryChannels, downloadBlob, saveCard, shareLinks } from "@/lib/shareCardDelivery";
+import { readWorkspaceRows } from "@/lib/competitionWorkspace";
 import { getCardUsageStats, trackCard } from "@/lib/cardUsage";
 import { competitionUrl, playerUrl, slotClubRecap, slotPlayerRecap, slotTeamOfWeek, slotsForMatch } from "@/lib/cardBuilders";
 import CardSettingsPanel from "@/components/cards/CardSettingsPanel";
@@ -198,6 +200,141 @@ function SlotGrid({ slots, format, tournamentId, channels, onSent, tpl, palette 
   return <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{slots.map((s) => <CardSlot key={`${s.key}-${format}`} slot={s} format={format} tournamentId={tournamentId} channels={channels} onSent={onSent} tpl={tpl} palette={palette} />)}</div>;
 }
 
+function AwardNomination({ competition, logo, ...shared }) {
+  const { tournamentId } = shared;
+  const [subject, setSubject] = useState("player");
+  const coaches = subject === "coach";
+  const [mode, setMode] = useState("individual");
+  const [finalistIds, setFinalistIds] = useState([]);
+  const [playerId, setPlayerId] = useState("");
+  const [award, setAward] = useState("");
+  const [highlight, setHighlight] = useState("");
+  const [slot, setSlot] = useState(null);
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["award-nomination-roster", tournamentId, subject],
+    staleTime: 60000,
+    queryFn: async () => {
+      if (coaches) {
+        const { data, error } = await supabase.rpc("skor_coach_award_nominees", { p_tournament_id: tournamentId });
+        if (error) throw error;
+        return { players: data || [], teamNames: new Map((data || []).map((coach) => [coach.team_id, coach.team])) };
+      }
+      const [players, teams] = await Promise.all([
+        readWorkspaceRows(() => supabase.from("tournament_players")
+          .select("id,display_name,team_id,position,photo_url,jersey_number,status,registration_status,transferred_out_at")
+          .eq("tournament_id", tournamentId).order("display_name").order("id")),
+        readWorkspaceRows(() => supabase.from("teams").select("id,name").eq("tournament_id", tournamentId).order("id")),
+      ]);
+      const inactive = new Set(["rejected", "removed", "withdrawn", "transferred_out"]);
+      return {
+        players: players.filter((p) => p.display_name?.trim() && !p.transferred_out_at && !inactive.has(p.status) && !inactive.has(p.registration_status)),
+        teamNames: new Map(teams.map((t) => [t.id, t.name])),
+      };
+    },
+  });
+  const player = data?.players.find((p) => p.id === playerId);
+  const group = mode === "finalists";
+  const finalists = finalistIds.map((id) => data?.players.find((p) => p.id === id)).filter(Boolean);
+  const selectedCoaches = new Set(finalists.map((p) => p.coach_id));
+  const availableFinalists = data?.players.filter((p) => !finalistIds.includes(p.id) && (!coaches || !selectedCoaches.has(p.coach_id)));
+  const canGenerate = !!award.trim() && (group ? finalists.length >= 3 && finalists.length <= 6 : !!player);
+  const playerLabel = (p) => [p.display_name, data.teamNames.get(p.team_id), coaches ? roleLabel(p.role) : p.jersey_number != null ? `#${p.jersey_number}` : ""].filter(Boolean).join(" · ");
+  const makeCard = (e) => {
+    e.preventDefault();
+    if (!canGenerate) return;
+    if (group) {
+      const category = award.trim();
+      const players = finalists.map((p) => ({ name: p.display_name.trim(), team: data.teamNames.get(p.team_id), photo: p.photo_url }));
+      setSlot({
+        key: JSON.stringify(["finalists", finalistIds, category, players, competition, logo]),
+        kind: "award",
+        title: `Finalists · ${category}`,
+        caption: `${category} finalists in ${competition}.\n${players.map((p) => [p.name, p.team].filter(Boolean).join(" · ")).join("\n")}\n#SKORAfrica`,
+        teamIds: [...new Set(finalists.map((p) => p.team_id).filter(Boolean))],
+        playerIds: coaches ? [] : finalists.map((p) => p.id),
+        render: (format) => Cards.renderAwardFinalistsCard({ competition, logo, award: category, players, format }),
+      });
+      return;
+    }
+    const name = player.display_name.trim();
+    const team = data.teamNames.get(player.team_id);
+    const category = award.trim();
+    const detail = highlight.trim();
+    const position = coaches ? roleLabel(player.role) : player.position;
+    setSlot({
+      key: JSON.stringify([player.id, category, detail, name, team, position, player.photo_url, competition, logo]),
+      kind: "award",
+      title: `Nominee · ${category} · ${name}`,
+      caption: `${name}${team ? ` of ${team}` : ""} is nominated for ${category} in ${competition}.\n#SKORAfrica`,
+      teamIds: player.team_id ? [player.team_id] : [],
+      playerIds: coaches ? [] : [player.id],
+      render: (format) => Cards.renderAwardNominationCard({
+        competition, logo, award: category, name, team, position,
+        photo: player.photo_url, highlight: detail, format,
+      }),
+    });
+  };
+  const field = "rounded-lg border border-border bg-background px-3 py-2";
+  return (
+    <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
+      <h2 className="text-lg font-black">{group ? "Award finalists card" : "Award nomination card"}</h2>
+      <label className="flex flex-wrap items-center gap-2 text-sm">Nominee type
+        <select value={subject} onChange={(e) => {
+          const next = e.target.value;
+          setSubject(next);
+          setPlayerId("");
+          setFinalistIds([]);
+          setAward(next === "coach" ? "Best Coach of the Tournament" : "");
+          setHighlight("");
+          setSlot(null);
+        }} className={field}>
+          <option value="player">Player</option>
+          <option value="coach">Coach</option>
+        </select>
+      </label>
+      <label className="flex flex-wrap items-center gap-2 text-sm">Card type
+        <select value={mode} onChange={(e) => { setMode(e.target.value); setSlot(null); }} className={field}>
+          <option value="individual">Individual nominee</option>
+          <option value="finalists">Finalists (3–6 {coaches ? "coaches" : "players"})</option>
+        </select>
+      </label>
+      {isLoading ? <p role="status">Loading {coaches ? "coaches" : "registered players"}…</p>
+        : error ? <p role="alert">Could not load the competition roster.</p>
+        : !data?.players.length ? <p className="text-sm text-muted-foreground">{coaches ? "No approved coach links for this competition." : "No registered players available for this competition."}</p>
+        : <form onSubmit={makeCard} className="flex flex-wrap items-end gap-3">
+          {group ? <div className="w-full space-y-2">
+            <label className="grid max-w-md gap-1 text-sm">Add finalist
+              <select value="" disabled={finalistIds.length >= 6} onChange={(e) => {
+                const id = e.target.value;
+                if (id) setFinalistIds((ids) => ids.includes(id) || ids.length >= 6 ? ids : [...ids, id]);
+              }} className={field}>
+                <option value="">Select a {subject}</option>
+                {availableFinalists.map((p) => <option key={p.id} value={p.id}>{playerLabel(p)}</option>)}
+              </select>
+            </label>
+            <p className="text-xs text-muted-foreground" role="status">{finalists.length} selected. Choose 3 to 6 {coaches ? "coaches" : "players"}.</p>
+            <ul className="flex flex-wrap gap-2">
+              {finalists.map((p) => <li key={p.id}><button type="button" aria-label={`Remove ${p.display_name}`} onClick={() => setFinalistIds((ids) => ids.filter((id) => id !== p.id))} className="rounded-full border border-border px-3 py-1 text-xs">{p.display_name} ×</button></li>)}
+            </ul>
+          </div> : <label className="grid min-w-0 gap-1 text-sm">{coaches ? "Coach" : "Player"}
+            <select required value={playerId} onChange={(e) => setPlayerId(e.target.value)} className={`${field} max-w-full`}>
+              <option value="">Select a {subject}</option>
+              {data.players.map((p) => <option key={p.id} value={p.id}>{playerLabel(p)}</option>)}
+            </select>
+          </label>}
+          <label className="grid gap-1 text-sm">Award category
+            <input required maxLength={72} value={award} onChange={(e) => setAward(e.target.value)} placeholder="Player of the Tournament" className={field} />
+          </label>
+          {!group && <label className="grid gap-1 text-sm">Highlight (optional)
+            <input maxLength={64} value={highlight} onChange={(e) => setHighlight(e.target.value)} placeholder="3 Player of the Match awards" className={field} />
+          </label>}
+          <button type="submit" disabled={!canGenerate} className="rounded-lg bg-primary px-4 py-2 text-sm font-black text-black disabled:opacity-50">Generate card</button>
+        </form>}
+      {slot && <SlotGrid slots={[slot]} {...shared} />}
+    </section>
+  );
+}
+
 /** Teams tab (card designs on): pick a team, get its lineups (recent and upcoming matches), squad and schedule cards. */
 function TeamsTab({ pack, extras, tpl, ...shared }) {
   const tournamentId = shared.tournamentId;
@@ -354,7 +491,11 @@ export function CardStudioPanel({ tournamentId, embedded = false }) {
         : tab === "teams" ? (designsOn ? <TeamsTab pack={pack} extras={extras} {...shared} /> : null)
         : tab === "totw" ? <TeamOfWeekTab pack={pack} extras={extras} {...shared} />
         : tab === "recap" ? <RecapTab extras={extras} {...shared} />
-        : slots.length === 0 ? <div className="rounded-2xl border border-border bg-card p-10 text-center text-muted-foreground">{{ knockout: "No knockout fixtures yet. The bracket appears once quarter-finals, semi-finals or a final are created.", halftime: "No match is live right now. Half-time and goal cards appear here while a match is being played.", results: "No results yet. Cards appear here as soon as a match is completed.", fixtures: "No upcoming fixtures.", players: "No goals or player-of-the-match awards recorded yet.", tables: "No table yet.", awards: "No individual awards yet. Add them in competition settings.", transfers: tr && !tr.enabled ? "Transfers are not switched on for this competition. Turn them on in the Transfers tab of the competition dashboard." : "No transfer cards yet. Done deals, bids and market values appear here." }[tab]}</div>
+        : tab === "awards" ? <>
+          <AwardNomination key={tournamentId} competition={pack?.tournament?.name || "Competition"} logo={tpl?.logo || pack?.tournament?.logo} {...shared} />
+          {slots.length > 0 && <SlotGrid slots={slots} {...shared} />}
+        </>
+        : slots.length === 0 ? <div className="rounded-2xl border border-border bg-card p-10 text-center text-muted-foreground">{{ knockout: "No knockout fixtures yet. The bracket appears once quarter-finals, semi-finals or a final are created.", halftime: "No match is live right now. Half-time and goal cards appear here while a match is being played.", results: "No results yet. Cards appear here as soon as a match is completed.", fixtures: "No upcoming fixtures.", players: "No goals or player-of-the-match awards recorded yet.", tables: "No table yet.", transfers: tr && !tr.enabled ? "Transfers are not switched on for this competition. Turn them on in the Transfers tab of the competition dashboard." : "No transfer cards yet. Done deals, bids and market values appear here." }[tab]}</div>
         : <SlotGrid slots={slots} {...shared} />}
     </div>
   );

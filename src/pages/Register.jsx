@@ -67,7 +67,7 @@ export default function Register() {
 
   const setClub = (key, val) => setClubForm(f => ({ ...f, [key]: val }));
   // Coaches get a normal account, then go straight to the Coach Hub to ask to join their team.
-  const accountRole = selectedRole === "coach" ? "fan" : selectedRole;
+  const accountRole = selectedRole;
   const afterSignup = selectedRole === "coach" ? "/coach" : "/dashboard";
 
   const completeOnboarding = async () => {

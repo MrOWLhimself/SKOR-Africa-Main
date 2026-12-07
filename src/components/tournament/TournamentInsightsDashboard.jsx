@@ -59,7 +59,7 @@ export default function TournamentInsightsDashboard({ standings, players, matche
   const avgGoals = footballGoalSummary(matches).playedMatches > 0 ? (totalGoals / Math.max(1, footballGoalSummary(matches).playedMatches)).toFixed(1) : "—";
 
   const kpis = [
-    ...(footballGoalSummary(matches).awardedMatches ? [{label:"Walkover Awards",value:footballGoalSummary(matches).awardedMatches,icon:Zap,color:"#f59e0b"},{label:"Awarded Goals",value:footballGoalSummary(matches).awardedGoals,icon:Target,color:"#f59e0b"}]:[]),
+    ...(footballGoalSummary(matches).awardedMatches ? [{label:"Awarded Results",value:footballGoalSummary(matches).awardedMatches,icon:Zap,color:"#f59e0b"},{label:"Awarded Goals",value:footballGoalSummary(matches).awardedGoals,icon:Target,color:"#f59e0b"}]:[]),
     { label: "Matches Played", value: footballGoalSummary(matches).playedMatches, icon: Zap, color: "#BFFE00" },
     { label: "Played Goals", value: totalGoals, icon: Target, color: "#22c55e" },
     { label: "Avg Goals/Match", value: avgGoals, icon: TrendingUp, color: "#3b82f6" },

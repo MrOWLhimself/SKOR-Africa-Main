@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';
+const base=process.argv[2]||'https://skor.africa';
+const expected=JSON.parse(fs.readFileSync('public/release.json','utf8')).version;
+const r=await fetch(new URL('/release.json',base),{cache:'no-store',signal:AbortSignal.timeout(15000)});
+assert.ok(r.ok,'release.json unavailable');assert.equal((await r.json()).version,expected,'Hosting still serves a different release');
+const home=await fetch(base,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+assert.ok(home.ok,'Homepage unavailable');
+assert.match(home.headers.get('permissions-policy')||'',/camera=\(self\)/);
+assert.match(home.headers.get('permissions-policy')||'',/geolocation=\(self\)/);
+console.log('Hosted release identity and media permissions verified:',expected);
