@@ -200,7 +200,7 @@ function SlotGrid({ slots, format, tournamentId, channels, onSent, tpl, palette 
   return <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{slots.map((s) => <CardSlot key={`${s.key}-${format}`} slot={s} format={format} tournamentId={tournamentId} channels={channels} onSent={onSent} tpl={tpl} palette={palette} />)}</div>;
 }
 
-function AwardNomination({ competition, logo, ...shared }) {
+function AwardNomination({ competition, logo, accent, ...shared }) {
   const { tournamentId } = shared;
   const [subject, setSubject] = useState("player");
   const coaches = subject === "coach";
@@ -210,6 +210,8 @@ function AwardNomination({ competition, logo, ...shared }) {
   const [award, setAward] = useState("");
   const [highlight, setHighlight] = useState("");
   const [slot, setSlot] = useState(null);
+  const [cutout, setCutout] = useState(null); // { url, name } picked on this device, never uploaded
+  useEffect(() => () => { if (cutout?.url) URL.revokeObjectURL(cutout.url); }, [cutout]);
   const { data, isLoading, error } = useQuery({
     queryKey: ["award-nomination-roster", tournamentId, subject],
     staleTime: 60000,
@@ -221,7 +223,7 @@ function AwardNomination({ competition, logo, ...shared }) {
       }
       const [players, teams] = await Promise.all([
         readWorkspaceRows(() => supabase.from("tournament_players")
-          .select("id,display_name,team_id,position,photo_url,jersey_number,status,registration_status,transferred_out_at")
+          .select("id,display_name,team_id,position,photo_url,jersey_number,status,registration_status,transferred_out_at,appearances,goals,motm_awards")
           .eq("tournament_id", tournamentId).order("display_name").order("id")),
         readWorkspaceRows(() => supabase.from("teams").select("id,name").eq("tournament_id", tournamentId).order("id")),
       ]);
@@ -262,7 +264,7 @@ function AwardNomination({ competition, logo, ...shared }) {
     const detail = highlight.trim();
     const position = coaches ? roleLabel(player.role) : player.position;
     setSlot({
-      key: JSON.stringify([player.id, category, detail, name, team, position, player.photo_url, competition, logo]),
+      key: JSON.stringify([player.id, category, detail, name, team, position, player.photo_url, cutout?.url, competition, logo, accent]),
       kind: "award",
       title: `Nominee · ${category} · ${name}`,
       caption: `${name}${team ? ` of ${team}` : ""} is nominated for ${category} in ${competition}.\n#SKORAfrica`,
@@ -270,7 +272,8 @@ function AwardNomination({ competition, logo, ...shared }) {
       playerIds: coaches ? [] : [player.id],
       render: (format) => Cards.renderAwardNominationCard({
         competition, logo, award: category, name, team, position,
-        photo: player.photo_url, highlight: detail, format,
+        photo: player.photo_url, cutout: cutout?.url, highlight: detail, accent, format,
+        stats: coaches ? null : { appearances: player.appearances, goals: player.goals, motm: player.motm_awards },
       }),
     });
   };
@@ -317,7 +320,7 @@ function AwardNomination({ competition, logo, ...shared }) {
               {finalists.map((p) => <li key={p.id}><button type="button" aria-label={`Remove ${p.display_name}`} onClick={() => setFinalistIds((ids) => ids.filter((id) => id !== p.id))} className="rounded-full border border-border px-3 py-1 text-xs">{p.display_name} ×</button></li>)}
             </ul>
           </div> : <label className="grid min-w-0 gap-1 text-sm">{coaches ? "Coach" : "Player"}
-            <select required value={playerId} onChange={(e) => setPlayerId(e.target.value)} className={`${field} max-w-full`}>
+            <select required value={playerId} onChange={(e) => { setPlayerId(e.target.value); setCutout(null); }} className={`${field} max-w-full`}>
               <option value="">Select a {subject}</option>
               {data.players.map((p) => <option key={p.id} value={p.id}>{playerLabel(p)}</option>)}
             </select>
@@ -327,6 +330,11 @@ function AwardNomination({ competition, logo, ...shared }) {
           </label>
           {!group && <label className="grid gap-1 text-sm">Highlight (optional)
             <input maxLength={64} value={highlight} onChange={(e) => setHighlight(e.target.value)} placeholder="3 Player of the Match awards" className={field} />
+          </label>}
+          {!group && <label className="grid gap-1 text-sm">Cut-out photo (optional)
+            <input type="file" accept="image/png,image/webp" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setCutout({ url: URL.createObjectURL(f), name: f.name }); }} className="max-w-[16rem] text-xs file:mr-2 file:rounded-lg file:border file:border-border file:bg-background file:px-3 file:py-2 file:text-sm" />
+            {cutout ? <span className="text-xs text-muted-foreground">{cutout.name} · <button type="button" className="font-bold text-primary" onClick={() => setCutout(null)}>Remove</button></span>
+              : <span className="max-w-[16rem] text-xs text-muted-foreground">A PNG with the background removed stands out of the gold frame. Phones can do this: hold on the person in the photo, then Share or Save.</span>}
           </label>}
           <button type="submit" disabled={!canGenerate} className="rounded-lg bg-primary px-4 py-2 text-sm font-black text-black disabled:opacity-50">Generate card</button>
         </form>}
@@ -492,7 +500,7 @@ export function CardStudioPanel({ tournamentId, embedded = false }) {
         : tab === "totw" ? <TeamOfWeekTab pack={pack} extras={extras} {...shared} />
         : tab === "recap" ? <RecapTab extras={extras} {...shared} />
         : tab === "awards" ? <>
-          <AwardNomination key={tournamentId} competition={pack?.tournament?.name || "Competition"} logo={tpl?.logo || pack?.tournament?.logo} {...shared} />
+          <AwardNomination key={tournamentId} competition={pack?.tournament?.name || "Competition"} logo={tpl?.logo || pack?.tournament?.logo} accent={tpl?.accent || pack?.tournament?.accent} {...shared} />
           {slots.length > 0 && <SlotGrid slots={slots} {...shared} />}
         </>
         : slots.length === 0 ? <div className="rounded-2xl border border-border bg-card p-10 text-center text-muted-foreground">{{ knockout: "No knockout fixtures yet. The bracket appears once quarter-finals, semi-finals or a final are created.", halftime: "No match is live right now. Half-time and goal cards appear here while a match is being played.", results: "No results yet. Cards appear here as soon as a match is completed.", fixtures: "No upcoming fixtures.", players: "No goals or player-of-the-match awards recorded yet.", tables: "No table yet.", transfers: tr && !tr.enabled ? "Transfers are not switched on for this competition. Turn them on in the Transfers tab of the competition dashboard." : "No transfer cards yet. Done deals, bids and market values appear here." }[tab]}</div>
