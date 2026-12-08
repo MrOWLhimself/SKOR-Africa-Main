@@ -76,3 +76,23 @@ export const KIND_LABEL = {
 };
 export const isAward = (kind) => !['participation', 'coach_recognition', 'official_service'].includes(kind);
 export const verifyUrl = (code) => `https://skor.africa/certificate/${code}`;
+
+// Print-ready PDF pass (v345): the image is free; the PDF is a paid 7-day pass per certificate.
+export const pdfAccess = (code) => call('skor_cert_pdf_access', { p_code: code });
+async function pdfCheckout(body) {
+  const { data, error } = await supabase.functions.invoke('cert-pdf-checkout', { body });
+  if (error) {
+    let message = error.message;
+    try { message = (await error.context?.json())?.error || message; } catch { /* keep default */ }
+    if (/not found|Failed to send/i.test(String(message))) message = 'PDF payments are still being switched on. Try again later.';
+    throw new Error(message);
+  }
+  if (data?.success === false) throw new Error(data.error || 'Payment failed');
+  return data;
+}
+export async function buyPdfPass(code) {
+  const data = await pdfCheckout({ action: 'init', code, callback_url: `${window.location.origin}/certificate/${encodeURIComponent(code)}` });
+  window.location.href = data.authorization_url;
+}
+export const verifyPdfPass = (reference) => pdfCheckout({ action: 'verify', reference });
+export const naira = (minor) => `₦${(Number(minor || 0) / 100).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`;

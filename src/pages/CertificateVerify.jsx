@@ -1,10 +1,10 @@
-import React, { useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, Download, FileDown, Frame, Loader2, Share2, ShieldAlert } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BadgeCheck, Download, FileDown, Frame, Loader2, Lock, Share2, ShieldAlert, X } from "lucide-react";
 import { toast } from "sonner";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { KIND_LABEL, verifyCertificate } from "@/lib/certificates";
+import { KIND_LABEL, buyPdfPass, naira, pdfAccess, verifyCertificate, verifyPdfPass } from "@/lib/certificates";
 import { saveCertificatePdf, saveCertificatePng, shareCertificate } from "@/lib/certificateExport";
 import { savedMessage } from "@/lib/saveImage";
 import { ScaledCertificate } from "@/components/certificates/CertificateArt";
@@ -44,12 +44,77 @@ export default function CertificateVerify() {
       <div className="overflow-hidden rounded-2xl border border-border shadow-2xl"><ScaledCertificate cert={c} artRef={art} /></div>
       {!revoked && <div className="grid gap-2 sm:grid-cols-4">
         <button type="button" disabled={!!busy} onClick={() => run("png", () => saveCertificatePng(art.current, c))} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-bold disabled:opacity-60">{busy === "png" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Save image</button>
-        <button type="button" disabled={!!busy} onClick={() => run("pdf", () => saveCertificatePdf(art.current, c))} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-bold disabled:opacity-60">{busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}PDF to print</button>
+        <PdfButton cert={c} busy={busy} onDownload={() => run("pdf", () => saveCertificatePdf(art.current, c))} />
         <button type="button" disabled={!!busy} onClick={() => run("share", () => shareCertificate(c, art.current))} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-bold disabled:opacity-60"><Share2 className="h-4 w-4" />Share</button>
         <button type="button" onClick={() => setOrdering(true)} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-black text-primary-foreground"><Frame className="h-4 w-4" />Order a framed copy</button>
       </div>}
       {c.player?.url && <p className="text-center text-sm"><Link to={c.player.url} className="font-bold text-primary">See {c.player_name.split(" ")[0]}'s profile →</Link></p>}
       {ordering && <PrintOrderSheet cert={c} onClose={() => setOrdering(false)} />}
     </main>
+  );
+}
+
+const until = (d) => new Date(d).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/** The image is free; the print-ready PDF is a paid pass that lets this account download it for 7 days. */
+function PdfButton({ cert, busy, onDownload }) {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const [offer, setOffer] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [checking, setChecking] = useState("");
+  const { data: access, isLoading } = useQuery({ queryKey: ["cert-pdf-access", cert.code], queryFn: () => pdfAccess(cert.code), retry: false });
+  const reference = params.get("reference") || params.get("trxref") || "";
+
+  const check = async (ref) => {
+    setChecking(ref);
+    try {
+      const r = await verifyPdfPass(ref);
+      await qc.invalidateQueries({ queryKey: ["cert-pdf-access", cert.code] });
+      toast.success(r.expires_at ? `PDF unlocked until ${until(r.expires_at)}.` : "PDF unlocked.");
+      setParams((p) => { const n = new URLSearchParams(p); n.delete("reference"); n.delete("trxref"); return n; }, { replace: true });
+      setChecking("");
+    } catch (e) { toast.error(`${e.message}. If you paid, refresh this page in a minute.`); setChecking(""); }
+  };
+  useEffect(() => { if (reference.startsWith("SKPDF-")) check(reference); }, [reference]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pay = async () => {
+    if (!access?.signed_in) { navigate(`/login?next=${encodeURIComponent(`/certificate/${cert.code}`)}`); return; }
+    setPaying(true);
+    try { await buyPdfPass(cert.code); } catch (e) { toast.error(e.message); setPaying(false); }
+  };
+
+  const base = "flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-bold disabled:opacity-60";
+  if (checking) return <button type="button" disabled className={base}><Loader2 className="h-4 w-4 animate-spin" />Confirming payment…</button>;
+  if (access?.active) return (
+    <button type="button" disabled={!!busy} onClick={onDownload} className={`${base} flex-col gap-0`}>
+      <span className="flex items-center gap-2">{busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}Download PDF</span>
+      {!access.free && access.expires_at && <span className="text-[10px] font-semibold text-muted-foreground">Unlocked until {until(access.expires_at)}</span>}
+    </button>
+  );
+  return (
+    <>
+      <button type="button" disabled={isLoading} onClick={() => setOffer(true)} className={`${base} flex-col gap-0`}>
+        <span className="flex items-center gap-2"><Lock className="h-4 w-4" />PDF to print</span>
+        {access && <span className="text-[10px] font-semibold text-muted-foreground">{naira(access.price_minor)} · {access.days} days</span>}
+      </button>
+      {offer && access && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={() => !paying && setOffer(false)}>
+          <div role="dialog" aria-modal="true" aria-label="Print-ready PDF" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-t-3xl border border-border bg-background p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl">
+            <div className="flex items-start justify-between gap-3"><h2 className="font-heading text-2xl">Print-ready PDF</h2><button type="button" aria-label="Close" onClick={() => setOffer(false)} className="grid h-10 w-10 place-items-center rounded-full hover:bg-secondary"><X className="h-4 w-4" /></button></div>
+            <p className="mt-1 text-sm text-muted-foreground">{cert.player_name} · {cert.competition}</p>
+            <ul className="mt-4 space-y-2 text-sm">
+              <li>• A4, full quality, ready for any print shop</li>
+              <li>• Download it as many times as you like for <b>{access.days} days</b></li>
+              <li>• After {access.days} days, a new pass is {naira(access.price_minor)}</li>
+              <li className="text-muted-foreground">• The image download stays free</li>
+            </ul>
+            <button type="button" disabled={paying} onClick={pay} className="mt-5 min-h-12 w-full rounded-xl bg-primary text-sm font-black text-primary-foreground disabled:opacity-60">{paying ? "Opening payment…" : access.signed_in ? `Pay ${naira(access.price_minor)}` : "Sign in to buy"}</button>
+            <p className="mt-2 text-center text-[11px] text-muted-foreground">Secure payment by Paystack: card, bank transfer or USSD.</p>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
