@@ -5,13 +5,13 @@ import { COMPETITION_LIFECYCLE, nextCompetitionStatus, normalizeCompetitionStatu
 export const STAGE_INFO = {
   Draft: { short: 'Being set up', detail: 'Only you and your staff can see it. Set the format, dates and rules.' },
   Open: { short: 'Registration open', detail: 'The competition is public and teams can register.' },
-  Live: { short: 'Matches being played', detail: 'Team registration closes and fixtures, results and tables are live.' },
+  Live: { short: 'Matches being played', detail: 'Fixtures, results and tables are live. You can still reopen team registration for late entries.' },
   Completed: { short: 'Season finished', detail: 'Results are locked and the season is kept as a permanent record.' },
 };
 
 export const MOVE_NOTE = {
   Open: 'The competition becomes public and team registration opens.',
-  Live: 'Team registration closes. Fixtures, results and the table go live for fans.',
+  Live: 'Team registration closes and fixtures, results and the table go live for fans. You can reopen registration later for late teams.',
   Completed: 'Results and the table are locked and the season is saved to history. Award winners should be chosen first.',
 };
 
@@ -40,4 +40,19 @@ export async function setPlayerRegistrationForAll(skor, teams, open) {
 export function playerRegistrationSummary(teams = [], tournament = null) {
   const open = teams.filter(team => registrationIsOpen(team, tournament)).length;
   return { open, total: teams.length };
+}
+
+// The control card starts open while a tournament is being set up or taking entries, and closed once it is live.
+// An organiser's own open/closed choice is remembered per tournament on this device.
+const cardKey = id => `skor-control-card:${id}`;
+export function controlCardDefaultOpen(status) {
+  const current = normalizeCompetitionStatus(status);
+  return current === 'Draft' || current === 'Open';
+}
+export function readControlCardOpen(id, status) {
+  try { const v = localStorage.getItem(cardKey(id)); if (v === 'open') return true; if (v === 'closed') return false; } catch { /* storage blocked */ }
+  return controlCardDefaultOpen(status);
+}
+export function writeControlCardOpen(id, open) {
+  try { localStorage.setItem(cardKey(id), open ? 'open' : 'closed'); } catch { /* storage blocked */ }
 }

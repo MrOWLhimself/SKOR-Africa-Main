@@ -32,6 +32,8 @@ import { getCompetitionAccess } from "@/lib/permissionEngine";
 const OrganizerTeamActions = React.lazy(() => import("@/components/tournament/OrganizerTeamActions"));
 const TeamPlayerListDownload = React.lazy(() => import("@/components/tournament/TeamPlayerListDownload"));
 const CommercialCampaignManager = React.lazy(() => import("@/components/sponsors/CommercialCampaignManager"));
+const SettingsSponsors = React.lazy(() => import("@/components/sponsors/SettingsSponsors"));
+const OfficialAwardsEditor = React.lazy(() => import("@/components/competition/OfficialAwardsEditor"));
 const OrganizerFanLeaguePanel = React.lazy(() => import("@/components/fanleague/OrganizerFanLeaguePanel"));
 const StandingsTab = React.lazy(() => import("@/components/tournament/StandingsTab"));
 const RegisterTeamDialog = React.lazy(() => import("@/components/tournament/RegisterTeamDialog"));
@@ -72,7 +74,7 @@ const PRIMARY_TABS = [
   { id: 'standings', label: 'Standings & awards', icon: Trophy },
   { id: 'cards', label: 'Share cards', icon: Share2 },
   { id: 'referees', label: 'Referees', icon: Flag },
-  { id: 'certificates', label: 'Certificates', icon: Award },
+  { id: 'certificates', label: 'Award winners & certificates', icon: Award },
   { id: 'discipline', label: 'Discipline & fines', icon: ShieldAlert },
   { id: 'polls', label: 'Polls', icon: BarChart2 },
   { id: 'matchday', label: 'Match day', icon: ScanLine },
@@ -417,7 +419,7 @@ export default function CompetitionDashboard() {
         </div>
         <section className="rounded-2xl border border-border bg-card p-5"><h2 className="font-heading text-2xl">What to do next</h2><div className="mt-4 grid gap-3 sm:grid-cols-3">{[{label:'Teams & players',detail:`${allTeams.length} teams, ${allPlayers.length} players`,tab:'people'},{label:'Matches',detail:`${allMatches.length} fixtures in this season`,tab:'fixtures'},{label:phase==='after'?'Complete the season':'Standings & awards',detail:'Qualification, knockout progression and awards',tab:'standings'}].map(action=><button key={action.tab} onClick={()=>setActiveTab(action.tab)} className="min-h-24 rounded-xl border border-border p-4 text-left hover:border-primary"><p className="font-semibold">{action.label}</p><p className="mt-2 text-xs text-muted-foreground">{action.detail}</p></button>)}</div></section>
       </div>}
-      {activeTab==='standings'&&<div className="space-y-6"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-heading text-2xl">Standings & awards</h2><p className="mt-1 text-sm text-muted-foreground">{latestSeason?.name||'Select a season first.'}</p></div>{latestSeason?.tournament_id&&<div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to={tournamentWorkspaceUrl(latestSeason,'fixtures')}>Qualification & knockout</Link></Button><Button asChild variant="outline"><Link to={`/settings?tournament=${encodeURIComponent(latestSeason.tournament_id)}#identity`}>Manage awards</Link></Button></div>}</div>{latestSeason?.tournament_id&&<StandingsTab key={latestSeason.id} standings={standings} tournamentId={latestSeason.tournament_id} tournamentType={selectedTournament?.tournament_type||latestSeason.tournament_type}/>}
+      {activeTab==='standings'&&<div className="space-y-6"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-heading text-2xl">Standings & awards</h2><p className="mt-1 text-sm text-muted-foreground">{latestSeason?.name||'Select a season first.'}</p></div>{latestSeason?.tournament_id&&<div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to={tournamentWorkspaceUrl(latestSeason,'fixtures')}>Qualification & knockout</Link></Button><Button asChild variant="outline"><Link to={`/settings?tournament=${encodeURIComponent(latestSeason.tournament_id)}#competition`}>Manage awards</Link></Button></div>}</div>{latestSeason?.tournament_id&&<StandingsTab key={latestSeason.id} standings={standings} tournamentId={latestSeason.tournament_id} tournamentType={selectedTournament?.tournament_type||latestSeason.tournament_type}/>}
           {latestSeason && phase==='after' && (
             <CompetitionCompletionPanel
               competition={competition}
@@ -560,7 +562,7 @@ export default function CompetitionDashboard() {
         ? <React.Suspense fallback={<div className="grid place-items-center py-16"><CardsLoader className="h-7 w-7 animate-spin text-primary" /></div>}><OrganizerCardFines key={latestSeason?.tournament_id || "none"} tournamentId={latestSeason?.tournament_id} /></React.Suspense>
         : <p className="rounded-xl border border-border p-6 text-sm text-muted-foreground">Only the competition's organisers can manage cards and fines.</p>)}
       {activeTab === "certificates" && (canManageCompetition
-        ? <React.Suspense fallback={<div className="grid place-items-center py-16"><CardsLoader className="h-7 w-7 animate-spin text-primary" /></div>}><OrganizerCertificatesPanel key={latestSeason?.tournament_id || "none"} tournamentId={latestSeason?.tournament_id} /></React.Suspense>
+        ? <React.Suspense fallback={<div className="grid place-items-center py-16"><CardsLoader className="h-7 w-7 animate-spin text-primary" /></div>}><div className="space-y-6">{latestSeason?.tournament_id && <OfficialAwardsEditor key={`awards-${latestSeason.tournament_id}`} tournamentId={latestSeason.tournament_id} />}<OrganizerCertificatesPanel key={latestSeason?.tournament_id || "none"} tournamentId={latestSeason?.tournament_id} /></div></React.Suspense>
         : <p className="rounded-xl border border-border p-6 text-sm text-muted-foreground">Only the competition's organisers can issue certificates.</p>)}
       {activeTab === "referees" && (canManageCompetition
         ? <React.Suspense fallback={<div className="grid place-items-center py-16"><CardsLoader className="h-7 w-7 animate-spin text-primary" /></div>}><RefereeAdminPanel key={latestSeason?.tournament_id || "none"} tournamentId={latestSeason?.tournament_id} /></React.Suspense>
@@ -712,12 +714,12 @@ export default function CompetitionDashboard() {
         <CompetitionStaffPanel competition={competition} user={user} accessRows={allAccessRows} permission={competitionPermission} />
       )}
 
-      {activeTab === "campaigns" && canManageCompetition && <CommercialCampaignManager tournament={selectedTournament || {competition_id:competitionId,season_id:latestSeason?.id}}/>}
+      {activeTab === "campaigns" && canManageCompetition && <div className="space-y-6">{selectedTournament?.id && <SettingsSponsors tournamentId={selectedTournament.id} tournament={selectedTournament} teams={allTeams.filter(t=>t.tournament_id===selectedTournament.id)} players={allPlayers.filter(p=>p.tournament_id===selectedTournament.id)}/>}<CommercialCampaignManager tournament={selectedTournament || {competition_id:competitionId,season_id:latestSeason?.id}}/></div>}
       {/* SITE SETTINGS */}
       {activeTab === "site-settings" && canManageCompetition && (
         <div>
           <h2 className="font-heading text-2xl mb-4">Settings</h2>
-          {latestSeason?.tournament_id&&<div className="mb-6 flex flex-wrap gap-2">{[['Sponsors & campaigns','public'],['Competition details','identity'],['Registration rules','registration'],['Public contacts','public']].map(([label,hash])=><Button key={hash} asChild variant="outline"><Link to={`/settings?tournament=${encodeURIComponent(latestSeason.tournament_id)}#${hash}`}>{label}</Link></Button>)}</div>}
+          {latestSeason?.tournament_id&&<div className="mb-6 flex flex-wrap gap-2">{[['Competition details','competition'],['Entry & fees','entry'],['Public page','public'],['Documents','reports']].map(([label,hash])=><Button key={hash} asChild variant="outline"><Link to={`/settings?tournament=${encodeURIComponent(latestSeason.tournament_id)}#${hash}`}>{label}</Link></Button>)}</div>}
           <section className="mb-6"><h3 className="mb-3 font-heading text-xl">Staff and permissions</h3><CompetitionStaffPanel competition={competition} user={user} accessRows={allAccessRows} permission={competitionPermission}/></section>
           <CompetitionSiteSettings
             competition={competition}
@@ -750,7 +752,7 @@ export default function CompetitionDashboard() {
           setShowCreateSeason(false);
           queryClient.invalidateQueries({ queryKey: ["seasons", competitionId] });
           if (newTournamentId && typeof newTournamentId === "string") {
-            navigate(`/settings?tournament=${encodeURIComponent(newTournamentId)}#identity`);
+            navigate(`/settings?tournament=${encodeURIComponent(newTournamentId)}#competition`);
           }
         }}
         competition={competition}

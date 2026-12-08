@@ -1,12 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, ChevronRight, LayoutGrid, ListOrdered, Loader2, Settings2, Trophy, UserPlus, Users } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, LayoutGrid, ListOrdered, Loader2, Settings2, Trophy, UserPlus, Users } from "lucide-react";
 import { skor } from "@/api/skorClient";
 import { Switch } from "@/components/ui/switch";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { MOVE_NOTE, STAGE_INFO, moveTournamentStage, playerRegistrationSummary, setPlayerRegistrationForAll, stageState } from "@/lib/tournamentStage";
+import { MOVE_NOTE, STAGE_INFO, moveTournamentStage, playerRegistrationSummary, readControlCardOpen, setPlayerRegistrationForAll, stageState, writeControlCardOpen } from "@/lib/tournamentStage";
 
 const StagesModal = React.lazy(() => import("@/components/groupstage/StagesModal"));
 const GroupsModal = React.lazy(() => import("@/components/groupstage/GroupsModal"));
@@ -24,14 +24,25 @@ function Row({ icon: Icon, title, detail, inline = false, children }) {
 
 const pill = "inline-flex min-h-9 items-center rounded-full border border-white/10 px-3 text-xs font-bold hover:border-primary/60 hover:text-primary disabled:opacity-50";
 
+const STAGE_PILL = {
+  Draft: "border-white/15 bg-white/5 text-white/75",
+  Open: "border-primary/40 bg-primary/10 text-primary",
+  Live: "border-red-400/40 bg-red-500/15 text-red-200",
+  Completed: "border-sky-300/30 bg-sky-400/10 text-sky-200",
+};
+
 // The organiser's control panel for one tournament: its stage (Draft, Open, Live, Completed) and the switches that
 // used to be spread across Settings (team registration, player registration, groups, stages, knockout).
+// It starts open during Draft and Open, and minimised once the tournament is live; "Manage" opens the rest.
 export default function TournamentControlCard({ tournament, teams = [], onOpenTab, compact = false }) {
   const qc = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState("");
   const [modal, setModal] = useState(null);
+  const [open, setOpen] = useState(() => readControlCardOpen(tournament?.id, tournament?.status));
+  useEffect(() => { setOpen(readControlCardOpen(tournament?.id, tournament?.status)); }, [tournament?.id, tournament?.status]);
   if (!tournament?.id) return null;
+  const toggleOpen = () => { setOpen(v => { writeControlCardOpen(tournament.id, !v); return !v; }); };
 
   const { current, index, next, stages } = stageState(tournament.status);
   const teamRegOpen = tournament.registration_open !== false && current !== "Completed";
@@ -73,15 +84,12 @@ export default function TournamentControlCard({ tournament, teams = [], onOpenTa
   return (
     <section aria-labelledby="tournament-control" className="overflow-hidden rounded-3xl border border-primary/20 bg-[radial-gradient(120%_140%_at_0%_0%,rgba(191,254,0,.10),transparent_55%)] bg-card">
       <div className="p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-black uppercase tracking-[.18em] text-primary">Tournament stage</p>
-            <h2 id="tournament-control" className="mt-1 font-heading text-2xl leading-none">{current} · {STAGE_INFO[current].short}</h2>
-            <p className="mt-1 max-w-xl text-sm text-muted-foreground">{STAGE_INFO[current].detail}</p>
-          </div>
-          {next && <button type="button" disabled={!!busy} onClick={() => setConfirming(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-black text-primary-foreground disabled:opacity-60">{busy === "stage" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Move to {next}<ChevronRight className="h-4 w-4" /></button>}
+        <div className="flex items-center justify-between gap-3">
+          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-black uppercase tracking-[.12em] ${STAGE_PILL[current] || STAGE_PILL.Draft}`}>{current === "Live" && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />}{current}</span>
+          <h2 id="tournament-control" className="min-w-0 flex-1 truncate text-sm font-bold text-muted-foreground">{STAGE_INFO[current].short}</h2>
+          {!compact && <button type="button" onClick={toggleOpen} aria-expanded={open} aria-controls="tournament-control-body" className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-bold text-foreground/85 hover:text-primary">{open ? "Hide" : "Manage"}<ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} /></button>}
         </div>
-        <ol className="mt-4 grid grid-cols-4 gap-1.5" aria-label="Stages">
+        <ol className="mt-3 grid grid-cols-4 gap-1.5" aria-label="Stages">
           {stages.map((stage, i) => (
             <li key={stage} aria-current={i === index ? "step" : undefined}>
               <span className={`block h-1.5 rounded-full ${i < index ? "bg-primary/60" : i === index ? "bg-primary" : "bg-white/10"}`} />
@@ -89,10 +97,15 @@ export default function TournamentControlCard({ tournament, teams = [], onOpenTa
             </li>
           ))}
         </ol>
+        {(!open || compact) && <div className="mt-3 flex flex-wrap gap-1.5">
+          {current !== "Completed" && <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${teamRegOpen && current === "Live" ? "border-amber-400/40 bg-amber-400/10 text-amber-200" : teamRegOpen ? "border-primary/35 text-primary" : "border-white/10 text-muted-foreground"}`}>{teamRegOpen ? (current === "Live" ? "Late team entries open" : "Teams can register") : "Team registration closed"}</span>}
+          {teams.length > 0 && <span className="rounded-full border border-white/10 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">Players: {players.open}/{players.total} teams open</span>}
+        </div>}
       </div>
 
-      {!compact && <div className="border-t border-white/[.06] bg-black/10 px-4 sm:px-5">
-        <Row inline icon={UserPlus} title="Team registration" detail={teamRegOpen ? "Open. New teams can register." : "Closed. No new teams can register."}>
+      {!compact && open && <div id="tournament-control-body" className="border-t border-white/[.06] bg-black/10 px-4 sm:px-5">
+        <p className="pt-3 text-sm text-muted-foreground">{STAGE_INFO[current].detail}</p>
+        <Row inline icon={UserPlus} title="Team registration" detail={teamRegOpen ? (current === "Live" ? "Open for late entries while matches are played." : "Open. New teams can register.") : current === "Live" ? "Closed. Turn on to accept a late team." : "Closed. No new teams can register."}>
           {busy === "team-reg" && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
           <Switch aria-label="Team registration open" checked={teamRegOpen} disabled={!!busy || current === "Completed"} onCheckedChange={toggleTeamRegistration} />
         </Row>
@@ -105,10 +118,11 @@ export default function TournamentControlCard({ tournament, teams = [], onOpenTa
           <button type="button" className={pill} onClick={() => setModal("stages")}><ListOrdered className="mr-1.5 h-3.5 w-3.5" />Stages</button>
           <button type="button" className={`${pill} border-primary/40 text-primary`} onClick={() => setModal("knockout")}><Trophy className="mr-1.5 h-3.5 w-3.5" />Knockout</button>
         </Row>
-        <Row icon={Settings2} title="Everything else" detail="Dates, rules, points, payments, documents">
+        <Row icon={Settings2} title="Everything else" detail="Fixtures, dates, rules, entry fee, documents">
           {onOpenTab && <button type="button" className={pill} onClick={() => onOpenTab("fixtures")}>Fixtures</button>}
           <Link to={`/settings?tournament=${encodeURIComponent(tournament.id)}`} className={pill}>Settings</Link>
         </Row>
+        {next && <div className="border-t border-white/[.06] py-3"><button type="button" disabled={!!busy} onClick={() => setConfirming(true)} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-black text-primary-foreground disabled:opacity-60 sm:w-auto">{busy === "stage" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Move to {next}<ChevronRight className="h-4 w-4" /></button><p className="mt-1.5 text-xs text-muted-foreground">{MOVE_NOTE[next]}</p></div>}
       </div>}
 
       <AlertDialog open={confirming} onOpenChange={open => !busy && setConfirming(open)}>

@@ -1,12 +1,12 @@
 import OrganizerNavigation from '@/components/organizer/OrganizerNavigation';
 import React, { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { skor } from "@/api/skorClient";
 import { useAuth } from "@/lib/AuthContext";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Share2, Save, ChevronLeft, Trash2, Bell, BadgeCheck, ClipboardCheck, Globe2, SlidersHorizontal, Trophy, Users, FileText, ShieldCheck } from "lucide-react";
+import { Share2, ChevronLeft, ChevronDown, Bell, BadgeCheck, ClipboardCheck, Globe2, Wrench, Users, FileText, Loader2 } from "lucide-react";
 
 import SettingsBasicData from "@/components/settings/SettingsBasicData";
 import SettingsPlanStatus from "@/components/settings/SettingsPlanStatus";
@@ -20,26 +20,58 @@ const SettingsSportSettings = React.lazy(() => import("@/components/settings/Set
 const SettingsAdvanced = React.lazy(() => import("@/components/settings/SettingsAdvanced"));
 const SettingsPayment = React.lazy(() => import("@/components/settings/SettingsPayment"));
 const SettingsRegistrations = React.lazy(() => import("@/components/settings/SettingsRegistrations"));
-const SettingsPollsVoting = React.lazy(() => import("@/components/settings/SettingsPollsVoting"));
-const SettingsSponsors = React.lazy(() => import("@/components/sponsors/SettingsSponsors"));
 const SettingsTelegram = React.lazy(() => import("@/components/settings/SettingsTelegram"));
-const OfficialAwardsEditor = React.lazy(() => import("@/components/competition/OfficialAwardsEditor"));
+
+const FORMAT_HASHES = ["format", "structure", "tournament-setup"];
+// Old links (#identity, #registration, #structure, #close ...) still land in the right place.
+function sectionForHash(hash) {
+  if (["competition", "identity", "rules", ...FORMAT_HASHES].includes(hash)) return "competition";
+  if (["entry", "registration"].includes(hash)) return "entry";
+  if (hash === "public" || hash === "tournament-sponsors") return "public";
+  if (hash === "reports") return "reports";
+  if (["advanced", "close"].includes(hash)) return "advanced";
+  return "competition";
+}
+
+function Fold({ id, title, hint, defaultOpen = false, children }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section id={id} className="overflow-hidden rounded-2xl border border-border bg-card/70">
+      <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left">
+        <span><span className="block font-heading text-xl">{title}</span><span className="mt-0.5 block text-sm text-muted-foreground">{hint}</span></span>
+        <ChevronDown className={`h-5 w-5 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && <div className="space-y-6 border-t border-border px-1 pb-1 pt-4 sm:px-3">{children}</div>}
+    </section>
+  );
+}
+
+function ClosureSummary({ report }) {
+  const ok = report && report.valid !== false && report.can_close !== false && !report.error;
+  const issues = [report?.error, ...(Array.isArray(report?.issues) ? report.issues : []), ...(Array.isArray(report?.errors) ? report.errors : []), ...(Array.isArray(report?.warnings) ? report.warnings : [])]
+    .filter(Boolean).map(x => typeof x === "string" ? x : x.message || x.detail || x.code || JSON.stringify(x));
+  return (
+    <div className={`mt-4 rounded-xl border p-4 text-sm ${ok ? "border-primary/30 bg-primary/5" : "border-amber-400/30 bg-amber-400/5"}`}>
+      <p className="font-bold">{ok ? "Everything checks out. You can move to Completed." : "Not ready yet"}</p>
+      {issues.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">{issues.slice(0, 12).map((x, i) => <li key={i}>{x}</li>)}</ul>}
+    </div>
+  );
+}
 
 export default function TournamentSettings() {
   const urlParams = new URLSearchParams(window.location.search);
   const id = urlParams.get("tournament") || urlParams.get("id");
   const { user, isLoadingAuth } = useAuth();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const initialSection = (() => { const h = (window.location.hash || "").replace("#", ""); if (h === "tournament-setup") return "structure"; return ["identity","registration","structure","rules","public","reports","close"].includes(h) ? h : "identity"; })();
+  const initialHash = (window.location.hash || "").replace("#", "");
+  const initialSection = sectionForHash(initialHash);
   const [activeSection, setActiveSection] = useState(initialSection);
   const [closureReport, setClosureReport] = useState(null);
   const [checkingClosure, setCheckingClosure] = useState(false);
   useEffect(() => {
     const hash = (window.location.hash || "").replace("#", "");
-    if (activeSection === "structure" && hash === "tournament-setup") {
-      requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    if (activeSection === "competition" && FORMAT_HASHES.includes(hash)) {
+      requestAnimationFrame(() => document.getElementById("format")?.scrollIntoView({ behavior: "smooth", block: "start" }));
     }
   }, [activeSection]);
 
@@ -76,11 +108,12 @@ export default function TournamentSettings() {
   });
 
   const [form, setForm] = useState(null);
+  const [savedForm, setSavedForm] = useState(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (tournament && !form) {
-      setForm({
+      const initial = {
         name: tournament.name || "",
         slug: tournament.slug || "",
         description: tournament.description || "",
@@ -105,39 +138,18 @@ export default function TournamentSettings() {
         suspension_yellow: tournament.suspension_yellow || "no",
         suspension_red: tournament.suspension_red || "1",
         game_count_mode: tournament.game_count_mode || "all",
-      });
+      };
+      setForm(initial);
+      setSavedForm(initial);
     }
   }, [tournament]);
-
-  const saveMutation = useMutation({
-    mutationFn: (data) => skor.entities.Tournament.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tournament", id] });
-      toast.success("Tournament settings saved!");
-      setSaving(false);
-    },
-    onError: () => {
-      toast.error("Failed to save settings.");
-      setSaving(false);
-    },
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: () => skor.functions.invoke("deleteTournamentCascade", { tournament_id: id }),
-    onSuccess: () => {
-      toast.success("Tournament deleted!");
-      navigate("/dashboard");
-    },
-    onError: (err) => {
-      toast.error(err?.message || "Failed to delete tournament.");
-    },
-  });
 
   const handleSave = async () => {
     if (!form) return;
     setSaving(true);
     try {
       await skor.entities.Tournament.update(id, form);
+      setSavedForm(form);
       queryClient.invalidateQueries({ queryKey: ["tournament", id] });
       toast.success("Tournament settings saved!");
     } catch (error) {
@@ -145,15 +157,12 @@ export default function TournamentSettings() {
     } finally { setSaving(false); }
   };
 
-  const handleShare = () => {
+  const handleShare = async () => {
     const url = `${window.location.origin}/tournament?id=${id}`;
-    navigator.clipboard.writeText(url);
-    toast.success("Tournament link copied!");
-  };
-
-  const handleDelete = () => {
-    deleteMutation.mutate();
-    setShowDeleteConfirm(false);
+    try {
+      if (navigator.share) await navigator.share({ title: tournament?.name || "Tournament", url });
+      else { await navigator.clipboard.writeText(url); toast.success("Tournament link copied"); }
+    } catch (error) { if (error?.name !== "AbortError") toast.error("Could not share the link"); }
   };
 
   const [notifying, setNotifying] = useState(false);
@@ -264,51 +273,72 @@ export default function TournamentSettings() {
   }
 
   const SECTIONS = [
-    { id: "identity", label: "Identity", icon: BadgeCheck, hint: "Name, dates, location and branding" },
-    { id: "registration", label: "Registration", icon: Users, hint: "Entry, payments and approvals" },
-    { id: "structure", label: "Structure", icon: SlidersHorizontal, hint: "Teams, groups, fixtures and officials" },
-    { id: "rules", label: "Rules", icon: Trophy, hint: "Sport rules, points and discipline" },
-    { id: "public", label: "Public", icon: Globe2, hint: "Visibility, sponsors and notifications" },
-    { id: "reports", label: "Documents & PDFs", icon: FileText, hint: "Official PDFs, print exports and document templates" },
-    { id: "close", label: "Awards & close", icon: ShieldCheck, hint: "Award winners, checks before closing, archive" },
+    { id: "competition", label: "Competition", icon: BadgeCheck, hint: "Name, dates, venue, branding, rules, points and format" },
+    { id: "entry", label: "Entry & fees", icon: Users, hint: "Registration link, who can enter, entry fee and payout" },
+    { id: "public", label: "Public page", icon: Globe2, hint: "What fans see, name format, Telegram updates" },
+    { id: "reports", label: "Documents", icon: FileText, hint: "PDF templates, letterhead and print exports" },
   ];
-  const settingsLabel = "Tournament Settings";
-  const settingsDescription = tournament?.season_id
-    ? "Operational setup for this season. Season keeps the edition identity, while this tournament controls registration, format, stages, fixtures and match rules."
-    : "One authoritative setting for every tournament operation.";
-  const dirty = !!tournament && !!form && ["name","slug","description","start_date","end_date","location_city","location_state","is_public","sport","tournament_type","victory_points","draw_points","defeat_points","suspension_yellow","suspension_red","rules","awards"].some(k => JSON.stringify(form[k] ?? null) !== JSON.stringify(tournament[k] ?? null));
+  const ADVANCED = { id: "advanced", label: "Advanced", icon: Wrench, hint: "Repair standings, closing checks, embeds, delete" };
+  const settingsDescription = "Things you set once. Day-to-day work (teams, fixtures, sponsors, award winners) lives in the competition workspace.";
+  // Compare with the form as it was loaded (or last saved), so empty database fields do not count as changes.
+  const dirty = !!form && !!savedForm && JSON.stringify(form) !== JSON.stringify(savedForm);
+  const go = (sectionId) => { setActiveSection(sectionId); window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${sectionId}`); };
+  const NavButton = ({ item, mobile }) => {
+    const Icon = item.icon; const active = activeSection === item.id;
+    return mobile
+      ? <button type="button" onClick={() => go(item.id)} aria-current={active ? "page" : undefined} className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold transition ${active ? "border-primary bg-primary text-primary-foreground" : "border-white/10 bg-card/70 text-foreground/80"}`}><Icon className="h-4 w-4" />{item.label}</button>
+      : <button type="button" onClick={() => go(item.id)} aria-current={active ? "page" : undefined} className={`mb-1 flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition ${active ? "bg-primary text-primary-foreground" : "hover:bg-secondary/50"}`}><Icon className="mt-0.5 h-4 w-4 shrink-0" /><span><span className="block text-sm font-black">{item.label}</span><span className={`mt-0.5 block text-[11px] ${active ? "text-primary-foreground/70" : "text-muted-foreground"}`}>{item.hint}</span></span></button>;
+  };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-[calc(14rem+env(safe-area-inset-bottom))] pt-6 md:pb-32">
+    <div className={`mx-auto max-w-6xl px-4 pt-6 ${dirty || saving ? "pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-28" : "pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-12"}`}>
       <OrganizerNavigation/>
       <button onClick={() => window.history.back()} className="mb-4 flex items-center gap-2 text-muted-foreground hover:text-foreground"><ChevronLeft className="h-5 w-5"/><span className="text-sm">Back</span></button>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div><p className="text-[11px] font-black uppercase tracking-[.18em] text-primary">{settingsLabel}</p><h1 className="mt-1 font-heading text-4xl">{tournament.name}</h1><p className="mt-1 text-sm text-muted-foreground">{settingsDescription}</p></div>
-        <div className={`rounded-full border px-3 py-1 text-xs font-bold ${dirty ? "border-amber-400/40 bg-amber-400/10 text-amber-300" : "border-primary/30 bg-primary/10 text-primary"}`}>{saving ? "Saving…" : dirty ? "Unsaved changes" : "Saved"}</div>
+      <div className="mb-5 flex items-start justify-between gap-3">
+        <div className="min-w-0"><p className="text-[11px] font-black uppercase tracking-[.18em] text-primary">Settings</p><h1 className="mt-1 truncate font-heading text-3xl sm:text-4xl">{tournament.name}</h1><p className="mt-1 max-w-2xl text-sm text-muted-foreground">{settingsDescription}</p></div>
+        <Button variant="outline" size="sm" className="shrink-0 gap-1.5 rounded-full" onClick={handleShare}><Share2 className="h-4 w-4"/>Share</Button>
       </div>
 
       <TournamentControlCard tournament={tournament} teams={teams} />
-      <div className="mt-6"><SettingsPlanStatus /></div>
+      <div className="mt-4"><SettingsPlanStatus /></div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
-        <aside className="h-fit rounded-2xl border border-border bg-card/70 p-2 lg:sticky lg:top-20">{SECTIONS.map(({id:sectionId,label,icon:Icon,hint})=><button key={sectionId} onClick={()=>{setActiveSection(sectionId); window.history.replaceState(null,"",`${window.location.pathname}${window.location.search}#${sectionId}`)}} className={`mb-1 flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition ${activeSection===sectionId?"bg-primary text-primary-foreground":"hover:bg-secondary/50"}`}><Icon className="mt-0.5 h-4 w-4 shrink-0"/><span><span className="block text-sm font-black">{label}</span><span className={`mt-0.5 block text-[10px] ${activeSection===sectionId?"text-primary-foreground/65":"text-muted-foreground"}`}>{hint}</span></span></button>)}</aside>
+      <nav aria-label="Settings sections" className="sticky top-14 z-20 -mx-4 mt-5 flex gap-2 overflow-x-auto bg-background/90 px-4 py-2 backdrop-blur [scrollbar-width:none] lg:hidden">{[...SECTIONS, ADVANCED].map(item => <NavButton key={item.id} item={item} mobile />)}</nav>
 
-        <main className="min-w-0 space-y-8">
+      <div className="mt-4 grid gap-6 lg:mt-6 lg:grid-cols-[250px_minmax(0,1fr)]">
+        <aside className="hidden h-fit rounded-2xl border border-border bg-card/70 p-2 lg:sticky lg:top-20 lg:block">
+          {SECTIONS.map(item => <NavButton key={item.id} item={item} />)}
+          <div className="mt-2 border-t border-border pt-2"><NavButton item={ADVANCED} /></div>
+        </aside>
+
+        <main className="min-w-0 space-y-6">
           <React.Suspense fallback={<div role="status" className="py-16 text-center text-sm text-muted-foreground">Loading…</div>}>
-          {activeSection === "identity" && <SettingsBasicData form={form} setForm={setForm} tournamentId={id} />}
-          {activeSection === "registration" && <><SettingsRegistrations tournament={tournament}/><SettingsPayment tournamentId={id} organizer_name={tournament.organizer_name}/></>}
-          {activeSection === "structure" && <div id="tournament-setup"><SettingsTournamentSetup tournamentId={id} teams={teams} players={players} tournament={tournament}/></div>}
-          {activeSection === "rules" && <><MatchFormatCard tournament={tournament}/><SettingsSportSettings form={form} setForm={setForm}/></>}
-          {activeSection === "public" && <><SettingsDisclosure form={form} setForm={setForm} tournamentId={id} tournamentName={tournament.name} teams={teams}/><div id="tournament-sponsors"><SettingsSponsors tournamentId={id} tournament={tournament} teams={teams} players={players}/></div><SettingsPollsVoting tournamentId={id} players={players}/><SettingsTelegram tournamentId={id} tournament={tournament}/></>}
+          {activeSection === "competition" && <>
+            <SettingsBasicData form={form} setForm={setForm} tournamentId={id} />
+            <Fold title="Match format, points and discipline" hint="Match length, points for a win or draw, card suspensions" defaultOpen={initialHash === "rules"}>
+              <MatchFormatCard tournament={tournament}/><SettingsSportSettings form={form} setForm={setForm}/>
+            </Fold>
+            <Fold id="format" title="Groups, table and squads" hint="Number of groups, tiebreakers, highlighted places, player limit" defaultOpen={FORMAT_HASHES.includes(initialHash)}>
+              <SettingsTournamentSetup tournamentId={id} teams={teams} players={players} tournament={tournament}/>
+            </Fold>
+          </>}
+          {activeSection === "entry" && <><SettingsRegistrations tournament={tournament}/><SettingsPayment tournamentId={id} organizer_name={tournament.organizer_name}/></>}
+          {activeSection === "public" && <>
+            <SettingsDisclosure form={form} setForm={setForm} tournamentId={id} tournamentName={tournament.name} teams={teams}/>
+            <SettingsTelegram tournamentId={id} tournament={tournament}/>
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card/70 p-5"><div><h2 className="font-heading text-xl">Notify followers</h2><p className="mt-1 text-sm text-muted-foreground">Send a Telegram update to everyone following this tournament.</p></div><Button variant="outline" onClick={handleNotifyFollowers} disabled={notifying}><Bell className="mr-1.5 h-4 w-4"/>{notifying ? "Sending…" : "Write an update"}</Button></section>
+            <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">Sponsors and polls are now in the competition workspace under <b>Publicity</b>.</p>
+          </>}
           {activeSection === "reports" && <SettingsPrintReports tournament={tournament} teams={teams} players={players}/>}
-          {activeSection === "close" && <><OfficialAwardsEditor tournamentId={id} /><section className="rounded-2xl border border-border bg-card/70 p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-widest text-primary">Pre-closure validation</p><h2 className="mt-1 font-heading text-2xl">Can this season be archived safely?</h2><p className="mt-1 text-sm text-muted-foreground">Checks incomplete fixtures, unresolved results, awards and historical consistency before records are locked.</p></div><Button onClick={runClosureValidation} disabled={checkingClosure} className="bg-primary text-primary-foreground"><ClipboardCheck className="mr-2 h-4 w-4"/>{checkingClosure?"Checking…":"Run validation"}</Button></div>{closureReport&&<pre className="mt-4 max-h-72 overflow-auto rounded-xl bg-secondary/40 p-4 text-xs whitespace-pre-wrap">{JSON.stringify(closureReport,null,2)}</pre>}</section><SettingsAdvanced tournamentId={id} tournament={tournament}/></>}
+          {activeSection === "advanced" && <>
+            <section className="rounded-2xl border border-border bg-card/70 p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-heading text-xl">Repair standings</h2><p className="mt-1 text-sm text-muted-foreground">Adds a table row for any team that is missing one. Existing results are not changed.</p></div><Button variant="outline" onClick={handleCreateMissingStandings}>Repair standings</Button></div></section>
+            <section className="rounded-2xl border border-border bg-card/70 p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-heading text-xl">Ready to complete?</h2><p className="mt-1 text-sm text-muted-foreground">Checks unfinished fixtures, unconfirmed results and award winners. The same check runs when you press “Move to Completed”.</p></div><Button onClick={runClosureValidation} disabled={checkingClosure} variant="outline"><ClipboardCheck className="mr-2 h-4 w-4"/>{checkingClosure?"Checking…":"Run check"}</Button></div>{closureReport&&<ClosureSummary report={closureReport}/>}</section>
+            <SettingsAdvanced tournamentId={id} tournament={tournament}/>
+          </>}
           </React.Suspense>
         </main>
       </div>
 
-      {showDeleteConfirm && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"><div className="max-w-sm rounded-xl border border-border bg-card p-6"><p className="font-semibold">Delete tournament?</p><p className="mb-6 mt-2 text-sm text-muted-foreground">This action cannot be undone.</p><div className="flex gap-3"><Button variant="outline" className="flex-1" onClick={()=>setShowDeleteConfirm(false)}>Cancel</Button><Button variant="destructive" className="flex-1" onClick={handleDelete}>Delete</Button></div></div></div>}
-
-      <div className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom))] left-0 right-0 z-30 border-t md:bottom-0 border-border bg-background/95 px-4 py-3 backdrop-blur"><div className="mx-auto flex max-w-6xl flex-wrap gap-2"><Button size="sm" variant="outline" onClick={handleCreateMissingStandings}>Fix Standings</Button><Button size="sm" variant="outline" onClick={handleNotifyFollowers} disabled={notifying}><Bell className="mr-1 h-3.5 w-3.5"/>{notifying?"Sending…":"Notify Followers"}</Button><Button variant="outline" className="ml-auto gap-2" onClick={handleShare}><Share2 className="h-4 w-4"/>Share</Button><Button className="gap-2 bg-primary text-primary-foreground font-black" onClick={handleSave} disabled={saving || !dirty}><Save className="h-4 w-4"/>{saving?"Saving…":dirty?"Save Changes":"Saved"}</Button><Button variant="destructive" size="icon" onClick={()=>setShowDeleteConfirm(true)}><Trash2 className="h-4 w-4"/></Button></div></div>
+      {(dirty || saving) && <div role="region" aria-label="Unsaved changes" className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-3 right-3 z-30 md:bottom-4 md:left-auto md:right-6 md:w-[420px]"><div className="flex items-center justify-between gap-3 rounded-2xl border border-primary/40 bg-[#141a08]/95 px-4 py-2.5 shadow-2xl backdrop-blur"><span className="flex items-center gap-2 text-sm text-[#d9ff74]"><span className="h-2 w-2 rounded-full bg-primary" />{saving ? "Saving…" : "You have unsaved changes"}</span><Button size="sm" className="rounded-xl bg-primary px-5 font-black text-primary-foreground" onClick={handleSave} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : "Save"}</Button></div></div>}
     </div>
   );
 }

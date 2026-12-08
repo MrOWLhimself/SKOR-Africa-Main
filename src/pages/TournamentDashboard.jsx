@@ -110,7 +110,7 @@ export default function TournamentDashboard() {
     || matches.find(m => ["scheduled", "pending", "upcoming"].includes(String(m.status || "").toLowerCase()) && m.home_team_id && m.away_team_id);
   const matchDayUrl = actionableMatch
     ? `/matches/${encodeURIComponent(actionableMatch.id)}`
-    : `/settings?tournament=${encodeURIComponent(tournamentId)}#tournament-setup`;
+    : `/settings?tournament=${encodeURIComponent(tournamentId)}#format`;
   const publicUrl = `${window.location.origin}/tournament?id=${tournamentId}`;
 
   return (
@@ -174,9 +174,9 @@ export default function TournamentDashboard() {
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-3">Quick Actions</p>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <ActionCard icon={Settings} title="Setup" desc="Identity, format, dates and rules" to={`/settings?tournament=${tournamentId}#identity`} />
-              <ActionCard icon={Shield} title="Teams & Players" desc="Approve teams and manage squads" to={`/settings?tournament=${tournamentId}#registration`} />
-              <ActionCard icon={ListChecks} title="Fixtures" desc="Groups, rounds, matchdays and schedule" to={`/settings?tournament=${tournamentId}#tournament-setup`} />
+              <ActionCard icon={Settings} title="Setup" desc="Identity, format, dates and rules" to={`/settings?tournament=${tournamentId}#competition`} />
+              <ActionCard icon={Shield} title="Teams & Players" desc="Approve teams and manage squads" to={`/settings?tournament=${tournamentId}#entry`} />
+              <ActionCard icon={ListChecks} title="Fixtures" desc="Groups, rounds, matchdays and schedule" to={`/settings?tournament=${tournamentId}#format`} />
               <ActionCard icon={Radio} title="Match Day" desc={actionableMatch ? `${actionableMatch.home_team_name} vs ${actionableMatch.away_team_name}` : "Create a fixture first, then open Match Centre"} to={matchDayUrl} />
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
