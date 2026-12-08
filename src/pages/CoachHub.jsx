@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, ClipboardList, ExternalLink, Loader2, Pencil, Search, ShieldAlert, Telescope, UserPlus } from "lucide-react";
+import { CalendarClock, Check, ClipboardList, ExternalLink, Loader2, Pencil, Search, ShieldAlert, Telescope, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
-import { COACH_ROLES, coachDashboard, endTeamLink, requestTeam, roleLabel, saveCoachProfile, searchTeams } from "@/lib/coach";
+import { COACH_ROLES, availabilityCounts, coachDashboard, coachSquad, countdown, endTeamLink, kickoffAt, requestTeam, roleLabel, saveCoachProfile, searchTeams } from "@/lib/coach";
 
 import { skor } from "@/api/skorClient";
 import { supabase } from "@/lib/supabase";
@@ -52,33 +52,83 @@ export default function CoachHub() {
 }
 
 function TeamCard({ t, onChanged }) {
+  const approved = t.status === "approved";
+  const { data: squad } = useQuery({ queryKey: ["coach-squad", t.team_id], queryFn: () => coachSquad(t.team_id), enabled: approved, staleTime: 60_000, retry: false });
   const leave = async () => { if (!window.confirm(t.status === "pending" ? "Cancel this request?" : `Leave ${t.team}?`)) return; try { await endTeamLink(t.link_id); onChanged(); } catch (e) { toast.error(e.message); } };
+  const next = (t.next || [])[0];
+  const kick = next ? kickoffAt(next.date, next.time) : null;
+  const lineupIn = next && !["MISSING", "DRAFT", "CHANGES_REQUESTED"].includes(next.lineup);
+  const counts = availabilityCounts(squad?.players || []);
+  const weekAgo = Date.now() - 7 * 86400000;
+  const markedThisWeek = (squad?.players || []).some((p) => p.updated_at && Date.parse(p.updated_at) > weekAgo);
+  const form = squad?.season?.form || [];
+  const toReport = form.find((f) => !f.reported);
+  const squadUrl = `/coach/squad?team=${encodeURIComponent(t.team_id)}${next ? `&match=${encodeURIComponent(next.match_id)}` : ""}`;
+  const position = t.position ? `${t.position}${["th", "st", "nd", "rd"][(t.position % 100 > 10 && t.position % 100 < 14) ? 0 : Math.min(t.position % 10, 4) % 4] || "th"} in the table` : null;
+  const [label, cls] = next ? (LINEUP[next.lineup] || [String(next.lineup).toLowerCase(), "bg-white/10 text-muted-foreground"]) : [];
+  const tasks = next ? [
+    { done: markedThisWeek, text: "Mark who's available", to: squadUrl, cta: "Squad" },
+    { done: lineupIn, text: next.lineup === "CHANGES_REQUESTED" ? "Fix the lineup (organiser asked for changes)" : "Pick and submit the lineup", to: `/squad?match=${encodeURIComponent(next.match_id)}&team=${encodeURIComponent(t.team_id)}`, cta: lineupIn ? "View" : "Pick" },
+    ...(next.opponent_id ? [{ done: false, text: "Read the opponent report", to: `/coach/report?match=${encodeURIComponent(next.match_id)}&team=${encodeURIComponent(t.team_id)}`, cta: "Open" }] : []),
+  ] : [];
+  if (toReport) tasks.push({ done: false, text: `Rate players and add notes: ${toReport.res} ${toReport.gf}-${toReport.ga} v ${toReport.vs}`, to: `/coach/match-report?match=${encodeURIComponent(toReport.match_id)}&team=${encodeURIComponent(t.team_id)}`, cta: "Write" });
+
   return (
-    <section className="rounded-2xl border border-border bg-card p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1"><h2 className="font-bold">{t.team}</h2><p className="text-xs text-muted-foreground">{roleLabel(t.role)} · {t.tournament}{t.position ? ` · ${t.position}${["th", "st", "nd", "rd"][(t.position % 100 > 10 && t.position % 100 < 14) ? 0 : Math.min(t.position % 10, 4) % 4] || "th"} in the table` : ""}</p></div>
-        {t.status === "pending" ? <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-black text-amber-300">Waiting for club manager or organiser approval</span>
-          : t.suspended > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2.5 py-1 text-xs font-black text-red-300"><ShieldAlert className="h-3.5 w-3.5" />{t.suspended} suspended</span>}
-        <button type="button" onClick={leave} className="text-xs text-muted-foreground underline">{t.status === "pending" ? "Cancel" : "Leave"}</button>
+    <section className="overflow-hidden rounded-3xl border border-border bg-card">
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
+        <div className="min-w-0 flex-1"><h2 className="truncate font-bold">{t.team}</h2><p className="truncate text-xs text-muted-foreground">{[roleLabel(t.role), t.tournament, position].filter(Boolean).join(" · ")}</p></div>
+        {t.status === "pending" && <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-black text-amber-300">Waiting for approval</span>}
+        <button type="button" onClick={leave} className="min-h-9 text-xs text-muted-foreground underline">{t.status === "pending" ? "Cancel" : "Leave"}</button>
       </div>
-      {t.status === "approved" && <>
-        <div className="mt-3 space-y-2">
-          {(t.next || []).length === 0 && <p className="text-sm text-muted-foreground">No upcoming fixtures.</p>}
-          {(t.next || []).map((m) => { const [label, cls] = LINEUP[m.lineup] || [String(m.lineup).toLowerCase(), "bg-white/10 text-muted-foreground"]; return (
-            <div key={m.match_id} className="rounded-xl border border-border/70 p-3">
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <CalendarClock className="h-4 w-4 text-primary" /><b>{day(m.date)}{m.time ? ` · ${m.time}` : ""}</b>
-                <span className="min-w-0 flex-1">{m.home ? "vs" : "at"} <b>{m.opponent || "opponent to be decided"}</b></span>
-              </div>
-              <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span>{[m.round, m.venue].filter(Boolean).join(" · ")}</span><span className={`rounded-full px-2 py-0.5 text-[11px] font-black ${cls}`}>Lineup: {label}</span></p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Link to={`/squad?match=${encodeURIComponent(m.match_id)}&team=${encodeURIComponent(t.team_id)}`} className={btn}><ClipboardList className="h-3.5 w-3.5" />{m.lineup === "MISSING" || m.lineup === "DRAFT" ? "Submit lineup" : "View lineup"}</Link>
-                {m.opponent_id && <Link to={`/coach/report?match=${encodeURIComponent(m.match_id)}&team=${encodeURIComponent(t.team_id)}`} className={btn}><Telescope className="h-3.5 w-3.5" />Scout report</Link>}
-              </div>
-            </div>); })}
+      {t.status === "pending" && <p className="px-4 pb-4 pt-2 text-sm text-muted-foreground">The club manager or competition organiser needs to approve you. You'll get a notification.</p>}
+      {approved && <div className="space-y-3 p-4">
+        {next ? (
+          <div className="rounded-2xl border border-primary/25 bg-[radial-gradient(120%_140%_at_0%_0%,rgba(191,254,0,.12),transparent_60%)] p-4">
+            <p className="text-[11px] font-black uppercase tracking-[.18em] text-primary">Next match{next.round ? ` · ${next.round}` : ""}</p>
+            <p className="mt-2 font-heading text-3xl leading-none">{next.home ? "v" : "at"} {next.opponent || "opponent to be decided"}</p>
+            <p className="mt-2 flex items-start gap-2 text-sm text-muted-foreground"><CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>{day(next.date)}{next.time ? ` · ${next.time}` : ""}{next.venue ? ` · ${next.venue}` : ""}</span></p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {kick?.timed && <span className="rounded-full bg-black/30 px-3 py-1 text-xs font-black">Kick-off {countdown(kick.at)}</span>}
+              <span className={`rounded-full px-3 py-1 text-xs font-black ${cls}`}>Lineup: {label}</span>
+            </div>
+            {!lineupIn && <p className="mt-2 text-xs text-amber-300">Submit the lineup before kick-off. You'll get a reminder the day before and 3 hours before.</p>}
+          </div>
+        ) : <p className="rounded-2xl border border-border p-4 text-sm text-muted-foreground">No upcoming fixtures.</p>}
+
+        {squad && <Link to={squadUrl} className="grid grid-cols-4 gap-2" aria-label="Squad availability">
+          {[["Fit", counts.available, "text-primary"], ["Doubtful", counts.doubtful, "text-amber-300"], ["Injured / away", counts.out, "text-red-300"], ["Suspended", counts.suspended, "text-muted-foreground"]].map(([l, n, c]) => (
+            <span key={l} className="rounded-2xl border border-border bg-background/40 p-2.5 text-center"><b className={`block font-heading text-2xl leading-none ${c}`}>{n}</b><span className="mt-1 block text-[10px] font-bold text-muted-foreground">{l}</span></span>
+          ))}
+        </Link>}
+
+        {!!tasks.length && <div className="rounded-2xl border border-border p-3">
+          <p className="px-1 text-[11px] font-black uppercase tracking-[.18em] text-muted-foreground">This week</p>
+          {tasks.map((k) => (
+            <Link key={k.text} to={k.to} className="flex min-h-12 items-center gap-3 border-t border-border/60 px-1 first-of-type:border-t-0">
+              <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 ${k.done ? "border-primary bg-primary text-primary-foreground" : "border-white/25"}`}>{k.done && <Check className="h-3.5 w-3.5" />}</span>
+              <span className={`min-w-0 flex-1 text-sm ${k.done ? "text-muted-foreground" : ""}`}>{k.text}</span>
+              <span className="shrink-0 text-xs font-black text-primary">{k.cta} →</span>
+            </Link>
+          ))}
+        </div>}
+
+        {!!form.length && <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[11px] font-black uppercase tracking-[.18em] text-muted-foreground">Form</span>
+          {[...form].reverse().map((f) => <Link key={f.match_id} to={`/coach/match-report?match=${encodeURIComponent(f.match_id)}&team=${encodeURIComponent(t.team_id)}`} title={`${f.gf}-${f.ga} v ${f.vs}`} className={`grid h-8 w-8 place-items-center rounded-lg text-xs font-black ${f.res === "W" ? "bg-primary text-primary-foreground" : f.res === "D" ? "bg-white/15" : "bg-red-500/70 text-white"}`}>{f.res}</Link>)}
+          {squad?.season && <span className="ml-auto text-xs text-muted-foreground">P{squad.season.p} W{squad.season.w} D{squad.season.d} L{squad.season.l} · {squad.season.clean_sheets} clean sheet{squad.season.clean_sheets === 1 ? "" : "s"}</span>}
+        </div>}
+
+        {(t.next || []).length > 1 && <details className="rounded-2xl border border-border p-3 text-sm"><summary className="cursor-pointer text-xs font-bold text-muted-foreground">Later fixtures</summary>
+          {(t.next || []).slice(1).map((m) => <p key={m.match_id} className="mt-2 flex flex-wrap gap-x-2"><b>{day(m.date)}{m.time ? ` · ${m.time}` : ""}</b><span>{m.home ? "v" : "at"} {m.opponent || "TBC"}</span><Link className="text-primary" to={`/squad?match=${encodeURIComponent(m.match_id)}&team=${encodeURIComponent(t.team_id)}`}>Lineup</Link></p>)}
+        </details>}
+
+        <div className="flex flex-wrap gap-2">
+          <Link to={squadUrl} className={btn}><Users className="h-3.5 w-3.5" />Squad</Link>
+          {next && <Link to={`/squad?match=${encodeURIComponent(next.match_id)}&team=${encodeURIComponent(t.team_id)}`} className={btn}><ClipboardList className="h-3.5 w-3.5" />Lineup</Link>}
+          {next?.opponent_id && <Link to={`/coach/report?match=${encodeURIComponent(next.match_id)}&team=${encodeURIComponent(t.team_id)}`} className={btn}><Telescope className="h-3.5 w-3.5" />Scout report</Link>}
+          {t.suspended > 0 && <span className="inline-flex items-center gap-1 rounded-xl bg-red-500/15 px-3 text-xs font-black text-red-300"><ShieldAlert className="h-3.5 w-3.5" />{t.suspended} suspended</span>}
         </div>
-        {(t.recent || []).length > 0 && <p className="mt-3 text-xs text-muted-foreground">Recent: {t.recent.map((r) => `${r.gf > r.ga ? "W" : r.gf === r.ga ? "D" : "L"} ${r.gf}-${r.ga} vs ${r.opponent}`).join(" · ")}</p>}
-      </>}
+      </div>}
     </section>
   );
 }
