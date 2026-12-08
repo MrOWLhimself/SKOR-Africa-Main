@@ -3,6 +3,7 @@ import OrganizerNavigation from '@/components/organizer/OrganizerNavigation';
 import { completedMatch, readWorkspaceRows } from "@/lib/competitionWorkspace";
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import TournamentControlCard from "@/components/organizer/TournamentControlCard";
 import { skor } from "@/api/skorClient";
 import { useAuth } from "@/lib/AuthContext";
 import { Link, Navigate, useNavigate } from "react-router-dom";
@@ -144,6 +145,7 @@ export default function TournamentDashboard() {
         </a>
       </div>
 
+      <div className="mb-6"><TournamentControlCard tournament={tournament} teams={teams} /></div>
       <div className="flex gap-1 mb-8 overflow-x-auto border-b border-border/50 pb-0">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button

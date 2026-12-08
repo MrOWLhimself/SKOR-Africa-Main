@@ -1,16 +1,10 @@
-import OrganizerTeamActions from "@/components/tournament/OrganizerTeamActions";
-import TeamPlayerListDownload from "@/components/tournament/TeamPlayerListDownload";
-import CommercialCampaignManager from '@/components/sponsors/CommercialCampaignManager';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import OrganizerNavigation from '@/components/organizer/OrganizerNavigation';
-import OrganizerFanLeaguePanel from "@/components/fanleague/OrganizerFanLeaguePanel";
+import OrganizerAreaNav from '@/components/organizer/OrganizerAreaNav';
+import TournamentControlCard from '@/components/organizer/TournamentControlCard';
+import { readFanFeatures, writeFanFeatures, FAN_TABS } from '@/lib/organizerAreas';
 import WorkspaceMatchList from '@/components/organizer/WorkspaceMatchList';
 import { organizerQueue, competitionPhase, scopeSeasonRows, teamSquad, isPendingRegistration } from '@/lib/organizerWorkspace';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import StandingsTab from '@/components/tournament/StandingsTab';
-import RegisterTeamDialog from '@/components/tournament/RegisterTeamDialog';
-import TeamListUpload from "@/components/tournament/TeamListUpload";
-import TeamPlayerInvite from "@/components/tournament/TeamPlayerInvite";
 import { selectCompetitionSeason, tournamentWorkspaceUrl, readWorkspaceRows, readTournamentWorkspaceRows } from "@/lib/competitionWorkspace";
 import React, { useMemo, useState, useEffect } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
@@ -24,7 +18,7 @@ import { toast } from "sonner";
 import { Sparkles, Flame, Zap,
   ChevronLeft, Plus, Trophy, Calendar, Copy, ExternalLink,
   Settings, Users, BarChart2, DollarSign, Shield, Newspaper, TrendingUp,
-  Edit3, Camera, MoreHorizontal, Swords, Target, Shirt, MessageCircle, Star, ScanLine, Share2, Flag, Loader2 as CardsLoader,
+  Edit3, Camera, Swords, Target, Shirt, MessageCircle, Star, ScanLine, Share2, Flag, Loader2 as CardsLoader,
   ShieldAlert, Award,
 } from "lucide-react";
 const RefereeAdminPanel = React.lazy(() => import("@/components/referees/RefereeAdminPanel"));
@@ -34,27 +28,36 @@ const OrganizerCardFines = React.lazy(() => import("@/components/discipline/Orga
 const CardStudioPanel = React.lazy(() => import("@/pages/CardStudio").then((m) => ({ default: m.CardStudioPanel })));
 import { generateSlug } from "@/lib/subdomainUtils";
 import { SPORT_ICONS, STATUS_COLORS, formatNaira } from "@/lib/constants";
-import CompetitionAnalyticsV1 from "@/components/analytics/CompetitionAnalyticsV1";
-import CreateSeasonModal from "@/components/competition/CreateSeasonModal";
-import HistoryTab from "@/components/competition/HistoryTab";
-import CompetitionSiteSettings from "@/components/competition/CompetitionSiteSettings";
-import PaymentStatusDashboard from "@/components/competition/PaymentStatusDashboard";
-import CompetitionStaffPanel from "@/components/competition/CompetitionStaffPanel";
-import CompetitionPlayersTab from "@/components/competition/CompetitionPlayersTab";
-import CompetitionLeaderboards from "@/components/competition/CompetitionLeaderboards";
 import { getCompetitionAccess } from "@/lib/permissionEngine";
-import BulkMatchCreateModal from "@/components/fixtures/BulkMatchCreateModal";
-import FixtureGeneratorDialog from "@/components/fixtures/FixtureGeneratorDialog";
-import RegistrationStatusDashboard from "@/components/competition/RegistrationStatusDashboard";
-import TournamentTransferAdminPanel from "@/components/transfers/TournamentTransferAdminPanel";
-import OrganizerPollsPanel from "@/components/competition/OrganizerPollsPanel";
-import OrganizerPredictionsPanel from "@/components/competition/OrganizerPredictionsPanel";
-import { OrganizerBanterPanel, OrganizerFantasyPanel } from "@/components/competition/OrganizerFanEngagementPanels";
-import OrganizerTotwPanel from "@/components/competition/OrganizerTotwPanel";
-import OrganizerMatchdayPanel from "@/components/competition/OrganizerMatchdayPanel";
-import PendingLineupsPanel from "@/components/competition/PendingLineupsPanel";
-import OrganizerFanSponsorsPanel from "@/components/competition/OrganizerFanSponsorsPanel";
-import CompetitionCompletionPanel from "@/components/competition/CompetitionCompletionPanel";
+const OrganizerTeamActions = React.lazy(() => import("@/components/tournament/OrganizerTeamActions"));
+const TeamPlayerListDownload = React.lazy(() => import("@/components/tournament/TeamPlayerListDownload"));
+const CommercialCampaignManager = React.lazy(() => import("@/components/sponsors/CommercialCampaignManager"));
+const OrganizerFanLeaguePanel = React.lazy(() => import("@/components/fanleague/OrganizerFanLeaguePanel"));
+const StandingsTab = React.lazy(() => import("@/components/tournament/StandingsTab"));
+const RegisterTeamDialog = React.lazy(() => import("@/components/tournament/RegisterTeamDialog"));
+const TeamListUpload = React.lazy(() => import("@/components/tournament/TeamListUpload"));
+const TeamPlayerInvite = React.lazy(() => import("@/components/tournament/TeamPlayerInvite"));
+const CompetitionAnalyticsV1 = React.lazy(() => import("@/components/analytics/CompetitionAnalyticsV1"));
+const CreateSeasonModal = React.lazy(() => import("@/components/competition/CreateSeasonModal"));
+const HistoryTab = React.lazy(() => import("@/components/competition/HistoryTab"));
+const CompetitionSiteSettings = React.lazy(() => import("@/components/competition/CompetitionSiteSettings"));
+const PaymentStatusDashboard = React.lazy(() => import("@/components/competition/PaymentStatusDashboard"));
+const CompetitionStaffPanel = React.lazy(() => import("@/components/competition/CompetitionStaffPanel"));
+const CompetitionPlayersTab = React.lazy(() => import("@/components/competition/CompetitionPlayersTab"));
+const CompetitionLeaderboards = React.lazy(() => import("@/components/competition/CompetitionLeaderboards"));
+const BulkMatchCreateModal = React.lazy(() => import("@/components/fixtures/BulkMatchCreateModal"));
+const FixtureGeneratorDialog = React.lazy(() => import("@/components/fixtures/FixtureGeneratorDialog"));
+const RegistrationStatusDashboard = React.lazy(() => import("@/components/competition/RegistrationStatusDashboard"));
+const TournamentTransferAdminPanel = React.lazy(() => import("@/components/transfers/TournamentTransferAdminPanel"));
+const OrganizerPollsPanel = React.lazy(() => import("@/components/competition/OrganizerPollsPanel"));
+const OrganizerPredictionsPanel = React.lazy(() => import("@/components/competition/OrganizerPredictionsPanel"));
+const OrganizerBanterPanel = React.lazy(() => import("@/components/competition/OrganizerFanEngagementPanels").then(m => ({ default: m.OrganizerBanterPanel })));
+const OrganizerFantasyPanel = React.lazy(() => import("@/components/competition/OrganizerFanEngagementPanels").then(m => ({ default: m.OrganizerFantasyPanel })));
+const OrganizerTotwPanel = React.lazy(() => import("@/components/competition/OrganizerTotwPanel"));
+const OrganizerMatchdayPanel = React.lazy(() => import("@/components/competition/OrganizerMatchdayPanel"));
+const PendingLineupsPanel = React.lazy(() => import("@/components/competition/PendingLineupsPanel"));
+const OrganizerFanSponsorsPanel = React.lazy(() => import("@/components/competition/OrganizerFanSponsorsPanel"));
+const CompetitionCompletionPanel = React.lazy(() => import("@/components/competition/CompetitionCompletionPanel"));
 const OrganizerTodayPanel = React.lazy(() => import("@/components/organizer/OrganizerTodayPanel"));
 
 const safe = (p, f = []) => p.catch(() => f);
@@ -111,6 +114,8 @@ export default function CompetitionDashboard() {
   const [showAddTeam, setShowAddTeam] = useState(false);
   const [teamSearch, setTeamSearch] = useState('');
   const [hofFilter, setHofFilter] = useState("champions");
+  const [fanFeatures, setFanFeatures] = useState(() => readFanFeatures(competitionId) || FAN_TABS.includes(requestedTab));
+  const toggleFanFeatures = on => { setFanFeatures(on); writeFanFeatures(competitionId, on); };
 
   const { data: competition } = useQuery({
     queryKey: ["competition", competitionId],
@@ -261,8 +266,6 @@ export default function CompetitionDashboard() {
     competitionPermission.canManage ||
     (EMERGENCY_ALLOW_LOGGED_IN_COMPETITION_MANAGE && !!userEmail);
 
-  const visibleTabs = PRIMARY_TABS;
-  const moreTabActive = MORE_TABS.some(tab => tab.id === activeTab);
 
   const clubRows = useMemo(() => {
     const rows = [];
@@ -319,8 +322,8 @@ export default function CompetitionDashboard() {
   const visibleClubRows = clubRows.filter(({team})=>!teamSearch || `${team.name} ${teamSquad(allPlayers,team).map(p=>p.display_name).join(' ')}`.toLowerCase().includes(teamSearch.toLowerCase()));
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-      <OrganizerNavigation/>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:py-8">
+      <div className="hidden md:block"><OrganizerNavigation/></div>
       <Link to="/organizer-hub?section=competitions" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground"><ChevronLeft className="h-4 w-4"/>Competitions</Link>
       {/* Back */}
       {/* Header */}
@@ -356,7 +359,7 @@ export default function CompetitionDashboard() {
             <p className="text-xs font-bold uppercase tracking-widest text-yellow-400 mb-1">⚠️ Status Conflict</p>
             <p className="text-sm text-yellow-300">This competition is <strong>Draft</strong> but has <strong>registration open</strong>. Set status to <strong>Open</strong> to allow public registration.</p>
           </div>
-          <button onClick={() => setActiveTab("site-settings")} className="text-xs font-bold text-yellow-400 hover:underline shrink-0">Fix</button>
+          <button onClick={() => setActiveTab("overview")} className="text-xs font-bold text-yellow-400 hover:underline shrink-0">Fix</button>
         </div>
       )}
 
@@ -393,27 +396,20 @@ export default function CompetitionDashboard() {
       }
       <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3"><label htmlFor="organizer-season" className="text-xs font-semibold text-muted-foreground">Tournament or season</label><select id="organizer-season" value={latestSeason?.id||''} onChange={event=>{setShowAddTeam(false);setShowBulkCreate(false);setTeamSearch('');setUrlParams(previous=>{const next=new URLSearchParams(previous);next.set('season',event.target.value);next.delete('team');next.delete('tournament');return next;});}} className="min-h-11 min-w-0 max-w-full flex-1 rounded-lg border border-border bg-background px-3 text-sm">{!seasons.length&&<option value="">No seasons yet</option>}{seasons.map(season=><option key={season.id} value={season.id}>{season.name}{season.id===defaultSeason?.id?' (Current)':''}</option>)}</select></div>
       {[seasonsError,standingsError,allTeamsError,allPlayersError,allMatchesError,allRegistrationsError].some(Boolean) && <p role="alert" className="mb-4 rounded-xl border border-red-500/30 p-4 text-sm">Some competition data could not load. Counts may be incomplete. Refresh to retry.</p>}
-      {latestSeason?.tournament_id && (
+      {latestSeason?.tournament_id && ['overview','fixtures','matchday'].includes(activeTab) && (
         <Link to={`/organizer/match-day?t=${encodeURIComponent(latestSeason.tournament_id)}`} className="mb-4 flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/10 p-4 hover:bg-primary/15">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary text-xl text-primary-foreground">📋</span>
           <span className="min-w-0 flex-1"><span className="block font-black">Match Day</span><span className="block text-xs text-muted-foreground">Today's fixtures, lineups, bans and kick-off on one screen</span></span>
           <span className="text-sm font-black text-primary">Open →</span>
         </Link>
       )}
-      <AlertsNudge className="mb-4" reason="Get a phone alert when a team registers, submits its squad or sends a lineup." />
-      {/* Simplified competition navigation. Detailed tools remain available under More. */}
-      <nav aria-label="Competition sections" className="mb-6 flex items-center gap-2 overflow-x-auto border-b border-border/50 pb-3">
-        {visibleTabs.map(({ id, label, icon: Icon }) => (
-          <button key={id} aria-current={activeTab===id ? "page" : undefined} onClick={() => { setActiveTab(id); }}
-            className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${activeTab === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
-            <Icon className="h-4 w-4" /> {label}
-          </button>
-        ))}
-        <DropdownMenu><DropdownMenuTrigger asChild><button className={`flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-4 text-sm font-semibold ${moreTabActive?'bg-primary text-primary-foreground':'text-muted-foreground'}`}><MoreHorizontal className="h-4 w-4"/>More</button></DropdownMenuTrigger><DropdownMenuContent align="end">{MORE_TABS.map(({id,label,icon:Icon})=><DropdownMenuItem key={id} onSelect={()=>setActiveTab(id)}><Icon className="mr-2 h-4 w-4"/>{label}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
-      </nav>
+      {activeTab==='overview'&&<AlertsNudge className="mb-4" reason="Get a phone alert when a team registers, submits its squad or sends a lineup." />}
+      <OrganizerAreaNav activeTab={activeTab} tabs={[...PRIMARY_TABS, ...MORE_TABS]} onSelect={setActiveTab} fanFeatures={fanFeatures} onFanFeatures={toggleFanFeatures}/>
+      <React.Suspense fallback={<div role="status" className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted-foreground"><CardsLoader className="h-4 w-4 animate-spin"/>Loading…</div>}>
 
       {(loadingSeasons||loadingTeams||loadingPlayers||loadingMatches||loadingRegistrations)&&<p role="status" className="mb-4 text-sm text-muted-foreground">Loading this season’s workspace...</p>}
-      {activeTab==='overview'&&!(loadingSeasons||loadingTeams||loadingPlayers||loadingMatches||loadingRegistrations)&&<div className="space-y-6">{canManageCompetition&&latestSeason?.tournament_id&&<React.Suspense fallback={null}><OrganizerTodayPanel tournamentId={latestSeason.tournament_id} onOpenTab={setActiveTab}/></React.Suspense>}{canManageCompetition&&latestSeason?.tournament_id&&<button type="button" onClick={()=>setActiveTab('cards')} className="flex w-full items-center gap-4 rounded-2xl border border-primary/30 bg-gradient-to-r from-primary/10 to-transparent p-4 text-left"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary text-black"><Share2 className="h-5 w-5"/></span><span className="min-w-0 flex-1"><span className="block font-bold">Share cards</span><span className="block text-sm text-muted-foreground">Results, fixtures, player of the match, top scorers, tables and awards, ready to post or send to players, clubs and fans.</span></span><span className="shrink-0 text-sm font-bold text-primary">Open →</span></button>}
+      {activeTab==='overview'&&<div className="mb-6 space-y-6">{selectedTournament&&<TournamentControlCard tournament={selectedTournament} teams={allTeams.filter(t=>t.tournament_id===selectedTournament.id)} onOpenTab={setActiveTab}/>}{canManageCompetition&&latestSeason?.tournament_id&&<React.Suspense fallback={null}><OrganizerTodayPanel tournamentId={latestSeason.tournament_id} onOpenTab={setActiveTab}/></React.Suspense>}</div>}
+      {activeTab==='overview'&&!(loadingSeasons||loadingTeams||loadingPlayers||loadingMatches||loadingRegistrations)&&<div className="space-y-6">{canManageCompetition&&latestSeason?.tournament_id&&<button type="button" onClick={()=>setActiveTab('cards')} className="flex w-full items-center gap-4 rounded-2xl border border-primary/30 bg-gradient-to-r from-primary/10 to-transparent p-4 text-left"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary text-black"><Share2 className="h-5 w-5"/></span><span className="min-w-0 flex-1"><span className="block font-bold">Share cards</span><span className="block text-sm text-muted-foreground">Results, fixtures, player of the match, top scorers, tables and awards, ready to post or send to players, clubs and fans.</span></span><span className="shrink-0 text-sm font-bold text-primary">Open →</span></button>}
         <section className="rounded-2xl border border-primary/25 bg-primary/5 p-5"><p className="text-xs font-bold uppercase tracking-widest text-primary">{phase==='before'?'Before kickoff':phase==='during'?'Tournament in progress':'Finish this season'}</p><h2 className="mt-2 font-heading text-2xl">{phase==='before'?'Prepare teams and fixtures':phase==='during'?'Today comes first':'Confirm results and awards'}</h2><p className="mt-2 text-sm text-muted-foreground">{latestSeason?.name||'Create a season to start organizing your competition.'}</p><div className="mt-4 flex flex-wrap gap-2"><Button onClick={()=>latestSeason ? setActiveTab(phase==='before'?'people':phase==='during'?'fixtures':'standings') : setShowCreateSeason(true)}>{!latestSeason?'Create first season':phase==='before'?'Review teams':phase==='during'?'Open matches':'Review standings & awards'}</Button>{latestSeason&&<Button variant="outline" onClick={()=>setActiveTab('fixtures')}>Arrange fixtures</Button>}</div></section>
         <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
           <section><h2 className="mb-3 font-heading text-2xl">Happening today</h2>{!!queue.live.length&&<div className="mb-3"><p className="mb-2 text-xs font-bold text-red-400">Live now</p><WorkspaceMatchList matches={queue.live}/></div>}<WorkspaceMatchList matches={queue.today.filter(m=>!queue.live.some(l=>l.id===m.id))} empty="No other matches scheduled for today."/>{!queue.today.length&&!!queue.upcoming.length&&<div className="mt-4"><h3 className="mb-2 text-sm font-semibold">Next matches</h3><WorkspaceMatchList matches={queue.upcoming.slice(0,3)}/></div>}</section>
@@ -748,7 +744,7 @@ export default function CompetitionDashboard() {
         </div>
       )}
 
-      <CreateSeasonModal
+      {showCreateSeason&&<CreateSeasonModal
         open={showCreateSeason}
         onClose={(newTournamentId) => {
           setShowCreateSeason(false);
@@ -759,9 +755,9 @@ export default function CompetitionDashboard() {
         }}
         competition={competition}
         lastSeason={latestSeason}
-      />
+      />}
 
-      {latestSeason?.tournament_id && (
+      {showGenerator && latestSeason?.tournament_id && (
         <FixtureGeneratorDialog
           open={showGenerator}
           onClose={() => setShowGenerator(false)}
@@ -771,7 +767,7 @@ export default function CompetitionDashboard() {
         />
       )}
 
-      <BulkMatchCreateModal
+      {showBulkCreate&&<BulkMatchCreateModal
         open={showBulkCreate}
         onClose={() => {
           setShowBulkCreate(false);
@@ -782,7 +778,8 @@ export default function CompetitionDashboard() {
         tournamentId={latestSeason?.tournament_id}
         teams={allTeams.filter(t => !latestSeason?.tournament_id || t.tournament_id === latestSeason.tournament_id || t.season_id === latestSeason?.id)}
         existingMatches={allMatches}
-      />
+      />}
+      </React.Suspense>
     </div>
   );
 }

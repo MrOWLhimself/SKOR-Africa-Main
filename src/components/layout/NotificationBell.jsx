@@ -80,7 +80,7 @@ export default function NotificationBell({ className = "" }) {
           alertNewNotification(strong);
           if (!data?.title) return;
           const open = data.action_url ? { label: "Open", onClick: () => { supabase.from("app_notifications").update({ read_at: new Date().toISOString() }).eq("id", data.id).then(() => {}); navigate(data.action_url); } } : undefined;
-          toast(data.title, { description: data.body || undefined, action: open, duration: strong ? Infinity : 8000, closeButton: true });
+          toast(data.title, { id: `notification-${data.id}`, description: data.body || undefined, action: open, duration: strong ? Infinity : 8000, closeButton: true });
         }, () => alertNewNotification());
       setRing(true);
       const t = setTimeout(() => setRing(false), 1200);

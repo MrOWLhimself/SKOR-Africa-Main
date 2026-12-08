@@ -1,5 +1,4 @@
 import OrganizerNavigation from '@/components/organizer/OrganizerNavigation';
-import MatchFormatCard from "@/components/competition/MatchFormatCard";
 import React, { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { skor } from "@/api/skorClient";
@@ -11,18 +10,20 @@ import { Share2, Save, ChevronLeft, Trash2, Bell, BadgeCheck, ClipboardCheck, Gl
 
 import SettingsBasicData from "@/components/settings/SettingsBasicData";
 import SettingsPlanStatus from "@/components/settings/SettingsPlanStatus";
-import SettingsTournamentSetup from "@/components/settings/SettingsTournamentSetup";
-import SettingsDisclosure from "@/components/settings/SettingsDisclosure";
-import SettingsPrintReports from "@/components/settings/SettingsPrintReports";
-import SettingsSportSettings from "@/components/settings/SettingsSportSettings";
-import SettingsAdvanced from "@/components/settings/SettingsAdvanced";
-import SettingsPayment from "@/components/settings/SettingsPayment";
-import SettingsRegistrations from "@/components/settings/SettingsRegistrations";
-import SettingsPollsVoting from "@/components/settings/SettingsPollsVoting";
-import SettingsSponsors from "@/components/sponsors/SettingsSponsors";
-import SettingsTelegram from "@/components/settings/SettingsTelegram";
-import OfficialAwardsEditor from "@/components/competition/OfficialAwardsEditor";
-import { COMPETITION_LIFECYCLE, nextCompetitionStatus, normalizeCompetitionStatus } from "@/lib/competitionLifecycle";
+import TournamentControlCard from "@/components/organizer/TournamentControlCard";
+
+const MatchFormatCard = React.lazy(() => import("@/components/competition/MatchFormatCard"));
+const SettingsTournamentSetup = React.lazy(() => import("@/components/settings/SettingsTournamentSetup"));
+const SettingsDisclosure = React.lazy(() => import("@/components/settings/SettingsDisclosure"));
+const SettingsPrintReports = React.lazy(() => import("@/components/settings/SettingsPrintReports"));
+const SettingsSportSettings = React.lazy(() => import("@/components/settings/SettingsSportSettings"));
+const SettingsAdvanced = React.lazy(() => import("@/components/settings/SettingsAdvanced"));
+const SettingsPayment = React.lazy(() => import("@/components/settings/SettingsPayment"));
+const SettingsRegistrations = React.lazy(() => import("@/components/settings/SettingsRegistrations"));
+const SettingsPollsVoting = React.lazy(() => import("@/components/settings/SettingsPollsVoting"));
+const SettingsSponsors = React.lazy(() => import("@/components/sponsors/SettingsSponsors"));
+const SettingsTelegram = React.lazy(() => import("@/components/settings/SettingsTelegram"));
+const OfficialAwardsEditor = React.lazy(() => import("@/components/competition/OfficialAwardsEditor"));
 
 export default function TournamentSettings() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -233,24 +234,6 @@ export default function TournamentSettings() {
     } finally { setCheckingClosure(false); }
   };
 
-  const advanceLifecycle = async () => {
-    const current = normalizeCompetitionStatus(tournament.status);
-    const next = nextCompetitionStatus(current);
-    if (!next) return;
-    if (next === "Completed" && closureReport?.valid === false) return toast.error("Resolve the closure issues before completing this tournament.");
-    if (next === "Completed" && !window.confirm("Complete this tournament and lock its public season as a permanent record?")) return;
-    try {
-      await skor.entities.Tournament.update(id, { status: next, registration_open: next === "Open" });
-      if (tournament?.season_id) {
-        await skor.entities.Season.update(tournament.season_id, { status: next });
-        queryClient.invalidateQueries({ queryKey: ["linked-season", tournament.season_id] });
-      }
-      queryClient.invalidateQueries({ queryKey: ["tournament", id] });
-      toast.success(`Tournament moved to ${next}.`);
-      if (next === "Completed") navigate(`/tournament-reports?tournament=${id}`);
-    } catch (error) { toast.error(error?.message || "Could not update tournament stage."); }
-  };
-
   if (!id) return <Navigate to="/dashboard" replace />;
 
   const isOrganizer = Boolean(user && tournament && (
@@ -287,7 +270,7 @@ export default function TournamentSettings() {
     { id: "rules", label: "Rules", icon: Trophy, hint: "Sport rules, points and discipline" },
     { id: "public", label: "Public", icon: Globe2, hint: "Visibility, sponsors and notifications" },
     { id: "reports", label: "Documents & PDFs", icon: FileText, hint: "Official PDFs, print exports and document templates" },
-    { id: "close", label: "Close & Archive", icon: ShieldCheck, hint: "Validate, lock and preserve history" },
+    { id: "close", label: "Awards & close", icon: ShieldCheck, hint: "Award winners, checks before closing, archive" },
   ];
   const settingsLabel = "Tournament Settings";
   const settingsDescription = tournament?.season_id
@@ -304,19 +287,22 @@ export default function TournamentSettings() {
         <div className={`rounded-full border px-3 py-1 text-xs font-bold ${dirty ? "border-amber-400/40 bg-amber-400/10 text-amber-300" : "border-primary/30 bg-primary/10 text-primary"}`}>{saving ? "Saving…" : dirty ? "Unsaved changes" : "Saved"}</div>
       </div>
 
-      <SettingsPlanStatus />
+      <TournamentControlCard tournament={tournament} teams={teams} />
+      <div className="mt-6"><SettingsPlanStatus /></div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
         <aside className="h-fit rounded-2xl border border-border bg-card/70 p-2 lg:sticky lg:top-20">{SECTIONS.map(({id:sectionId,label,icon:Icon,hint})=><button key={sectionId} onClick={()=>{setActiveSection(sectionId); window.history.replaceState(null,"",`${window.location.pathname}${window.location.search}#${sectionId}`)}} className={`mb-1 flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition ${activeSection===sectionId?"bg-primary text-primary-foreground":"hover:bg-secondary/50"}`}><Icon className="mt-0.5 h-4 w-4 shrink-0"/><span><span className="block text-sm font-black">{label}</span><span className={`mt-0.5 block text-[10px] ${activeSection===sectionId?"text-primary-foreground/65":"text-muted-foreground"}`}>{hint}</span></span></button>)}</aside>
 
         <main className="min-w-0 space-y-8">
+          <React.Suspense fallback={<div role="status" className="py-16 text-center text-sm text-muted-foreground">Loading…</div>}>
           {activeSection === "identity" && <SettingsBasicData form={form} setForm={setForm} tournamentId={id} />}
           {activeSection === "registration" && <><SettingsRegistrations tournament={tournament}/><SettingsPayment tournamentId={id} organizer_name={tournament.organizer_name}/></>}
           {activeSection === "structure" && <div id="tournament-setup"><SettingsTournamentSetup tournamentId={id} teams={teams} players={players} tournament={tournament}/></div>}
           {activeSection === "rules" && <><MatchFormatCard tournament={tournament}/><SettingsSportSettings form={form} setForm={setForm}/></>}
           {activeSection === "public" && <><SettingsDisclosure form={form} setForm={setForm} tournamentId={id} tournamentName={tournament.name} teams={teams}/><div id="tournament-sponsors"><SettingsSponsors tournamentId={id} tournament={tournament} teams={teams} players={players}/></div><SettingsPollsVoting tournamentId={id} players={players}/><SettingsTelegram tournamentId={id} tournament={tournament}/></>}
           {activeSection === "reports" && <SettingsPrintReports tournament={tournament} teams={teams} players={players}/>}
-          {activeSection === "close" && <><section className="rounded-2xl border border-primary/20 bg-card/70 p-5"><p className="text-xs font-black uppercase tracking-widest text-primary">Competition lifecycle</p><div className="mt-4 grid grid-cols-4 gap-2">{COMPETITION_LIFECYCLE.map((stage,index)=>{const currentIndex=COMPETITION_LIFECYCLE.indexOf(normalizeCompetitionStatus(tournament.status));const active=index===currentIndex,done=index<currentIndex;return <div key={stage} className={`rounded-xl border p-3 ${active?'border-primary bg-primary/10':done?'border-white/15 bg-white/[.03]':'border-border opacity-45'}`}><span className="text-[10px] font-black text-muted-foreground">{String(index+1).padStart(2,'0')}</span><p className={active?'font-black text-primary':'font-black'}>{stage}</p></div>})}</div>{nextCompetitionStatus(tournament.status)&&<Button onClick={advanceLifecycle} className="mt-4 w-full bg-primary font-black text-black">Move to {nextCompetitionStatus(tournament.status)}</Button>}{normalizeCompetitionStatus(tournament.status)==='Completed'&&<Button variant="outline" onClick={()=>navigate(`/tournament-reports?tournament=${id}`)} className="mt-4 w-full">Open premium final report</Button>}</section><OfficialAwardsEditor tournamentId={id} /><section className="rounded-2xl border border-border bg-card/70 p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-widest text-primary">Pre-closure validation</p><h2 className="mt-1 font-heading text-2xl">Can this season be archived safely?</h2><p className="mt-1 text-sm text-muted-foreground">Checks incomplete fixtures, unresolved results, awards and historical consistency before records are locked.</p></div><Button onClick={runClosureValidation} disabled={checkingClosure} className="bg-primary text-primary-foreground"><ClipboardCheck className="mr-2 h-4 w-4"/>{checkingClosure?"Checking…":"Run validation"}</Button></div>{closureReport&&<pre className="mt-4 max-h-72 overflow-auto rounded-xl bg-secondary/40 p-4 text-xs whitespace-pre-wrap">{JSON.stringify(closureReport,null,2)}</pre>}</section><SettingsAdvanced tournamentId={id} tournament={tournament}/></>}
+          {activeSection === "close" && <><OfficialAwardsEditor tournamentId={id} /><section className="rounded-2xl border border-border bg-card/70 p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-widest text-primary">Pre-closure validation</p><h2 className="mt-1 font-heading text-2xl">Can this season be archived safely?</h2><p className="mt-1 text-sm text-muted-foreground">Checks incomplete fixtures, unresolved results, awards and historical consistency before records are locked.</p></div><Button onClick={runClosureValidation} disabled={checkingClosure} className="bg-primary text-primary-foreground"><ClipboardCheck className="mr-2 h-4 w-4"/>{checkingClosure?"Checking…":"Run validation"}</Button></div>{closureReport&&<pre className="mt-4 max-h-72 overflow-auto rounded-xl bg-secondary/40 p-4 text-xs whitespace-pre-wrap">{JSON.stringify(closureReport,null,2)}</pre>}</section><SettingsAdvanced tournamentId={id} tournament={tournament}/></>}
+          </React.Suspense>
         </main>
       </div>
 
