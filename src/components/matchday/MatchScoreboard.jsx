@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Link2, LockKeyhole, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { skor } from "@/api/skorClient";
-import { isWalkover } from "@/lib/footballResults";
+import { isWalkover, isAwardedResult } from "@/lib/footballResults";
 import { isFreeKickGoal } from "@/lib/goalTypes";
 import { renderScoreboardCard } from "@/lib/shareCards";
 import { ShareImageButton } from "@/components/engagement/EngagementBits";
@@ -29,7 +29,7 @@ function Crest({ name, logo, color }) {
 function phase(match, clock) {
   const status = String(match.status || "").toLowerCase();
   const period = String(match.match_period || match.period || "").toUpperCase().replace(/\s+/g, "_");
-  if (["completed", "finished", "full-time", "ft"].includes(status)) return { key: "ft", label: isWalkover(match) ? "Awarded walkover" : "Full time", share: "FULL TIME" };
+  if (["completed", "finished", "full-time", "ft"].includes(status)) return { key: "ft", label: isWalkover(match) ? "Awarded walkover" : isAwardedResult(match) ? "Awarded result" : "Full time", share: isAwardedResult(match) ? "AWARDED" : "FULL TIME" };
   if (status === "live" || status.includes("half")) {
     if (period.includes("HALF_TIME") || status.includes("half")) return { key: "ht", label: "Half time", share: "HALF TIME" };
     if (period.includes("PENALT")) return { key: "live", label: "Penalties", share: "PENALTIES" };

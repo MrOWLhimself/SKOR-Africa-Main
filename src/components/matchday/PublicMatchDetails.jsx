@@ -1,3 +1,4 @@
+import {compareMatchEvents} from '@/lib/matchEventPeriods';
 import {AwardedResultNotice} from "./MatchAwardPanel";
 import {isWalkover} from '@/lib/footballResults';
 import { useTeamLogo } from "@/components/team/TeamCrest";
@@ -168,7 +169,7 @@ function EventsTimeline({ match, events }) {
     if (filter === "cards") return ["yellow_card", "red_card"].includes(e.event_type);
     return true;
   });
-  const sorted = [...filtered].sort((a, b) => (Number(a.minute) || 999) - (Number(b.minute) || 999) || String(a.created_at || "").localeCompare(String(b.created_at || "")));
+  const sorted = [...filtered].sort(compareMatchEvents(match || {}));
   return (
     <div className="rounded-2xl border border-white/[0.08] bg-[#111923]/85 overflow-hidden shadow-[0_18px_60px_rgba(0,0,0,.22)]">
       <div className="px-4 sm:px-5 py-4 flex items-center justify-between gap-3 flex-wrap border-b border-white/[0.07]">

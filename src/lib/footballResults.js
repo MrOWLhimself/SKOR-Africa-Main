@@ -1,4 +1,6 @@
 export const isWalkover = match => String(match?.result_type || '').trim().toLowerCase() === 'walkover';
+export const isAwardedResult = match => String(match?.result_type || '').trim().toLowerCase() === 'awarded' || !!match?.awarded_decision;
+export const awardLabel = match => isWalkover(match) ? 'Awarded walkover · Match not played' : isAwardedResult(match) ? `Awarded result${match?.awarded_decision?.original_home_score!=null?` · Played ${match.awarded_decision.original_home_score}–${match.awarded_decision.original_away_score}`:''}` : '';
 export const isFinishedFootballMatch = match => ['completed','ended','finished','closed','full_time','full time','full-time','ft'].includes(String(match?.status || '').toLowerCase());
 export function footballGoalSummary(matches = []) {
   return matches.filter(isFinishedFootballMatch).reduce((r,m) => {

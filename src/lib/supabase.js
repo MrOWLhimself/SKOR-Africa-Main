@@ -7,7 +7,20 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://cqnvtzzenifze
 // Browser-safe SKOR publishable key. Environment configuration still takes precedence.
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_L-bP2QP1aGs0faAZAtpwyg_fpoi080X';
 
+// Reads that hang on a weak signal are stopped after 45 s so the screen can show "try again" instead of spinning.
+// Writes are never cut short: a write that timed out on the phone may still have been saved.
+const READ_TIMEOUT_MS = 45_000;
+function fetchWithReadTimeout(input, init = {}) {
+  const method = String(init?.method || (typeof input === 'object' && input?.method) || 'GET').toUpperCase();
+  if ((method !== 'GET' && method !== 'HEAD') || typeof AbortController === 'undefined' || init?.signal) return fetch(input, init);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), READ_TIMEOUT_MS);
+  return fetch(input, { ...init, signal: controller.signal })
+    .catch((error) => { if (error?.name === 'AbortError') { const e = new Error('Request timed out on a slow connection'); e.name = 'TimeoutError'; throw e; } throw error; })
+    .finally(() => clearTimeout(timer));
+}
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  global: { fetch: fetchWithReadTimeout },
   auth: {
     persistSession: true,
     autoRefreshToken: isOnline(),

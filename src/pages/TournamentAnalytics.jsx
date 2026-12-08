@@ -35,7 +35,7 @@ export default function TournamentAnalytics() {
   const live = matches.filter(m => String(m.status || "").toLowerCase() === "live");
   const goals = footballGoalSummary(matches).playedGoals;
   const goalSport = ["football","futsal"].includes(String(tournament.sport||"").toLowerCase());
-  const cards = [...(goalSport ? [["Walkover awards", footballGoalSummary(matches).awardedMatches], ["Awarded goals", footballGoalSummary(matches).awardedGoals]] : []), ["Fixtures", matches.length], ["Completed", finished.length], ["Live", live.length], [goalSport ? "Played goals" : "Combined match score", goals], ["Teams", teams.length], ["Players", players.length]];
+  const cards = [...(goalSport ? [["Awarded results", footballGoalSummary(matches).awardedMatches], ["Awarded goals", footballGoalSummary(matches).awardedGoals]] : []), ["Fixtures", matches.length], ["Completed", finished.length], ["Live", live.length], [goalSport ? "Played goals" : "Combined match score", goals], ["Teams", teams.length], ["Players", players.length]];
 
   return <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
     {[teamsError,playersError,matchesError,standingsError,statisticsError].some(Boolean) && <p role="alert" className="rounded-xl border border-red-500/30 p-4 text-sm">Some tournament data could not load. These statistics may be incomplete. Refresh to retry.</p>}

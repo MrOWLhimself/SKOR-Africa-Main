@@ -1,3 +1,4 @@
+import { loadShareTable } from "@/lib/shareStandings";
 import React from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -15,9 +16,9 @@ export default function CompetitionFanZone({ tournamentId, competitionName, foot
   // Each team has an overall row and, once stages exist, a row for the current stage (with its group).
   // Share the stage rows when they exist so a team never appears twice, one image per group.
   const { data: tables = [] } = useQuery({ queryKey: ["fan-zone-tables", tournamentId], enabled: !!tournamentId && football, retry: false, queryFn: async () => {
-    const { data, error } = await supabase.from("standings").select("team_name,played,goal_difference,goals_for,points,rank_position,group_name,stage_id").eq("tournament_id", tournamentId).limit(400);
-    if (error) throw error;
-    return groupTables(data || []);
+    // Same rows as the public Standings tab, with groups resolved from the group draw when standings lack a group name.
+    const rows = await loadShareTable(tournamentId);
+    return groupTables(rows.map((r) => ({ team_name: r.team, played: r.played, goal_difference: r.gd, goals_for: r.gf, points: r.points, rank_position: r.rank, group_name: r.group, stage_id: "current" })));
   } });
   if (!tournamentId) return <p className="rounded-2xl border border-white/10 p-6 text-sm text-white/55">The fan zone opens when the current season is published.</p>;
   const tableImage = (t) => async () => {

@@ -6,7 +6,7 @@ import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useMatchEvents } from "@/hooks/useMatchEvents";
 import { invalidateMatchEventQueries } from '@/lib/matchEventCache';
-import { matchEventHalf } from "@/lib/matchEventPeriods";
+import { matchEventHalf, compareMatchEvents } from "@/lib/matchEventPeriods";
 
 const EVENT_ICONS = {
   goal: "⚽", assist: "🅰️", yellow_card: "🟨", red_card: "🟥",
@@ -48,7 +48,7 @@ export default function MatchEventFeed({ match, tournamentId, isOrganizer }) {
   const approvedEvents = events.filter(e => !e.status || publishedStatuses.has(String(e.status).toLowerCase()));
   const timedEvents = approvedEvents.filter(e => Number.isFinite(Number(e.minute)) && e.minute !== null && e.minute !== "");
   const untimedEvents = approvedEvents.filter(e => !Number.isFinite(Number(e.minute)) || e.minute === null || e.minute === "");
-  const sorted = [...timedEvents].sort((a, b) => Number(b.minute) - Number(a.minute));
+  const sorted = [...timedEvents].sort(compareMatchEvents(match || {}, -1));
 
   if (approvedEvents.length === 0) {
     return (

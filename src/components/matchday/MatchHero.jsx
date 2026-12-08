@@ -1,4 +1,4 @@
-import {isWalkover} from '@/lib/footballResults';
+import {isWalkover,isAwardedResult} from '@/lib/footballResults';
 import React from "react";
 import SponsorLiveBadge from "@/components/sponsors/SponsorLiveBadge";
 import { CalendarDays, Clock3, LockKeyhole, MapPin, Radio } from "lucide-react";
@@ -74,7 +74,7 @@ export default function MatchHero({ match, titleSponsor }) {
         )}
         {isDone && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/15 px-3 py-1.5 text-xs font-extrabold uppercase tracking-widest text-white/80">
-            {match.locked && <LockKeyhole className="h-3 w-3" />} {isWalkover(match) ? "Awarded walkover" : "Full time"}
+            {match.locked && <LockKeyhole className="h-3 w-3" />} {isWalkover(match) ? "Awarded walkover" : isAwardedResult(match) ? "Awarded result" : "Full time"}
           </span>
         )}
         {match.status === "Scheduled" && (

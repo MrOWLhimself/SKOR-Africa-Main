@@ -1,3 +1,4 @@
+import { loadShareTable } from "@/lib/shareStandings";
 import { roleLabel } from "@/lib/coach";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -462,7 +463,10 @@ export function CardStudioPanel({ tournamentId, embedded = false }) {
     queryFn: async () => { const { data, error } = await supabase.rpc("skor_card_leaders", { p_tournament_id: tournamentId }); return error ? null : data; } });
   const { data: tr } = useQuery({ queryKey: ["card-transfers", tournamentId], enabled: !!tournamentId && !!tpl?.enabled && tab === "transfers", staleTime: 60000,
     queryFn: async () => { const { data, error } = await supabase.rpc("skor_card_transfers", { p_tournament_id: tournamentId }); return error ? null : data; } });
-  const slots = useMemo(() => buildSlots(tab, pack, extras, tpl, { ex, leaders, tr }), [tab, pack, extras, tpl, ex, leaders, tr]);
+  // Group tables live on the current stage; the share pack only has the stage-less league table.
+  const { data: shareTable } = useQuery({ queryKey: ["share-table", tournamentId], enabled: !!tournamentId && tab === "tables", staleTime: 60000, retry: 1, queryFn: () => loadShareTable(tournamentId) });
+  const packWithTable = useMemo(() => (pack && shareTable?.length ? { ...pack, table: shareTable } : pack), [pack, shareTable]);
+  const slots = useMemo(() => buildSlots(tab, packWithTable, extras, tpl, { ex, leaders, tr }), [tab, packWithTable, extras, tpl, ex, leaders, tr]);
   const setTab = (k) => { if (embedded) { setLocalTab(k); return; } const n = new URLSearchParams(sp); n.set("tab", k); setSp(n, { replace: true }); };
   const onSent = () => qc.invalidateQueries({ queryKey: ["share-pack", tournamentId] });
   if (!tournamentId) return <div className="rounded-2xl border border-border bg-card p-8 text-center text-muted-foreground">Create a tournament or season first. Its share cards appear here.</div>;

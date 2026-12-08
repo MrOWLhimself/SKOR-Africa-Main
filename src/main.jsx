@@ -8,8 +8,11 @@ import NetworkStatusBanner from '@/components/system/NetworkStatusBanner.jsx'
 import { installGlobalObservability } from '@/lib/observability'
 import '@/index.css'
 import { registerSkorPWA } from '@/lib/pwaManager'
+import { toast } from 'sonner'
+import { installFriendlyToasts } from '@/lib/friendlyError'
 
 installStaleAssetRecovery();
+installFriendlyToasts(toast);
 installStaleMatchRecovery();
 installGlobalObservability()
 registerSkorPWA()

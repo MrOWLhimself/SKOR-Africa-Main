@@ -1,3 +1,4 @@
+import {awardLabel} from '@/lib/footballResults';
 import PublicKnockoutBracket from "@/components/tournament/PublicKnockoutBracket";
 import { SponsorSeen } from "@/lib/sponsorTracking";
 import TeamCrest, { loadTeamLogo } from "@/components/team/TeamCrest";
@@ -1223,7 +1224,7 @@ function BigResultRow({ match: m, accentColor }) {
       <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8 }}><p style={{ fontSize: 14, fontWeight: homeWin ? 700 : 500, color: homeWin ? "#fff" : S.w6, textAlign: "right", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.home_team_name}</p><TeamCrest id={m.home_team_id} name={m.home_team_name} size={26} /></div>
       <div style={{ background: S.surf2, borderRadius: 10, padding: "6px 16px", flexShrink: 0, textAlign: "center" }}>
         <p style={{ fontFamily: "Bebas Neue, sans-serif", fontSize: 22, color: accentColor, letterSpacing: 3, lineHeight: 1 }}>{n(m.home_score)} – {n(m.away_score)}</p>
-        <p style={{ fontSize: 8, color: S.w4, marginTop: 3, textTransform: "uppercase", letterSpacing: ".08em" }}>{String(m.result_type).toLowerCase()==='walkover'?'Walkover · View details':'View details'}</p>
+        <p style={{ fontSize: 8, color: S.w4, marginTop: 3, textTransform: "uppercase", letterSpacing: ".08em" }}>{awardLabel(m)?`${awardLabel(m)} · View details`:'View details'}</p>
       </div>
       <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 8 }}><TeamCrest id={m.away_team_id} name={m.away_team_name} size={26} /><p style={{ fontSize: 14, fontWeight: awayWin ? 700 : 500, color: awayWin ? "#fff" : S.w6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.away_team_name}</p></div>
       {m.venue && <p style={{ fontSize: 10, color: S.w4, flexShrink: 0, display: "none" }}>📍 {m.venue}</p>}

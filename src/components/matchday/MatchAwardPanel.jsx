@@ -5,7 +5,7 @@ import { isFinishedFootballMatch, isWalkover } from '@/lib/footballResults';
 export function AwardedResultNotice({match}) {
  const d=match.awarded_decision;
  if(!d)return null;
- return <section className="mx-4 my-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100"><p className="font-bold">Awarded result · {d.reason}</p><p className="mt-1">Original result: {match.home_team_name} {d.original_home_score}–{d.original_away_score} {match.away_team_name}. Match events and player statistics describe the game played.</p></section>;
+ return <section className="mx-4 my-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100"><p className="font-bold">Awarded {match.home_score}–{match.away_score} following a ruling: {d.reason}</p><p className="mt-1">Original result: {match.home_team_name} {d.original_home_score}–{d.original_away_score} {match.away_team_name}. Match events and player statistics describe the game played.</p></section>;
 }
 export default function MatchAwardPanel({match,onSaved}) {
  const [open,setOpen]=useState(false),[winner,setWinner]=useState(''),[reason,setReason]=useState('Ineligible player'),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
