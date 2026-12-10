@@ -13,3 +13,8 @@ test('handles spreadsheet paste and rejects malformed or oversized lists',()=>{
  assert.equal(parseTeamList('John\tForward\t9')[0].jersey_number,9);
  assert.throws(()=>parseTeamList('"John'),/closing quote/);assert.throws(()=>parseTeamList(''),/at least/);assert.throws(()=>parseTeamList(Array(101).fill('Player').join('\n')),/100/);
 });
+test('optional fifth column records where a player moved from',()=>{
+ const rows=parseTeamList('Adeyemi Favour,Midfielder,,,Civil Engineering\nDare Usman,Defender');
+ assert.equal(rows[0].moved_from,'Civil Engineering');assert.equal(rows[1].moved_from,'');assert.deepEqual(rows.map(r=>r.errors),[[],[]]);
+ assert.ok(parseTeamList('A,B,1,,X,extra')[0].errors.some(e=>/five columns/.test(e)));
+});

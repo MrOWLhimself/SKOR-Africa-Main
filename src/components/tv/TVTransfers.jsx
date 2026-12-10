@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRightLeft, CalendarClock, Coins, Search, Tag, TrendingUp } from 'lucide-react';
-import { getClubNames, getTransferHistory, getTransferMarketPlayers, getTransferSettings, getTransferWindows, resolveWindowState } from '@/lib/tournamentTransferService';
+import { getClubNames, getIncomingTransfers, getTransferHistory, getTransferMarketPlayers, getTransferSettings, getTransferWindows, resolveWindowState } from '@/lib/tournamentTransferService';
 
 const when = (d) => new Date(d).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 function left(to) {
@@ -14,6 +14,8 @@ function left(to) {
 export default function TVTransfers({ tournamentId }) {
   const settingsQ = useQuery({ queryKey: ['public-transfer-settings', tournamentId], queryFn: () => getTransferSettings(tournamentId), enabled: !!tournamentId, staleTime: 60000 });
   const on = !!settingsQ.data?.enabled;
+  const incomingQ = useQuery({ queryKey: ['public-incoming-transfers', tournamentId], queryFn: () => getIncomingTransfers(tournamentId), enabled: !!tournamentId, staleTime: 60000 });
+  const incoming = incomingQ.data || [];
   const windowsQ = useQuery({ queryKey: ['public-transfer-windows', tournamentId], queryFn: () => getTransferWindows(tournamentId), enabled: on, staleTime: 30000 });
   const marketQ = useQuery({ queryKey: ['public-transfer-market', tournamentId], queryFn: () => getTransferMarketPlayers(tournamentId), enabled: on, staleTime: 30000 });
   const historyQ = useQuery({ queryKey: ['public-transfer-history', tournamentId], queryFn: () => getTransferHistory(tournamentId, 50), enabled: on, staleTime: 30000 });
@@ -28,7 +30,7 @@ export default function TVTransfers({ tournamentId }) {
   const shown = market.filter((p) => (!club || p.club_name === club) && (!q || `${p.display_name} ${p.club_name || ''}`.toLowerCase().includes(q.toLowerCase())));
   const names = namesQ.data || {};
   const settings = settingsQ.data;
-  if (!on) return <div className="py-14 text-center text-white/35">Transfer market is not active for this tournament.</div>;
+  if (!on) return incoming.length ? <IncomingTransfers rows={incoming} /> : <div className="py-14 text-center text-white/35">Transfer market is not active for this tournament.</div>;
   const cur = settings.currency_code || 'CC';
   const wins = windowsQ.data || [];
   const open = wins.find((w) => resolveWindowState(w) === 'open');
@@ -79,5 +81,20 @@ export default function TVTransfers({ tournamentId }) {
             <p className="mt-1 text-xs text-white/35">{names[h.from_club_id] || 'Club'} → {names[h.to_club_id] || 'Club'} · {new Date(h.effective_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</p></div>)}</div>
       </section>
     </div>
+    {incoming.length > 0 && <IncomingTransfers rows={incoming} />}
   </div>;
+}
+
+/** Players who moved in from a department or team that is not playing in this competition. */
+function IncomingTransfers({ rows }) {
+  return <section className="rounded-2xl border border-white/10 bg-white/[.03] p-5">
+    <div className="flex items-center gap-3"><div className="rounded-xl bg-[#BFFE00]/10 p-2.5"><ArrowRightLeft className="h-4 w-4 text-[#BFFE00]" /></div>
+      <div><h3 className="text-lg font-black">Joined from outside the league</h3><p className="text-xs text-white/45">{rows.length} player{rows.length === 1 ? '' : 's'} moved in from a department that is not playing.</p></div></div>
+    <div className="mt-4 divide-y divide-white/[.06]">{rows.map((r) => <div key={r.player_id} className="flex items-center gap-3 py-3">
+      <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-white/[.06] text-sm font-black text-white/60">{r.photo ? <img src={r.photo} alt="" className="h-full w-full object-cover" loading="lazy" /> : (r.name || '?').slice(0, 1)}</div>
+      <div className="min-w-0 flex-1"><p className="truncate font-bold">{r.name}{r.position ? <span className="ml-1.5 text-xs font-semibold text-white/40">{r.position}</span> : null}</p>
+        <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-white/55"><span>{r.from}</span><span className="text-[#BFFE00]">→</span><span className="font-semibold text-white/80">{r.to || 'Team'}</span></p></div>
+      {r.at && <span className="shrink-0 text-[11px] text-white/35">{new Date(r.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>}
+    </div>)}</div>
+  </section>;
 }

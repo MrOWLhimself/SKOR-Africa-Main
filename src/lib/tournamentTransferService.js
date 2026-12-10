@@ -224,3 +224,10 @@ export const OFFER_STATUS = {
   completed: 'Transfer complete',
 };
 export const offerStatusLabel = (s) => OFFER_STATUS[s] || String(s || '').replaceAll('_', ' ');
+
+// Players who joined from a team or department outside this competition (no team is created for the old side).
+export async function getIncomingTransfers(tournamentId) {
+  const { data, error } = await supabase.rpc('skor_incoming_transfers', { p_tournament_id: tournamentId });
+  if (error) { if (error.code === 'PGRST202') return []; throw error; }
+  return Array.isArray(data) ? data : [];
+}

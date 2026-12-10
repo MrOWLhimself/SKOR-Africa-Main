@@ -19,7 +19,7 @@ import usePullToRefresh from "@/hooks/usePullToRefresh";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import RegisterTeamDialog from "@/components/tournament/RegisterTeamDialog";
 import { trackPageView } from "@/lib/trackPageView";
-import { getTransferSettings } from "@/lib/tournamentTransferService";
+import { getIncomingTransfers, getTransferSettings } from "@/lib/tournamentTransferService";
 import { getTournamentTopScorer } from "@/lib/canonicalTournamentStats";
 import { getPublicTournamentBundle } from "@/lib/publicTournamentBundle";
 import SponsorSplashScreen from "@/components/sponsors/SponsorSplashScreen";
@@ -85,6 +85,8 @@ function StandardTournamentView({tournament,tournamentPending,tournamentFailed,r
   },[canonicalBundle?.lifecycle?.completed,canonicalBundle?.lifecycle?.champion?.team_name,canonicalBundle?.tournament?.champion_team_name,tournamentId]);
 
   const { data: transferSettings } = useQuery({ queryKey: ["public-transfer-enabled", tournamentId], queryFn: () => getTransferSettings(tournamentId), enabled: !!tournamentId, staleTime: 60000 });
+  // The Transfers tab also appears when players joined from departments outside the competition.
+  const { data: incomingTransfers = [] } = useQuery({ queryKey: ["public-incoming-transfers", tournamentId], queryFn: () => getIncomingTransfers(tournamentId), enabled: !!tournamentId, staleTime: 60000, retry: false });
   useEffect(() => {
     if (!routeSlug && tournament?.slug && window.location.pathname === '/tournament') window.history.replaceState({}, '', `/tournament/${tournament.slug}${window.location.hash || ''}`);
   }, [routeSlug, tournament?.slug]);
@@ -191,7 +193,7 @@ function StandardTournamentView({tournament,tournamentPending,tournamentFailed,r
   // All published sections stay visible without requiring an account.
   const TABS = ALL_TABS.filter(tab=>(presentation.football||!["SEASON","HALL OF FAME"].includes(tab))&&(presentation.team||tab!=="TEAMS")&&(tab!=="OFFICIALS"||officials.length>0));
   if (presentation.football && TABS.includes("STATISTICS")) TABS.splice(TABS.indexOf("STATISTICS") + 1, 0, "FAIR PLAY");
-  if (presentation.football && transferSettings?.enabled) TABS.splice(TABS.indexOf("NEWS"), 0, "TRANSFERS");
+  if (presentation.football && (transferSettings?.enabled || incomingTransfers.length > 0)) TABS.splice(TABS.indexOf("NEWS"), 0, "TRANSFERS");
   if (publishedReports.length) TABS.splice(TABS.indexOf("SEASON"), 0, "REPORT");
 
   const changeTab = (tab) => {
