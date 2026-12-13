@@ -3,7 +3,7 @@
   RewriteBase /
   RewriteCond %{HTTP_HOST} ^www\.skor\.africa$ [NC]
   RewriteRule ^ https://skor.africa%{REQUEST_URI} [R=301,L]
-  RewriteRule ^index\.html$ - [L]
+  RewriteRule ^(?:index\.html|article-render\.css)$ - [L]
   # Serve the Games page even if an older upload left a physical /gatig directory.
   RewriteRule ^gatig/?$ /index.html [END,NC]
   # Old image links remain valid without a /gatig asset directory.
@@ -13,8 +13,9 @@
   # Serve the local publisher record even when the database is unavailable.
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^ads\.txt$ /ads.php [L]
-  RewriteRule ^sitemap\.xml$ /sitemap.php [L]
-  RewriteRule ^news-sitemap\.xml$ /news-sitemap.php [END]
+  RewriteRule ^sitemap\.xml$ /sitemap.php [END]
+  RewriteRule ^news-sitemap\.xml$ /sitemap-news.xml [R=301,L]
+  RewriteRule ^sitemap-news\.xml$ /news-sitemap.php [END]
   # Phase 5 canonical Institution destination. Preserve path suffixes.
   RewriteRule ^institutions/olabisi-onabanjo-university/?$ /oou [R=308,L,NE]
   RewriteRule ^institutions/olabisi-onabanjo-university/(.*)$ /oou/$1 [R=308,L,NE]
@@ -27,6 +28,8 @@
   # The news listing lives at /newsroom; stories stay at /blog/<slug>.
   RewriteRule ^blog/?$ /newsroom [R=301,L,QSA]
   RewriteRule ^news/?$ /newsroom [R=301,L,QSA]
+  RewriteRule ^author/([a-zA-Z0-9_-]+)/?$ /newsroom/author/$1 [R=301,L]
+  RewriteRule ^newsroom/preview/[^/]+/?$ /index.html [END]
   RewriteRule ^clubs/([^/]+)/?$ /club/$1 [R=301,L,NE]
   RewriteRule ^site/club/([^/]+)/?$ /club/$1 [R=301,L,NE]
   RewriteCond %{QUERY_STRING} (^|&)id=([^&]+) [NC]
@@ -36,6 +39,9 @@
   RewriteCond %{HTTP_USER_AGENT} (GPTBot|ClaudeBot|anthropic-ai|CCBot|Google-Extended|Bytespider|Meta-ExternalAgent|meta-externalagent|FacebookBot|Diffbot|omgili|omgilibot|ImagesiftBot|cohere-ai|cohere-training-data-crawler|Timpibot|PetalBot|Scrapy|AI2Bot|Ai2Bot-Dolma|img2dataset|SemrushBot-OCOB|DataForSeoBot|magpie-crawler) [NC]
   RewriteCond %{REQUEST_URI} !^/robots\.txt$ [NC]
   RewriteRule ^ - [F,L]
+  # Public stories serve the same article HTML to every visitor.
+  RewriteRule ^blog/([a-zA-Z0-9_-]+)/?$ /article-render.php?slug=$1 [END]
+  RewriteRule ^blog/ /article-render.php [END]
   # Search engines and AI search assistants receive the same public page summary and structured data
   # in server-rendered HTML, so indexing and AI answers do not depend on React execution.
   RewriteCond %{HTTP_USER_AGENT} (Googlebot|Mediapartners-Google|AdsBot-Google|Google-InspectionTool|GoogleOther|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|OAI-SearchBot|ChatGPT-User|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|YouBot|MistralAI-User|DuckAssistBot) [NC]
@@ -85,6 +91,7 @@
 </IfModule>
 
 <IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex, nofollow" "expr=%{REQUEST_URI} =~ m#^/newsroom/preview/# || %{THE_REQUEST} =~ m#^[A-Z]+\s+/newsroom/preview/#"
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=(self)"

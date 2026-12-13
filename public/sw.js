@@ -160,6 +160,10 @@ self.addEventListener('fetch', (event) => {
   // Server files (sitemaps, robots.txt, llms.txt, PHP endpoints, feeds) are never the app: let the server answer.
   if (/\.(?:xml|php|txt|json|webmanifest|csv|pdf|rss|atom)$/i.test(url.pathname)) return;
 
+  // News status and editorial access are decided by the live server. Never
+  // cache an article response that could still be served after unpublication.
+  if (request.mode === 'navigate' && /^\/(?:blog\/|newsroom\/preview\/)/.test(url.pathname)) return;
+
   if (request.mode === 'navigate') {
     event.respondWith(networkFirstNavigation(request, event));
     return;

@@ -1,6 +1,6 @@
 # Release 74.6.349: newsroom redesign, social publishing and media library
 
-Combines five source packages built on 74.6.348. When packages contained the same file, the newest version was used:
+Combines five source packages and the Article SEO full source, all built on 74.6.348. The newsroom packages were built on top of the Article SEO source. When packages contained the same file, the newest version was used:
 
 | Package | Files taken |
 |---|---|
@@ -10,11 +10,15 @@ Combines five source packages built on 74.6.348. When packages contained the sam
 | Magazine spacing | `Newsroom.jsx`, `editorial.css`, `NEWSROOM-REDESIGN-README.md` |
 | Media Library | `MediaLibrary.jsx`, `mediaLibrary.js`, media and upload changes, `NewsroomPostEditor.jsx` and `AdminNewsroom.jsx` (built on the social publishing versions), three migrations `20261213090000`-`20261213092000`, test |
 
-## Files the packages referenced but did not include
+## Article SEO source
 
-- `src/components/newsroom/newsroomArticle.css` (imported by `BlogPost.jsx`). Added as an import of `editorial.css`, which already holds the `.editorial-article` rules.
-- `src/components/newsroom/NewsroomArticleEditor.jsx` (imported by `NewsroomPostEditor.jsx`). Added as a stand-in that keeps the existing ReactQuill editor and toolbar. Replace it with the original component when available.
-- `public/article-render.css` is included but nothing links it yet; the server-rendered article page (`seo-render.php`) change was not in the source packages.
+Taken from the Article SEO source: the server-rendered article page for every visitor (`public/article-render.php`, `public/article-html.php`, routed from `/blog/<slug>` in `.htaccess`), the article editor with tables, links and image dialogs (`NewsroomArticleEditor.jsx`, `newsroomTable.js`), table styles (`newsroomArticle.css`), the stricter `sanitizeHtml.js`, `/author/<slug>` redirects, preview pages kept out of search, the news sitemap moved to `/sitemap-news.xml` (the old address redirects) and published-only news sitemap entries.
+
+Kept from the newsroom packages where both changed a file, because they already contain the Article SEO changes: `NewsroomPostEditor.jsx`, `BlogPost.jsx` (light article page) and `public/article-render.css` (light server-rendered page). The service worker merge adds the rule that article and preview pages are never served from cache.
+
+Additions in this release:
+- `newsroomArticle.css` imports `editorial.css`, so an article opened directly gets the redesign's `.editorial-article` styles.
+- `/sitemap.xml` now stops at `[END]` in `.htaccess`, so crawlers are not passed on to the page renderer.
 
 ## Not yet applied
 

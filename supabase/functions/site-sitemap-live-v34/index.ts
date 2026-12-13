@@ -12,10 +12,11 @@ const day = (v?: string | null) => { if (!v) return ""; const d = new Date(v); r
 const slugify = (v: string) => String(v || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 // Google News sitemap: articles published in the last two days (Google ignores older entries).
 async function newsSitemap() {
-  const since = new Date(Date.now() - 2 * 86400000).toISOString();
-  const { data, error } = await db.from("blog_posts").select("slug,title,published_at,seo_keywords,status").ilike("status", "published").gte("published_at", since).not("slug", "is", null).order("published_at", { ascending: false }).limit(1000);
+  const now = Date.now();
+  const since = new Date(now - 2 * 86400000).toISOString();
+  const { data, error } = await db.from("blog_posts").select("slug,title,published_at").ilike("status", "published").gte("published_at", since).lte("published_at", new Date(now).toISOString()).not("slug", "is", null).neq("slug", "").order("published_at", { ascending: false }).limit(1000);
   if (error) throw error;
-  const rows = (data || []).map((r: any) => `  <url><loc>${esc(`${SITE}/blog/${encodeURIComponent(r.slug)}`)}</loc><news:news><news:publication><news:name>SKOR Africa</news:name><news:language>en</news:language></news:publication><news:publication_date>${new Date(r.published_at).toISOString()}</news:publication_date><news:title>${esc(String(r.title || ""))}</news:title>${r.seo_keywords ? `<news:keywords>${esc(String(r.seo_keywords).slice(0, 200))}</news:keywords>` : ""}</news:news></url>`).join("\n");
+  const rows = (data || []).map((r: any) => `  <url><loc>${esc(`${SITE}/blog/${encodeURIComponent(r.slug)}`)}</loc><news:news><news:publication><news:name>SKOR Africa</news:name><news:language>en</news:language></news:publication><news:publication_date>${new Date(r.published_at).toISOString()}</news:publication_date><news:title>${esc(String(r.title || ""))}</news:title></news:news></url>`).join("\n");
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n${rows}\n</urlset>\n`, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=300, s-maxage=300", "x-skor-sitemap-source": "live-news", "x-skor-sitemap-count": String((data || []).length) } });
 }
 Deno.serve(async (req: Request) => {

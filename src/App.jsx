@@ -50,6 +50,11 @@ const TrackingIntegrations = React.lazy(
 );
 
 // The old /blog listing now lives at /newsroom (search terms are kept).
+function AuthorToNewsroom() {
+  const { author } = useParams();
+  return <Navigate to={`/newsroom/author/${encodeURIComponent(author)}`} replace />;
+}
+
 function BlogToNewsroom() {
   const { search } = useLocation();
   return <Navigate to={`/newsroom${search}`} replace />;
@@ -945,6 +950,7 @@ const AnimatedRoutes = () => {
             <Route path="/player/cv/:slug" element={<PlayerCV />} />
             <Route path="/blog" element={<BlogToNewsroom />} />
             <Route path="/blog/:slug" element={<BlogPost />} />
+            <Route path="/newsroom/preview/:slug" element={<BlogPost preview />} />
             <Route path="/about" element={<About />} />
             <Route path="/platform" element={<PlatformCapabilities />} />
             <Route path="/telegram-app" element={<TelegramMiniAppV41 />} />
@@ -1173,6 +1179,7 @@ const AnimatedRoutes = () => {
             <Route path="/newsroom" element={<Newsroom />} />
             <Route path="/newsroom/competition/:hub" element={<Newsroom />} />
             <Route path="/newsroom/author/:author" element={<Newsroom />} />
+            <Route path="/author/:author" element={<AuthorToNewsroom />} />
             <Route path="/newsroom/:section" element={<Newsroom />} />
             <Route path="/media" element={<MediaMarketplace />} />
             <Route

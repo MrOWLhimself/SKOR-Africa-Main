@@ -55,4 +55,4 @@ Disallow: /claim
 Disallow: /check-in
 
 Sitemap: https://skor.africa/sitemap.xml
-Sitemap: https://skor.africa/news-sitemap.xml
+Sitemap: https://skor.africa/sitemap-news.xml
