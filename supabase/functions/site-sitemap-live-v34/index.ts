@@ -5,12 +5,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.107.0";
 const SITE = "https://skor.africa";
 const REGISTRY_CANONICAL: Record<string, string> = { "gatig-2026": "/gatig", "nuga-unical-2026": "/nuga28", "eko-2026": "/eko2026" };
 const canonicalPath = (slug: string, stored?: string | null) => REGISTRY_CANONICAL[String(slug || "").toLowerCase()] || stored || `/competition/${encodeURIComponent(slug)}`;
-const STATIC = ["/", "/competitions", "/newsroom", "/players", "/clubs", "/match-centre", "/rankings", "/predict", "/partnerships", "/how-it-works", "/about", "/contact", "/help", "/privacy", "/terms"];
+const STATIC = ["/", "/competitions", "/newsroom", "/players", "/clubs", "/coaches", "/venues", "/match-centre", "/rankings", "/predict", "/partnerships", "/how-it-works", "/about", "/contact", "/help", "/privacy", "/terms"];
 const db = createClient(Deno.env.get("SUPABASE_URL") || "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "", { auth: { persistSession: false, autoRefreshToken: false } });
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 const day = (v?: string | null) => { if (!v) return ""; const d = new Date(v); return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10); };
 const slugify = (v: string) => String(v || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 // Google News sitemap: articles published in the last two days (Google ignores older entries).
+// Scheduled stories are left out until their publication time has passed.
 async function newsSitemap() {
   const now = Date.now();
   const since = new Date(now - 2 * 86400000).toISOString();
@@ -38,6 +39,8 @@ Deno.serve(async (req: Request) => {
     for (const r of L.matches || []) add(`/matches/${encodeURIComponent(r.key)}`, r.updated_at, "0.6", "monthly");
     for (const r of L.clubs || []) add(`/club/${encodeURIComponent(r.key)}`, r.updated_at, "0.7", "weekly");
     for (const r of L.players || []) add(`/athlete/${encodeURIComponent(r.key)}`, r.updated_at, "0.6", "weekly");
+    for (const r of L.venues || []) add(`/venue/${encodeURIComponent(r.key)}`, r.updated_at, "0.6", "weekly");
+    for (const r of L.coaches || []) add(`/coach/${encodeURIComponent(r.key)}`, r.updated_at, "0.5", "weekly");
     for (const r of L.posts || []) add(`/blog/${encodeURIComponent(r.key)}`, r.updated_at, "0.8", "monthly");
     // Newsroom section pages, competition news hubs and author pages (3+ stories, like the crawler pages).
     const { data: stories } = await db.from("blog_posts").select("newsroom_section,competition_id,author_slug,published_at,updated_at").ilike("status", "published").limit(5000);

@@ -113,7 +113,7 @@ Deno.serve(async(req)=>{
    const state=crypto.randomUUID()+crypto.randomUUID();
    await checked(db.from('social_oauth_sessions').delete().lt('expires_at',new Date().toISOString()));
    await checked(db.from('social_oauth_sessions').insert({state_hash:await hash(state),user_id:actor.id,expires_at:new Date(Date.now()+600000).toISOString()}));
-   const p=new URLSearchParams({client_id:env('META_APP_ID'),redirect_uri:callback,state,response_type:'code',scope:'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish'});
+   const p=new URLSearchParams({client_id:env('META_APP_ID'),redirect_uri:callback,state,response_type:'code',config_id:env('META_CONFIG_ID')||'1207739351941392'});
    return json({url:`https://www.facebook.com/${env('META_GRAPH_VERSION')||'v27.0'}/dialog/oauth?${p}`});
   }
   if(['pages','select'].includes(body.action)) {

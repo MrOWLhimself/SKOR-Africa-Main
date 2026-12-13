@@ -20,11 +20,17 @@ Additions in this release:
 - `newsroomArticle.css` imports `editorial.css`, so an article opened directly gets the redesign's `.editorial-article` styles.
 - `/sitemap.xml` now stops at `[END]` in `.htaccess`, so crawlers are not passed on to the page renderer.
 
-## Not yet applied
+## Live backend (checked 13 December 2026)
 
-- Database migrations: `20261211230232_newsroom_social_publishing.sql`, `20261213090000_reusable_media_library.sql`, `20261213091000_media_library_labels.sql`, `20261213092000_newsroom_publisher_gallery_access.sql`.
-- Edge Function `newsroom-social` and its schedule (`supabase/functions/newsroom-social/schedule.sql`).
-- Meta account connection: see `SOCIAL-PUBLISHING-SETUP.md`. Media library: see `MEDIA-LIBRARY-SETUP.md`.
+- The four migrations were already applied on 11 and 13 December, plus `newsroom_social_restrict_function_access`. The three media library migrations match the repo exactly; the social migration matches apart from its last two revocations, which were applied as that separate step.
+- `newsroom-social` was already deployed (version 7, verify_jwt off). The live version connects Meta with `config_id` (Facebook Login for Business); the repo copy now matches that line.
+- `site-sitemap-live-v34` deployed as version 18: the live code with the Article SEO news sitemap section (published stories only, no future dates, no empty slugs). Both sitemaps return 200.
+- Cron job `newsroom-social-publish` scheduled every minute. It sends nothing until `social_worker_secret` is in Vault.
+
+## Still to do
+
+- Edge Function secrets `META_APP_ID`, `META_APP_SECRET`, `SOCIAL_TOKEN_KEY`, `SOCIAL_WORKER_SECRET` (and `META_CONFIG_ID` if not using the default), and the same worker secret in Vault as `social_worker_secret`. See `SOCIAL-PUBLISHING-SETUP.md`.
+- Connect the Facebook Page and Instagram account from the newsroom admin, then switch each on.
 
 ## Checks
 
