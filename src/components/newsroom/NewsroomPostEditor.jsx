@@ -1,4 +1,6 @@
-import React, { useState, useCallback, useEffect, useRef } from "react";
+import { MediaLibraryPicker } from '@/components/media/MediaLibrary';
+import { StorySocialOptions } from './NewsroomSocial';
+import React, { useState, useCallback, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { skor } from "@/api/skorClient";
 import { supabase } from "@/lib/supabase";
@@ -15,7 +17,7 @@ import {
   Zap, Clock, Tag, Search, Twitter, AlertCircle, CheckCircle2, Maximize2, Minimize2, Send, CalendarClock, Radio
 } from "lucide-react";
 import ImageUploadOrUrl from "@/components/media/ImageUploadOrUrl";
-import ReactQuill from "react-quill";
+import NewsroomArticleEditor from "./NewsroomArticleEditor";
 import { toast } from "sonner";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -44,24 +46,6 @@ const EMPTY_POST = {
   is_featured: false, is_trending: false, featured_rank: "", game_id: "",
 };
 
-const QUILL_MODULES = {
-  toolbar: {
-    container: [
-      [{ header: [1, 2, 3, 4, false] }],
-      [{ font: [] }],
-      [{ size: ["small", false, "large", "huge"] }],
-      ["bold", "italic", "underline", "strike"],
-      [{ color: [] }, { background: [] }],
-      [{ list: "ordered" }, { list: "bullet" }],
-      [{ indent: "-1" }, { indent: "+1" }],
-      [{ align: [] }],
-      ["blockquote", "code-block"],
-      ["link", "image", "video"],
-      ["clean"],
-    ],
-  },
-};
-
 function generateSlug(title) {
   return title.toLowerCase().trim()
     .replace(/[^a-z0-9\s-]/g, "")
@@ -75,8 +59,7 @@ function getYouTubeVideoId(value) {
 }
 
 function calcReadingTime(html) {
-  const text = html?.replace(/<[^>]+>/g, "") || "";
-  return Math.max(1, Math.round(text.trim().split(/\s+/).length / 200));
+  return Math.max(1, Math.round(countWords(html) / 200));
 }
 
 function seoScore(post) {
@@ -123,18 +106,30 @@ export default function NewsroomPostEditor({ post, onSaved, onCancel }) {
       return saved ? { ...initial, ...JSON.parse(saved) } : initial;
     } catch { return initial; }
   });
+  const [coverLibrary,setCoverLibrary]=useState(false);
+  const [socialOptions, setSocialOptions] = useState({});
+  const [socialReady, setSocialReady] = useState(!post?.id);
   const [activeTab, setActiveTab] = useState("write");
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const quillRef = useRef(null);
   const desk = useNewsroomDesk();
   const role = desk?.role || "writer";
   const editorRole = canPublish(role);
   const [gate, setGate] = useState(null);
   const { data: authors = [] } = useQuery({ queryKey: ["newsroom-authors"], queryFn: fetchAuthors, staleTime: 300000 });
   const { data: competitions = [] } = useQuery({ queryKey: ["newsroom-editor-competitions"], staleTime: 600000, queryFn: async () => { const { data } = await supabase.from("competitions").select("id,name").order("name").limit(500); return data || []; } });
+  useEffect(() => {
+    if (!post?.id) return;
+    let alive = true;
+    supabase.from('social_post_options').select('options').eq('post_id', post.id).maybeSingle().then(({data,error}) => {
+      if (!alive) return;
+      if (error) { toast.error('Could not load social sharing preferences'); return; }
+      setSocialOptions(data?.options || {}); setSocialReady(true);
+    });
+    return () => { alive = false; };
+  }, [post?.id]);
   const writerLocked = role === "writer" && form.id && !["Draft", "Review"].includes(normStatus(form.status));
 
   useEffect(() => {
@@ -189,7 +184,8 @@ export default function NewsroomPostEditor({ post, onSaved, onCancel }) {
     };
 
     try {
-      const saved = await saveStory(form.id || null, payload);
+      if (editorRole && !form.game_id && !socialReady) throw new Error('Wait for social preferences to load before saving.');
+      const saved = await saveStory(form.id || null, payload, editorRole && !form.game_id ? socialOptions : undefined);
       const savedPost = saved?.id ? saved : saved?.post || null;
       try { window.localStorage.removeItem(backupKey); } catch { /* storage can be unavailable */ }
       const finalStatus = normStatus(savedPost?.status || nextStatus);
@@ -209,10 +205,12 @@ export default function NewsroomPostEditor({ post, onSaved, onCancel }) {
     e.target.value = "";
     if (!file) return;
     setUploading(true);
-    const res = await skor.integrations.Core.UploadFile({ file });
-    const url = res?.file_url || res?.data?.file_url;
-    if (url) update("cover_image", url);
-    setUploading(false);
+    try {
+      const res = await skor.integrations.Core.UploadFile({ file });
+      const url = res?.file_url || res?.data?.file_url;
+      if (url) update("cover_image", url);
+    } catch (error) { toast.error(error.message || "Upload failed"); }
+    finally { setUploading(false); }
   };
 
   const handleGenerateAI = async () => {
@@ -246,11 +244,12 @@ Use HTML formatting: <h2> for subheadings, <p> for paragraphs, <strong> for emph
   const TABS = [
     { id: "write", label: "Write" },
     { id: "seo", label: "SEO & Preview" },
+    ...(editorRole && !form.game_id ? [{ id: "social", label: "Social sharing" }] : []),
     { id: "settings", label: "Settings" },
     ...(form.is_live_blog ? [{ id: "live", label: "Live updates" }] : []),
   ];
 
-  const wordCount = (form.content?.replace(/<[^>]+>/g, "") || "").trim().split(/\s+/).filter(Boolean).length;
+  const wordCount = countWords(form.content);
   const charCount = (form.content?.replace(/<[^>]+>/g, "") || "").length;
 
   return (
@@ -292,7 +291,7 @@ Use HTML formatting: <h2> for subheadings, <p> for paragraphs, <strong> for emph
             <Save className="w-3.5 h-3.5" /> Save draft
           </Button>
           {form.id && (
-            <a href={`/blog/${form.slug || form.id}`} target="_blank" rel="noreferrer">
+            <a href={`/newsroom/preview/${encodeURIComponent(form.id)}`} target="_blank" rel="noreferrer">
               <Button variant="outline" size="sm" className="gap-1.5"><Eye className="w-3.5 h-3.5" /> Preview</Button>
             </a>
           )}
@@ -390,6 +389,8 @@ Use HTML formatting: <h2> for subheadings, <p> for paragraphs, <strong> for emph
                   {form.content && <><span>·</span><span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {calcReadingTime(form.content)} min read</span></>}
                 </div>
 
+                <Button type="button" variant="outline" onClick={()=>setCoverLibrary(true)}>Choose cover from media library</Button>
+                <MediaLibraryPicker open={coverLibrary} onClose={()=>setCoverLibrary(false)} onSelect={item=>{update("cover_image",item.url);update("cover_image_alt",item.alt_text||"");update("cover_image_credit",item.credit||"");}}/>
                 {/* Cover image */}
                 <div>
                   {form.cover_image ? (
@@ -448,13 +449,10 @@ Use HTML formatting: <h2> for subheadings, <p> for paragraphs, <strong> for emph
 
                 {/* Rich text editor */}
                 <div className="rounded-xl overflow-hidden border border-border quill-dark-wrapper">
-                  <ReactQuill
-                    ref={quillRef}
-                    theme="snow"
+                  <NewsroomArticleEditor
                     value={form.content || ""}
-                    onChange={v => update("content", v)}
-                    modules={QUILL_MODULES}
-                    placeholder="Start writing your article... Press Enter for a new paragraph, use the toolbar above for formatting."
+                    onChange={value => update("content", value)}
+                    readOnly={writerLocked}
                   />
                   {/* Word count footer */}
                   <div className="flex items-center justify-between px-4 py-2 border-t border-border bg-secondary/30 text-xs text-muted-foreground">
@@ -570,6 +568,7 @@ Use HTML formatting: <h2> for subheadings, <p> for paragraphs, <strong> for emph
             )}
 
             {/* ── SETTINGS TAB ── */}
+            {activeTab === "social" && <StorySocialOptions value={socialOptions} onChange={setSocialOptions} post={form} />}
             {activeTab === "settings" && (
               <div className="space-y-6">
                 <div className="grid grid-cols-2 gap-4">

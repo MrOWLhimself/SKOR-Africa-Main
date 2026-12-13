@@ -1,3 +1,4 @@
+import { uploadLibraryImage } from '@/lib/mediaLibrary';
 import { readableEntityImages } from '@/lib/publicImageUrl';
 // Compatibility shim: replaces the real legacy entity SDK SDK client.
 // Every call site in the app does `skor.entities.X.filter(...)` etc,
@@ -608,6 +609,10 @@ const integrations = {
     async UploadFile(file) {
       // Accepts either a File object or { file } shape depending on call site.
       let actualFile = file?.file || file;
+      if (actualFile?.type?.startsWith('image/')) {
+        const result = await uploadLibraryImage(actualFile);
+        return { file_url: result.url, url: result.url, reused: result.reused };
+      }
       // Large photos are shrunk inside supabase.storage (see src/lib/supabase.js, PHOTO_BUCKETS).
       const ext = actualFile.name?.split('.').pop() || 'bin';
       const { data: authData } = await supabase.auth.getUser();

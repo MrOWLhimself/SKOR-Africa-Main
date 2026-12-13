@@ -1,3 +1,5 @@
+import MediaLibrary from '@/components/media/MediaLibrary';
+import NewsroomSocial from '@/components/newsroom/NewsroomSocial';
 import React, { useState, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { useNewsroomDesk, canPublish } from "@/components/newsroom/NewsroomDeskGate";
@@ -64,6 +66,8 @@ const NAV_ITEMS = [
   { id: "player-features", label: "Player Features", icon: Star },
   { id: "club-submissions", label: "Club Submissions", icon: Newspaper },
   { id: "analytics", label: "Analytics", icon: BarChart3 },
+  { id: "media", label: "Media library", icon: FileText },
+  { id: "social", label: "Social publishing", icon: Globe },
   { id: "staff", label: "Team & authors", icon: Users, publisherOnly: true },
 ];
 const st = (p) => { const v = String(p?.status || "Draft").toLowerCase(); return v.charAt(0).toUpperCase() + v.slice(1); };
@@ -78,7 +82,7 @@ function getPostViews(post, viewsBySlug) {
 
 export default function AdminNewsroom() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [activeSection, setActiveSection] = useState("all");
+  const [activeSection, setActiveSection] = useState(() => searchParams.has("social_session") || searchParams.get("section") === "social" || searchParams.has("social_error") ? "social" : searchParams.get("section") === "media" ? "media" : "all");
   const [search, setSearch] = useState("");
   const [editingPost, setEditingPost] = useState(null); // null = list, {} = new, {...post} = edit
   const qc = useQueryClient();
@@ -342,6 +346,9 @@ export default function AdminNewsroom() {
       </div>
     );
   }
+
+  if (activeSection === "media") return <div className="min-h-screen bg-background"><NewsroomHeader activeSection={activeSection} setActiveSection={setActiveSection} onNew={() => setEditingPost({})} stats={stats} role={role} onRebuild={runRebuild} rebuild={rebuild} /><div className="mx-auto max-w-7xl px-6 py-8"><MediaLibrary /></div></div>;
+  if (activeSection === "social") return <div className="min-h-screen bg-background"><NewsroomHeader activeSection={activeSection} setActiveSection={setActiveSection} onNew={() => setEditingPost({})} stats={stats} role={role} onRebuild={runRebuild} rebuild={rebuild} /><div className="mx-auto max-w-7xl px-6 py-8"><NewsroomSocial /></div></div>;
 
   // Analytics section
   if (activeSection === "analytics") {

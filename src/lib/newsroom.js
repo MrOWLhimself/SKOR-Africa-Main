@@ -113,11 +113,12 @@ export async function fetchLiveUpdates(postId) {
 }
 
 // WAUG stories keep their own guarded desk; everything else goes through the role-checked save.
-export async function saveStory(id, post) {
+export async function saveStory(id, post, socialOptions) {
   if (post?.game_id) {
     const res = await skor.functions.invoke("saveNewsroomPost", { id: id || null, post });
     return res?.post || res?.data?.post || res?.data || res;
   }
+  if (socialOptions !== undefined) return rpc("newsroom_save_social_post", { p_id: id || null, p_post: post, p_options: socialOptions });
   return rpc("newsroom_save_post", { p_id: id || null, p_post: post });
 }
 export async function deleteStory(post) {

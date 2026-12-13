@@ -1,0 +1,3 @@
+/* Article page styles. The newsroom packages referenced this file but did not include it;
+   the article rules (.editorial-article) live in editorial.css, shared with the newsroom front. */
+@import "./editorial.css";

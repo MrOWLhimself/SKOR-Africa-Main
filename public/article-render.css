@@ -1,0 +1,35 @@
+.ssr-story {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+  color: #172320;
+  font: 1rem/1.65 "DM Sans", Arial, sans-serif;
+}
+body:has(.ssr-story) { margin: 0; background: #fafbf7; }
+.ssr-story nav { margin-bottom: 2rem; }
+.ssr-story a { color: #34632b; text-decoration: underline; }
+.ssr-story h1 { font-size: clamp(2rem, 6vw, 3.6rem); line-height: 1.08; margin: .5rem 0 1rem; }
+.ssr-story header > p { margin: .75rem 0; }
+.ssr-story .ssr-section { color: #34632b; font-size: .875rem; font-weight: 700; }
+.ssr-story figure { margin: 2rem 0; }
+.ssr-story img { display: block; max-width: 100%; height: auto; border-radius: .75rem; }
+.ssr-story figcaption { color: #59665b; font-size: .875rem; margin-top: .5rem; }
+.ssr-story figcaption span { display: block; }
+.ssr-story aside { border-left: 3px solid #f5c542; padding-left: .75rem; margin: 1.5rem 0; }
+.ssr-article-body { font-size: 1.125rem; overflow-wrap: anywhere; }
+.ssr-article-body p, .ssr-article-body ul, .ssr-article-body ol { margin: 0 0 1.3rem; }
+.ssr-article-body ul { list-style: disc; padding-left: 1.5rem; }
+.ssr-article-body ol { list-style: decimal; padding-left: 1.5rem; }
+.ssr-article-body h2, .ssr-article-body h3, .ssr-article-body h4 { margin: 1.5rem 0 .75rem; font-weight: 700; }
+.ssr-article-body blockquote { padding-left: 1rem; border-left: 3px solid #bffe00; }
+.ssr-article-body pre { max-width: 100%; overflow: auto; }
+.ssr-table { max-width: 100%; overflow-x: auto; margin: 1.5rem 0; border: 1px solid #d5dbd4; border-radius: .75rem; }
+.ssr-table table { width: 100%; min-width: max-content; border-collapse: collapse; font-size: .95rem; }
+.ssr-table caption { padding: .65rem .9rem; text-align: left; font-weight: 700; }
+.ssr-table :is(th, td) { padding: .65rem .9rem; text-align: left; border-bottom: 1px solid #d5dbd4; }
+.ssr-table th { color: #34632b; background: #e9efdf; }
+
+.ssr-story h1 { font-family: "DM Sans", Arial, sans-serif; font-weight: 700; letter-spacing: -.035em; }
+.ssr-article-body { font-family: "DM Sans", Arial, sans-serif; line-height: 1.85; }
+.ssr-article-body h2, .ssr-article-body h3 { font-family: Arial, sans-serif; }
+.ssr-story img { border-radius: 0; }

@@ -1,3 +1,5 @@
+import { MediaLibraryPicker } from './MediaLibrary';
+import { attachLibraryPhoto } from '@/lib/mediaLibrary';
 import React, { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, ChevronLeft, ChevronRight, EyeOff, ImagePlus, Link2, Loader2, PlayCircle, Trash2, X } from "lucide-react";
@@ -34,6 +36,7 @@ function Lightbox({ items, index, onClose, onMove }) {
 
 function UploadPanel({ scope, onDone }) {
   const input = useRef(null);
+  const [libraryOpen,setLibraryOpen]=useState(false);
   const [caption, setCaption] = useState("");
   const [credit, setCredit] = useState("");
   const [video, setVideo] = useState("");
@@ -63,8 +66,10 @@ function UploadPanel({ scope, onDone }) {
         <button type="button" disabled={!!progress} onClick={() => input.current?.click()} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-60">
           {progress ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}{progress ? `Uploading ${progress.done}/${progress.total}` : "Add photos"}
         </button>
-        <span className="text-[11px] text-muted-foreground">Photos are shrunk before upload (max 1600 px, about 200–400 KB each). Up to {MAX_FILES_PER_BATCH} at a time.</span>
+        <span className="text-[11px] text-muted-foreground">Photos are shrunk before upload (max 2000 px, under 1 MB each). Up to {MAX_FILES_PER_BATCH} at a time.</span>
       </div>
+      <button type="button" disabled={!!progress} className="text-sm text-primary underline mt-3" onClick={()=>setLibraryOpen(true)}>Choose from media library</button>
+      <MediaLibraryPicker open={libraryOpen} onClose={()=>setLibraryOpen(false)} onSelect={async item=>{try{await attachLibraryPhoto(item,scope,{caption:caption||item.caption,credit:credit||item.credit});toast.success('Photo added without another upload');onDone()}catch(e){toast.error(e.message)}}}/>
       {progress && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full bg-primary transition-all" style={{ width: `${(progress.done / progress.total) * 100}%` }} /></div>}
       <div className="mt-3 flex gap-2">
         <input className={field} value={video} onChange={(e) => setVideo(e.target.value)} placeholder="Video link: YouTube, TikTok, Instagram or Facebook" inputMode="url" />
@@ -82,14 +87,15 @@ export default function MediaGallery({ matchId, tournamentId, competitionId, clu
   const scope = { matchId, tournamentId, competitionId, clubId, playerId };
   const key = ["skor-media", matchId || "", tournamentId || "", competitionId || "", clubId || "", playerId || ""];
   const qc = useQueryClient();
-  const { data: items = [] } = useQuery({ queryKey: key, queryFn: () => listMedia(scope, limit), staleTime: 60000 });
+  const [visibleLimit,setVisibleLimit]=useState(limit);
+  const { data: items = [] } = useQuery({ queryKey: [...key,visibleLimit], queryFn: () => listMedia(scope, visibleLimit), staleTime: 60000 });
   const { data: canUpload = false } = useQuery({ queryKey: [...key, "can"], queryFn: () => canUploadMedia(scope), staleTime: 300000, enabled: !playerId });
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(-1);
   const refresh = () => qc.invalidateQueries({ queryKey: key });
   if (!items.length && !canUpload) return null;
   const act = async (it, action) => {
-    if (action === "delete" && !window.confirm("Delete this item permanently?")) return;
+    if (action === "delete" && !window.confirm("Remove this photo from this gallery? Its file will stay in the media library.")) return;
     try { await updateMedia(it.id, action); toast.success(action === "hide" ? "Hidden from the public" : "Deleted"); refresh(); } catch (e) { toast.error(e.message || "Could not update"); }
   };
   return (
@@ -115,6 +121,7 @@ export default function MediaGallery({ matchId, tournamentId, competitionId, clu
           ))}
         </div>
       )}
+      {items.length === visibleLimit && <button type="button" className="mt-4 text-sm text-primary underline" onClick={()=>setVisibleLimit(v=>v+60)}>Load more photos</button>}
       {view >= 0 && <Lightbox items={items} index={view} onClose={() => setView(-1)} onMove={(d) => setView((v) => (v + d + items.length) % items.length)} />}
     </section>
   );
