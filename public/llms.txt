@@ -14,6 +14,8 @@
 - [Newsroom](https://skor.africa/newsroom): match reports and sports news
 - [Editorial standards](https://skor.africa/editorial-policy): who publishes the SKOR Africa Newsroom, how stories are made and checked, and corrections
 - News sitemap (last two days): https://skor.africa/sitemap-news.xml
+- [Write for SKOR](https://skor.africa/write-for-skor): apply to write for the SKOR Africa Newsroom
+- [Campus Reps](https://skor.africa/campus-reps): apply to represent SKOR at a university, polytechnic or college
 
 ## Pages about one player, team, coach or venue
 - Athlete profile: https://skor.africa/athlete/{name}. Career statistics across competitions.

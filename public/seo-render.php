@@ -113,6 +113,17 @@ if ($path === '/editorial-policy') {
     if (is_array($decodedTeam)) $editorialTeam = $decodedTeam;
   } else { $editorial = null; }
 }
+// Write for SKOR and Campus Reps (public/recruitment.json, generated at build from src/data/recruitment.js).
+$recruit = null;
+if ($path === '/write-for-skor' || $path === '/campus-reps') {
+  $raw = @file_get_contents(__DIR__ . '/recruitment.json');
+  $all = $raw ? json_decode($raw, true) : null;
+  if (is_array($all) && isset($all[$path])) {
+    $recruit = $all[$path];
+    $staticPaths[] = $path;
+    $meta = array_merge($fallback, ['title' => $recruit['metaTitle'], 'description' => $recruit['description'], 'url' => 'https://skor.africa' . $path]);
+  }
+}
 $isStatic = in_array($path, $staticPaths, true);
 $isResolved = $waugMeta !== null ? $waugMeta['waug_resolved'] : ($isStatic || (($meta['entity_type'] ?? 'page') !== 'page'));
 
@@ -262,6 +273,15 @@ if ($sportPage !== null) {
       <p style="font-size:17px;line-height:1.75;color:#d7ddd9">Each sport on SKOR Africa has its own engine: the real rules, a live scoring console, official reports, player statistics and rankings.</p>
       <ul style="line-height:2"><?php foreach ($sportData['engines'] as $eng): ?><li><a style="color:#bffe00" href="/sports/<?= e($eng['slug']) ?>"><?= e($eng['name']) ?></a>: <?= e($eng['tagline']) ?></li><?php endforeach; ?></ul>
       <h2 style="font-size:24px">What every sport gets</h2><ul style="line-height:1.9;color:#d7ddd9"><?php foreach ($sportData['features'] as $f): ?><li><b><?= e($f[0]) ?>:</b> <?= e($f[1]) ?></li><?php endforeach; ?></ul>
+    <?php elseif ($recruit !== null): ?>
+      <p style="font-size:17px;line-height:1.75;color:#d7ddd9"><?= e($recruit['intro']) ?></p>
+      <?php foreach ($recruit['sections'] as $sec): ?>
+        <section style="margin:32px 0"><h2 style="font-size:24px;margin:0 0 10px"><?= e($sec['heading']) ?></h2>
+          <?php foreach (($sec['paragraphs'] ?? []) as $para): ?><p style="font-size:16px;line-height:1.7;color:#d7ddd9"><?= e($para) ?></p><?php endforeach; ?>
+          <?php if (!empty($sec['list'])): ?><ul style="line-height:1.8;color:#d7ddd9"><?php foreach ($sec['list'] as $item): ?><li><?= e($item) ?></li><?php endforeach; ?></ul><?php endif; ?>
+        </section>
+      <?php endforeach; ?>
+      <p><a style="color:#bffe00" href="<?= e($path) ?>#apply">Apply now</a> · <a style="color:#bffe00" href="/editorial-policy">Editorial standards</a></p>
     <?php elseif ($editorial !== null): ?>
       <p style="font-size:17px;line-height:1.75;color:#d7ddd9"><?= e($editorial['intro']) ?></p>
       <p style="font-size:13px;color:#9aa39d">Last updated: <?= e($editorial['updated']) ?></p>

@@ -84,6 +84,8 @@ export default function Footer({hideWaug = false}) {
               <Link to="/widgets" className={linkClass}>Widgets for your site</Link>
               <Link to="/developers" className={linkClass}>Developers</Link>
               <Link to="/records" className={linkClass}>Records</Link>
+              <Link to="/write-for-skor" className={linkClass}>Write for SKOR</Link>
+              <Link to="/campus-reps" className={linkClass}>Campus Reps</Link>
               <Link to="/editorial-policy" className={linkClass}>Editorial Standards</Link>
               <Link to="/report-error" className={linkClass}>Report an Error</Link>
               <Link to="/community-guidelines" className={linkClass}>Community Guidelines</Link>

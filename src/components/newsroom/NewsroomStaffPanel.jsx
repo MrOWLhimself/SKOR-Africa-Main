@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import ImageUploadOrUrl from "@/components/media/ImageUploadOrUrl";
+import ApplicationsReview from "@/components/recruitment/ApplicationsReview";
 import { listNewsroomStaff, saveNewsroomAuthor, setNewsroomStaff } from "@/lib/newsroom";
 
 const ROLES = [
@@ -41,7 +42,9 @@ export default function NewsroomStaffPanel() {
   };
 
   if (isLoading) return <div className="h-40 animate-pulse rounded-2xl bg-secondary" />;
-  return <div className="grid gap-8 lg:grid-cols-2">
+  return <div className="space-y-10">
+  <ApplicationsReview kind="writer" title="Writer applications" intro="People who applied through the Write for SKOR page (skor.africa/write-for-skor). Approving creates their author page and writer access; they need a SKOR account with the same email." />
+  <div className="grid gap-8 lg:grid-cols-2">
     <section className="space-y-4">
       <div><h2 className="font-heading text-2xl">Newsroom team</h2><p className="text-sm text-muted-foreground">Writers send stories for review; editors publish them. The person must already have a SKOR account.</p></div>
       <div className="grid gap-2 sm:grid-cols-3">{ROLES.map(([k, label, text]) => <div key={k} className="rounded-xl border border-border p-3"><p className="text-sm font-bold">{label}</p><p className="mt-1 text-xs text-muted-foreground">{text}</p></div>)}</div>
@@ -80,5 +83,6 @@ export default function NewsroomStaffPanel() {
         </div>)}
       </div>
     </section>
+  </div>
   </div>;
 }

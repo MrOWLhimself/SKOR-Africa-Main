@@ -5,7 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.107.0";
 const SITE = "https://skor.africa";
 const REGISTRY_CANONICAL: Record<string, string> = { "gatig-2026": "/gatig", "nuga-unical-2026": "/nuga28", "eko-2026": "/eko2026" };
 const canonicalPath = (slug: string, stored?: string | null) => REGISTRY_CANONICAL[String(slug || "").toLowerCase()] || stored || `/competition/${encodeURIComponent(slug)}`;
-const STATIC = ["/", "/competitions", "/newsroom", "/players", "/clubs", "/coaches", "/venues", "/match-centre", "/rankings", "/predict", "/partnerships", "/how-it-works", "/about", "/contact", "/editorial-policy", "/help", "/privacy", "/terms"];
+const STATIC = ["/", "/competitions", "/newsroom", "/players", "/clubs", "/coaches", "/venues", "/match-centre", "/rankings", "/predict", "/partnerships", "/how-it-works", "/about", "/contact", "/editorial-policy", "/write-for-skor", "/campus-reps", "/help", "/privacy", "/terms"];
 const db = createClient(Deno.env.get("SUPABASE_URL") || "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "", { auth: { persistSession: false, autoRefreshToken: false } });
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 const day = (v?: string | null) => { if (!v) return ""; const d = new Date(v); return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10); };

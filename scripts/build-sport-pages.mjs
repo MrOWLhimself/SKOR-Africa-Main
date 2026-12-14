@@ -10,3 +10,8 @@ console.log(`sport-engines.json: ${SPORT_ENGINES.length} sports`);
 import { EDITORIAL_INTRO, EDITORIAL_SECTIONS, EDITORIAL_UPDATED, NEWSROOM_EMAIL } from "../src/data/editorialPolicy.js";
 fs.writeFileSync(path.resolve("public/editorial-policy.json"), JSON.stringify({ intro: EDITORIAL_INTRO, sections: EDITORIAL_SECTIONS, updated: EDITORIAL_UPDATED, email: NEWSROOM_EMAIL }, null, 1));
 console.log(`editorial-policy.json: ${EDITORIAL_SECTIONS.length} sections`);
+
+// Write for SKOR and Campus Reps copy for the crawler pages.
+import { WRITE_FOR_SKOR, CAMPUS_REPS } from "../src/data/recruitment.js";
+fs.writeFileSync(path.resolve("public/recruitment.json"), JSON.stringify({ [WRITE_FOR_SKOR.path]: WRITE_FOR_SKOR, [CAMPUS_REPS.path]: CAMPUS_REPS }, null, 1));
+console.log("recruitment.json: 2 pages");
