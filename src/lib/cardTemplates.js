@@ -13,7 +13,7 @@ const SANS = '"DM Sans", Inter, Arial, sans-serif';
 const doc = () => globalThis.document;
 
 export const TEMPLATE_FORMATS = [['post', 'Portrait 4:5'], ['square', 'Square 1:1'], ['story', 'Story 9:16']];
-export const PALETTES = [['skor', 'SKOR lime & black'], ['grey_lime', 'Dark grey + SKOR lime'], ['mono', 'Grey, black & white'], ['comp_dark', 'Competition colour · dark'], ['comp_grey', 'Competition colour + grey'], ['comp_light', 'Competition colour · light']];
+export const PALETTES = [['skor', 'SKOR lime & black'], ['pitch', 'Pitch green + lime'], ['midnight', 'Midnight + lime'], ['lime_aqua', 'Lime & aqua glow'], ['paper', 'Paper + olive & lime'], ['forest_light', 'Light + forest green'], ['grey_lime', 'Dark grey + SKOR lime'], ['mono', 'Grey, black & white'], ['comp_dark', 'Competition colour · dark'], ['comp_grey', 'Competition colour + grey'], ['comp_light', 'Competition colour · light']];
 export const PALETTE_KEYS = PALETTES.map(([k]) => k);
 /** Two swatch colours (background, accent) for a palette button. */
 export function paletteSwatch(key, accent) { const p = palette(key, accent); return [p.dark ? p.bg2 : p.bg, p.accent]; }
@@ -60,6 +60,14 @@ export function palette(key, accent) {
     return { key, dark: false, base: '#F7F8F4', box: mix(acc, '#0B1220', 0.55), boxInk: '#FFFFFF', title: mix(acc, '#0B1220', 0.55), bg: '#F7F8F4', bg2: mix(acc, '#FFFFFF', 0.86), ink: '#0B1220', sub: 'rgba(11,18,32,.62)', faint: 'rgba(11,18,32,.08)', line: 'rgba(11,18,32,.14)',
       accent: acc, accentInk: onColor(acc), deep: mix(acc, '#0B1220', 0.55), panel: '#FFFFFF', panelInk: '#0B1220', block: mix(acc, '#0B1220', 0.45) };
   }
+  // Brand blends: SKOR lime paired with pitch green, midnight navy and aqua; two light ones on paper.
+  const LIME = '#BFFE00', INK = '#0A0F0B';
+  if (key === 'paper') return { key, dark: false, base: '#F4F6F1', bg: '#F4F6F1', bg2: '#E4EBD8', ink: INK, sub: 'rgba(10,15,11,.62)', faint: 'rgba(10,15,11,.06)', line: 'rgba(10,15,11,.14)',
+    accent: '#4D7A00', accentInk: '#FFFFFF', deep: INK, panel: '#FFFFFF', panelInk: INK, block: INK, box: INK, boxInk: LIME, title: INK };
+  if (key === 'forest_light') return { key, dark: false, base: '#F2F6F1', bg: '#F2F6F1', bg2: '#DCEBDD', ink: INK, sub: 'rgba(10,15,11,.62)', faint: 'rgba(10,15,11,.06)', line: 'rgba(10,15,11,.14)',
+    accent: '#0F6B36', accentInk: '#FFFFFF', deep: '#0D1A10', panel: '#FFFFFF', panelInk: INK, block: '#0D1A10', box: '#0D1A10', boxInk: LIME, title: '#0D1A10' };
+  const brand = { pitch: ['#03140A', '#06200F', '#0E3A1C', '#0B2D16', '#04160A', LIME, '#FFFFFF'], midnight: ['#04060D', '#070B16', '#131B30', '#111829', '#070B16', LIME, '#FFFFFF'], lime_aqua: ['#02110F', '#031614', '#0C3D36', '#0B312C', '#05221E', '#2EE6A6', LIME] }[key];
+  if (brand) { const [b, bg, bg2, block, box, boxInk, title] = brand; return { key, dark: true, base: b, bg, bg2, block, box, boxInk, title, ink: '#FFFFFF', sub: 'rgba(255,255,255,.64)', faint: 'rgba(255,255,255,.06)', line: 'rgba(255,255,255,.14)', accent: LIME, accentInk: '#071008', deep: '#FFFFFF', panel: '#FFFFFF', panelInk: '#0B1220' }; }
   const lifted = lum(comp) < 0.08 ? mix(comp, '#FFFFFF', 0.35) : comp;
   const base = { dark: true, ink: '#FFFFFF', sub: 'rgba(255,255,255,.64)', faint: 'rgba(255,255,255,.06)', line: 'rgba(255,255,255,.14)', deep: '#FFFFFF', panel: '#FFFFFF', panelInk: '#0B1220', boxInk: null };
   // Grey families: same layouts on charcoal instead of near-black.
@@ -322,7 +330,7 @@ D.banner = {
   h: () => 860,
   draw: (ctx, e) => {
     const { pal, m, img } = e;
-    const band = pal.dark ? mix(pal.accent, '#000000', ['skor', 'grey_lime'].includes(pal.key) ? 0.62 : 0.4) : mix(pal.accent, '#FFFFFF', 0.12); const bandInk = onColor(band);
+    const band = pal.dark ? mix(pal.accent, '#000000', ['skor', 'grey_lime', 'pitch', 'midnight', 'lime_aqua'].includes(pal.key) ? 0.62 : 0.4) : mix(pal.accent, '#FFFFFF', 0.12); const bandInk = onColor(band);
     ctx.fillStyle = alpha(band, 0.94); ctx.fillRect(320, 0, W - 640, 520);
     text(ctx, 'MATCH', W / 2, 200, { font: `170px ${HEAD}`, color: bandInk }); text(ctx, 'DAY', W / 2, 360, { font: `170px ${HEAD}`, color: bandInk });
     const d = m.date ? new Date(`${String(m.date).slice(0, 10)}T12:00:00`) : null;

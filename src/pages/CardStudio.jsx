@@ -14,6 +14,8 @@ import { getCardUsageStats, trackCard } from "@/lib/cardUsage";
 import { competitionUrl, playerUrl, slotClubRecap, slotPlayerRecap, slotTeamOfWeek, slotsForMatch } from "@/lib/cardBuilders";
 import CardSettingsPanel from "@/components/cards/CardSettingsPanel";
 import CardDesignSettings from "@/components/cards/CardDesignSettings";
+import PremiumCardsTab from "@/components/cards/PremiumCardsTab";
+import { useAuth } from "@/lib/AuthContext";
 import { DEFAULT_TAGLINES, KIND_LABELS, PALETTES, TEMPLATE_FORMATS, designsFor, paletteSwatch } from "@/lib/cardTemplates";
 import { bracketSlot, choiceFor, fixturesSlots, fullTimeSlot, goalSlots, groupTablesSlots, halfTimeSlot, leaderSlots, transferSlots, lineupSlot, matchStatsSlot, matchdaySlot, milestoneSlot, playerStatsSlot, potmSlot, resultsSlots, scheduleSlot, squadSlot, tableSlots } from "@/lib/templateSlots";
 
@@ -440,9 +442,11 @@ function RecapTab({ extras, format, tournamentId, channels, onSent }) {
  */
 export function CardStudioPanel({ tournamentId, embedded = false }) {
   const [sp, setSp] = useSearchParams();
+  const { user } = useAuth();
+  const isAdmin = ["admin", "super_admin"].includes(user?.role);
   const [localTab, setLocalTab] = useState("results");
   const urlTab = sp.get("tab");
-  const tab = embedded ? localTab : TABS.some(([k]) => k === urlTab) ? urlTab : "results";
+  const tab = embedded ? localTab : TABS.some(([k]) => k === urlTab) || (isAdmin && urlTab === "premium") ? urlTab : "results";
   const [format, setFormat] = useState("post");
   const [rDate, setRDate] = useState(""), [fDate, setFDate] = useState("");
   const qc = useQueryClient();
@@ -472,7 +476,7 @@ export function CardStudioPanel({ tournamentId, embedded = false }) {
   if (!tournamentId) return <div className="rounded-2xl border border-border bg-card p-8 text-center text-muted-foreground">Create a tournament or season first. Its share cards appear here.</div>;
   const designsOn = !!tpl?.enabled;
   const shared = { format: !designsOn && format === "square" ? "post" : format, tournamentId, channels, onSent, tpl, palette: pal };
-  const tabs = TABS.filter(([k]) => !["halftime", "teams", "knockout", "transfers"].includes(k) || designsOn);
+  const tabs = [...TABS.filter(([k]) => !["halftime", "teams", "knockout", "transfers"].includes(k) || designsOn), ...(isAdmin ? [["premium", "Premium ★"]] : [])];
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -487,7 +491,7 @@ export function CardStudioPanel({ tournamentId, embedded = false }) {
         </div>
       </div>
       {channels && !channels.whatsapp && <p className="rounded-xl border border-amber-400/25 bg-amber-400/5 px-3 py-2 text-xs text-amber-200">WhatsApp delivery is not switched on yet, so cards go by email and Telegram. You can still post to WhatsApp yourself with the WhatsApp button on each card.</p>}
-      {designsOn && (
+      {(designsOn || (isAdmin && tab === "premium")) && (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-primary/25 bg-primary/[.04] p-3 text-sm">
           <span className="font-black">Card designs</span><span className="text-xs text-muted-foreground">Pick a design on each card. Colours for all cards:</span>
           <div className="flex flex-wrap gap-1">{PALETTES.map(([k, l]) => <button key={k} type="button" onClick={() => setPalette(k)} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${pal === k ? "border-primary bg-primary text-black" : "border-border text-muted-foreground"}`}>
@@ -500,6 +504,7 @@ export function CardStudioPanel({ tournamentId, embedded = false }) {
       {isLoading ? <div className="grid place-items-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
         : tab === "sent" ? <div className="space-y-5"><CardUsage tournamentId={tournamentId} /><SentCards cards={pack?.recent_cards || []} /></div>
         : tab === "settings" ? <div className="space-y-6"><CardDesignSettings tournamentId={tournamentId} tpl={tpl} /><CardSettingsPanel tournamentId={tournamentId} channels={channels} /></div>
+        : tab === "premium" ? (isAdmin ? <PremiumCardsTab tournamentId={tournamentId} pack={pack} extras={extras} tpl={tpl} palette={pal} /> : null)
         : tab === "teams" ? (designsOn ? <TeamsTab pack={pack} extras={extras} {...shared} /> : null)
         : tab === "totw" ? <TeamOfWeekTab pack={pack} extras={extras} {...shared} />
         : tab === "recap" ? <RecapTab extras={extras} {...shared} />
