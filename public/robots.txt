@@ -19,6 +19,9 @@ User-agent: DataForSeoBot
 Disallow: /
 
 User-agent: *
+# Content use (contentsignals.org): search indexing and AI answers that cite SKOR are allowed;
+# using SKOR content to train AI models is not.
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Disallow: /waug2026/admin
 Disallow: /admin
@@ -31,7 +34,6 @@ Disallow: /profile
 Disallow: /wallet
 Disallow: /earnings
 Disallow: /analytics
-Disallow: /reports
 Disallow: /settings
 Disallow: /tournament-dashboard
 Disallow: /create/
