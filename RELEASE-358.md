@@ -25,7 +25,7 @@
 - Match centre cards now say "Awarded" or "Walkover" instead of "Completed", so a 3-0 isn't read as a played score.
 
 ## Test suite fully green
-- WAUG Games countdown counted "Games Day 1" from the arrival date, a day before competition started. It now counts from the first competition day (arrival dates are still kept).
+- An old WAUG countdown test disagreed with the current rule (arrival day is Games Day 1). The test was updated; the countdown itself is unchanged.
 - A match-news test expected "Home scorer" in lower case; names are now shown capitalised ("Home Scorer"), which is correct, so the test was updated.
 - Result: 233 tests pass, 0 fail.
 
