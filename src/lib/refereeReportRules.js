@@ -1,3 +1,5 @@
+import { matchEventHalf } from './matchEventPeriods.js';
+
 // Pure helpers for the referee's match report (tested in tests/unit/refereeReport.test.mjs).
 
 /** "45+1'" style minute: added time is shown against the end of the half it belongs to. */
@@ -17,9 +19,9 @@ export function halfTimeScore(events = [], match = {}, half = 45) {
   for (const e of events) {
     const type = String(e.event_type || '').toLowerCase();
     if (!['goal', 'penalty_goal', 'own_goal'].includes(type)) continue;
-    const p = String(e.period || '').toUpperCase();
-    const firstHalf = p ? (p === 'FIRST_HALF' || p === '1H') : Number(e.minute) <= half;
-    if (!firstHalf) continue;
+    // The minute decides the half: a late correction for 20' saved during the
+    // second half still counts towards the half-time score.
+    if (matchEventHalf({ ...e, period: e.period === '1H' ? 'FIRST_HALF' : e.period === '2H' ? 'SECOND_HALF' : e.period }, { period_duration_minutes: half }) !== 'first') continue;
     let side = e.team_id === match.home_team_id ? 'home' : e.team_id === match.away_team_id ? 'away' : null;
     if (!side) continue;
     if (type === 'own_goal') side = side === 'home' ? 'away' : 'home';

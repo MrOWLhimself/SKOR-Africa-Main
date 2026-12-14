@@ -2,6 +2,7 @@
 // Official events (score, cards, substitutions, shots) use the same recorder as the Match Centre and its rules.
 // Analysis events (passes, duels, tackles...) go to the analysis engine and never change the score.
 import { supabase } from '@/lib/supabase';
+import { dropQueued, flushOutbox, outboxRpcParams, queueEvent, shouldQueue } from './eventOutbox.js';
 
 // kind: 'official' (match_events) | 'analysis' (match_analysis_events)
 // gain: recording it for a team gives that team the ball (auto possession).  sticky: stays armed after recording.
@@ -103,38 +104,53 @@ export async function recordCapture({ match, event, team, player, second: other,
   if (event.kind === 'analysis') {
     const row = await call('phase6_record_analysis_event', {
       p_match_id: match.id, p_team_id: team, p_player_id: pid, p_event_code: event.code, p_outcome: event.outcome || null,
-      p_minute: minute, p_second: sec, p_period: match.match_period || null,
+      p_minute: minute, p_second: sec, p_period: minute < (Number(match.period_duration_minutes) || 45) ? 'FIRST_HALF' : (match.match_period || null),
       p_x: zone ? Number(zone.x.toFixed(2)) : null, p_y: zone ? Number(zone.y.toFixed(2)) : null,
       p_idempotency_key: uuid(), p_metadata: { client: 'SKOR_MATCH_DESK', zone: zone?.id || null }, p_source: 'ANALYST_LIVE',
     });
     return { kind: 'analysis', id: row?.id, label: event.label };
   }
   const onId = event.pair ? pid : null, offId = event.pair ? (other?.tournament_player_id || other?.player_id || other?.id) : null;
-  const result = await call('core_record_match_event_v1', {
-    p_match_id: match.id, p_team_id: team, p_tournament_player_id: event.team ? null : pid, p_player_name: player?.display_name || null,
-    p_related_tournament_player_id: offId, p_related_player_name: other?.display_name || null,
-    p_event_type: event.type, p_minute: minute, p_second: sec,
-    p_metadata: { client_source: 'SKOR_MATCH_DESK', zone: zone?.id || null, ...(event.meta || {}), ...(reason ? { reason, card_reason: reason } : {}), ...(event.pair ? { player_on_id: onId, player_off_id: offId, substitution_window_id: `desk-${team}-${minute}` } : {}) },
-    p_mutation_id: uuid(),
-  });
-  return { kind: 'official', id: result?.event?.id, label: event.label };
+  const payload = {
+    match_id: match.id, team_id: team, tournament_player_id: event.team ? null : pid, player_name: player?.display_name || null,
+    related_tournament_player_id: offId, related_player_name: other?.display_name || null,
+    event_type: event.type, minute, event_second: sec, mutation_id: uuid(),
+    metadata: { client_source: 'SKOR_MATCH_DESK', zone: zone?.id || null, ...(event.meta || {}), ...(reason ? { reason, card_reason: reason } : {}), ...(event.pair ? { player_on_id: onId, player_off_id: offId, substitution_window_id: `desk-${team}-${minute}` } : {}) },
+  };
+  return sendOfficial(payload, event.label);
 }
+
+/** Sends an official event; on a dropped connection it is kept on this device and synced later. */
+async function sendOfficial(payload, label) {
+  try {
+    const result = await call('core_record_match_event_v1', outboxParams(payload));
+    return { kind: 'official', id: result?.event?.id, label };
+  } catch (error) {
+    if (!shouldQueue(error)) throw error;
+    queueEvent(payload);
+    return { kind: 'queued', id: null, mutationId: payload.mutation_id, label };
+  }
+}
+const outboxParams = (p) => ({ ...outboxRpcParams(p), p_metadata: p.metadata });
+
+/** Sends Match Desk events saved on this device while the connection was down. */
+export const flushDeskOutbox = () => flushOutbox(async (p) => { await call('core_record_match_event_v1', outboxRpcParams(p)); });
 
 /** Goal types that can carry an assist (penalties and own goals can't). */
 export const ASSIST_TYPES = ['goal'];
 /** Saves the assist for a goal: the assister is the player, the scorer the related player (same as the organiser match centre). */
 export async function recordAssist({ match, team, assister, scorer, clock, goalEventId = null }) {
   const id = (p) => p?.tournament_player_id || p?.player_id || p?.id || null;
-  const result = await call('core_record_match_event_v1', {
-    p_match_id: match.id, p_team_id: team, p_tournament_player_id: id(assister), p_player_name: assister?.display_name || null,
-    p_related_tournament_player_id: id(scorer), p_related_player_name: scorer?.display_name || null,
-    p_event_type: 'assist', p_minute: Math.floor(clock / 60), p_second: clock % 60,
-    p_metadata: { client_source: 'SKOR_MATCH_DESK', goal_event_id: goalEventId }, p_mutation_id: uuid(),
-  });
-  return { kind: 'official', id: result?.event?.id, label: 'Assist' };
+  return sendOfficial({
+    match_id: match.id, team_id: team, tournament_player_id: id(assister), player_name: assister?.display_name || null,
+    related_tournament_player_id: id(scorer), related_player_name: scorer?.display_name || null,
+    event_type: 'assist', minute: Math.floor(clock / 60), event_second: clock % 60, mutation_id: uuid(),
+    metadata: { client_source: 'SKOR_MATCH_DESK', goal_event_id: goalEventId },
+  }, 'Assist');
 }
 
 export async function undoCapture(entry) {
+  if (entry?.kind === 'queued') { if (dropQueued(entry.mutationId)) return null; throw new Error('This event has already synced. Refresh the log, then undo it there.'); }
   if (!entry?.id) throw new Error('Nothing to undo.');
   if (entry.kind === 'analysis') return call('phase6_delete_analysis_event', { p_event_id: entry.id, p_reason: 'Undo from SKOR Match Desk' });
   return call('operator_undo_match_event', { p_event_id: entry.id, p_session_id: null });

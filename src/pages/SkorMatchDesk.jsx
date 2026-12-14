@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import DeskLineupBar from "@/components/matchday/DeskLineupBar";
 import { ArrowLeft, Award, BarChart3, Clock, FileDown, Flag, Loader2, Pause, Play, RotateCcw, Search, Square, Timer, Undo2, Zap, ScanLine } from "lucide-react";
 import { toast } from "sonner";
+import { OUTBOX_EVENT, outboxCount, readOutbox } from "@/lib/eventOutbox";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/AuthContext";
 import usePersistentMatchClock from "@/hooks/usePersistentMatchClock";
@@ -14,7 +15,7 @@ import BasketballStatDesk from "@/components/basketball/BasketballStatDesk";
 import SetSportStatDesk from "@/components/setsport/SetSportStatDesk";
 import { supportsPoints } from "@/lib/pointScoring";
 import { confirmMotm, getMotmRecommendation } from "@/lib/ratingService";
-import { CARD_REASONS, EVENTS, GROUPS, ZONES, eventsFor, fmtClock, getPossession, halfLength, loadMatchStats, loadSquads, openPossessionTeam, possessionTotals, recordAssist, ASSIST_TYPES, recordCapture, setPossession, undoCapture } from "@/lib/matchDesk";
+import { CARD_REASONS, EVENTS, GROUPS, ZONES, eventsFor, fmtClock, getPossession, halfLength, loadMatchStats, loadSquads, openPossessionTeam, possessionTotals, recordAssist, ASSIST_TYPES, recordCapture, setPossession, undoCapture, flushDeskOutbox } from "@/lib/matchDesk";
 
 const LIME = "#BFFE00";
 const TONE = {
@@ -122,6 +123,7 @@ function Desk({ matchId }) {
   const [showMotm, setShowMotm] = useState(false);
   useEffect(() => { try { localStorage.setItem("skor-desk-popup", popupMode ? "on" : "off"); } catch { /* storage unavailable */ } }, [popupMode]);
   const lock = useRef(false);
+  const [pending, setPending] = useState(() => outboxCount(matchId));
   useEffect(() => { try { localStorage.setItem("skor-desk-mode", mode); } catch { /* storage unavailable */ } }, [mode]);
 
   const { data: match } = useQuery({
@@ -143,6 +145,7 @@ function Desk({ matchId }) {
       const rows = [
         ...(official || []).map((e) => ({ kind: "official", id: e.id, label: label(e.event_type), minute: e.minute, second: e.event_second, player: e.player_name, team: e.team_id, at: e.created_at })),
         ...(Array.isArray(analysis) ? analysis : analysis?.events || []).filter((e) => !e.deleted_at).map((e) => ({ kind: "analysis", id: e.id, label: label(e.event_type, e.outcome), minute: e.minute, second: e.second, player: e.player_name || e.display_name, team: e.team_id, at: e.created_at })),
+        ...readOutbox().filter((p) => p.match_id === matchId).map((p) => ({ kind: "queued", id: null, mutationId: p.mutation_id, label: label(p.event_type), minute: Math.floor(Number(p.minute) || 0), second: p.event_second, player: p.player_name, team: p.team_id, at: p.queued_at })),
       ].sort((a, b) => String(b.at).localeCompare(String(a.at)));
       setLog(rows.slice(0, 30));
       return rows.length;
@@ -159,6 +162,24 @@ function Desk({ matchId }) {
   const side = (teamId) => players.filter((p) => p.team_id === teamId);
 
   const refresh = () => ["match-desk", "match-desk-poss", "match-desk-log", "match-desk-squads"].forEach((k) => qc.invalidateQueries({ queryKey: [k, matchId] }));
+
+  // Events captured while the connection was down are kept on this device and sent in order once it returns.
+  useEffect(() => {
+    const count = () => setPending(outboxCount(matchId));
+    const flush = async () => {
+      if (!outboxCount()) return;
+      const r = await flushDeskOutbox();
+      if (r.sent) toast.success(`${r.sent} saved event${r.sent === 1 ? "" : "s"} synced to the match.`);
+      for (const x of r.rejected) toast.error(`Not saved: ${String(x.event_type || "event").replace(/_/g, " ")} at ${Math.floor(Number(x.minute) || 0)}'. ${x.error}`, { duration: 12000 });
+      if (r.sent || r.rejected.length) refresh();
+      count();
+    };
+    window.addEventListener(OUTBOX_EVENT, count);
+    window.addEventListener("online", flush);
+    const timer = window.setInterval(flush, 15000);
+    flush();
+    return () => { window.removeEventListener(OUTBOX_EVENT, count); window.removeEventListener("online", flush); window.clearInterval(timer); };
+  }, [matchId]);
 
   async function givePossession(teamId) {
     try { await setPossession(matchId, teamId, clock.totalSeconds); qc.invalidateQueries({ queryKey: ["match-desk-poss", matchId] }); }
@@ -177,11 +198,12 @@ function Desk({ matchId }) {
           setLog((l) => [{ ...a, minute: clock.minute, second: clock.second, player: assister.display_name, team, at: new Date().toISOString() }, ...l].slice(0, 30));
         } catch (err) { toast.error(`Goal saved, but the assist failed: ${err?.message || err}`); }
       }
-      if (autoPoss && event.gain && team && team !== possTeam) await givePossession(team);
-      toast.success(`${event.label}${player && !event.team ? ` · ${player.display_name}` : ""} · ${fmtClock(clock.totalSeconds)}`);
+      if (autoPoss && event.gain && team && team !== possTeam && entry.kind !== "queued") await givePossession(team);
+      if (entry.kind === "queued") toast.message(`${event.label} saved on this device · ${fmtClock(clock.totalSeconds)}`, { description: "No connection right now. It will be sent to the match automatically when the signal returns." });
+      else toast.success(`${event.label}${player && !event.team ? ` · ${player.display_name}` : ""} · ${fmtClock(clock.totalSeconds)}`);
       if (!event.sticky) setArmed(null);
       setSubOff(null); setZone(null);
-      if (event.kind === "official") refresh();
+      if (entry.kind === "official") refresh();
     } catch (e) {
       const msg = String(e?.message || e);
       toast.error(/player is no longer active|not found|participation/i.test(msg) && event.kind === "analysis" ? `${msg}. Analysis events need an approved lineup for this match.` : msg);
@@ -209,7 +231,7 @@ function Desk({ matchId }) {
   }
 
   async function undo(entry) {
-    try { await undoCapture(entry); setLog((l) => l.filter((x) => x.id !== entry.id)); toast.success(`Undone: ${entry.label}`); refresh(); }
+    try { await undoCapture(entry); setLog((l) => l.filter((x) => (x.mutationId || x.id) !== (entry.mutationId || entry.id))); toast.success(`Undone: ${entry.label}`); refresh(); }
     catch (e) { toast.error(e.message || "Could not undo"); }
   }
 
@@ -352,14 +374,16 @@ function Desk({ matchId }) {
         </section>
       )}
 
+      {pending > 0 && <div role="status" className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-amber-300/40 bg-[#1a1608] px-4 py-2 text-xs font-bold text-amber-100 shadow-lg" style={{ marginBottom: "env(safe-area-inset-bottom)" }}><span className="h-2 w-2 animate-pulse rounded-full bg-amber-300" />{pending} event{pending === 1 ? "" : "s"} waiting for signal · keep this screen open</div>}
+
       {/* Capture log */}
       <section className="mx-auto mt-6 max-w-[1500px] px-4">
         <div className="rounded-2xl border border-white/10 bg-white/[.025]">
           <div className="flex items-center gap-2 border-b border-white/10 p-4"><Timer className="h-4 w-4" style={{ color: LIME }} /><h2 className="font-black">Capture log</h2><span className="text-xs text-white/40">latest first · undo any line</span></div>
           {log.length ? <ul className="divide-y divide-white/8">{log.map((e) => (
-            <li key={`${e.kind}-${e.id}`} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+            <li key={`${e.kind}-${e.id || e.mutationId}`} className="flex items-center gap-3 px-4 py-2.5 text-sm">
               <span className="w-12 font-mono text-xs text-white/50">{String(e.minute ?? 0).padStart(2, "0")}:{String(e.second ?? 0).padStart(2, "0")}</span>
-              <span className={`rounded px-1.5 text-[10px] font-black ${e.kind === "official" ? "bg-red-500/20 text-red-200" : "bg-white/10 text-white/60"}`}>{e.kind === "official" ? "OFFICIAL" : "ANALYSIS"}</span>
+              <span className={`rounded px-1.5 text-[10px] font-black ${e.kind === "official" ? "bg-red-500/20 text-red-200" : e.kind === "queued" ? "bg-amber-300/20 text-amber-200" : "bg-white/10 text-white/60"}`}>{e.kind === "official" ? "OFFICIAL" : e.kind === "queued" ? "WAITING" : "ANALYSIS"}</span>
               <span className="min-w-0 flex-1 truncate"><b>{e.label}</b>{e.player ? ` · ${e.player}` : ""}<span className="text-white/40"> · {teamName(e.team)}</span></span>
               <button type="button" onClick={() => undo(e)} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/10 px-2 text-xs text-white/60 hover:text-white"><RotateCcw className="h-3.5 w-3.5" />Undo</button>
             </li>))}</ul> : <p className="p-4 text-sm text-white/40">Nothing captured yet.</p>}

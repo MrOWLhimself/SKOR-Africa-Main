@@ -4,7 +4,7 @@ export function lagosDate(now=new Date()){return new Intl.DateTimeFormat('en-CA'
 export function gamesState(game,now=new Date()){
  if(game?.status==='completed')return 'Games completed';
  if(!game?.start_date||!game?.end_date)return 'Games programme';
- game={...game,start_date:game.start_date,end_date:game.closing_date||game.end_date};
+ game={...game,start_date:game.competition_start_date||game.start_date,end_date:game.closing_date||game.end_date};
  const today=lagosDate(now),day=86400000;
  if(today<game.start_date){const n=Math.round((Date.parse(game.start_date)-Date.parse(today))/day);return `Starts in ${n} ${n===1?'day':'days'}`;}
  if(today>game.end_date)return 'Games completed';

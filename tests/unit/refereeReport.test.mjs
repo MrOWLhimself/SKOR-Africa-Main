@@ -20,3 +20,13 @@ test('team codes', () => {
   assert.equal(shortCode('University for Development Studies'), 'UDS');
   assert.equal(shortCode('Geography'), 'GEOG');
 });
+
+test('a late correction for 20\' saved during the second half counts in the half-time score', () => {
+  const m = { home_team_id: 'h', away_team_id: 'a' };
+  const ev = [
+    { event_type: 'goal', team_id: 'h', minute: 20, period: 'SECOND_HALF' },
+    { event_type: 'goal', team_id: 'a', minute: 47, period: 'FIRST_HALF' },
+    { event_type: 'goal', team_id: 'a', minute: 70, period: 'SECOND_HALF' },
+  ];
+  assert.deepEqual(halfTimeScore(ev, m), { home: 1, away: 1 });
+});

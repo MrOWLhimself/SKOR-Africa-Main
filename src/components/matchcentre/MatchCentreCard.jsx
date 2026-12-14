@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { CalendarClock, ChevronRight, MapPin, Shield, Trophy } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import MatchStatusPill from "./MatchStatusPill";
+import { isAwardedResult, isWalkover } from "@/lib/footballResults";
 import TeamCrest from "./TeamCrest";
 import PredictionButton from "@/components/fan/PredictionButton";
 import EntityLink from "@/components/navigation/EntityLink";
@@ -29,7 +30,7 @@ export default function MatchCentreCard({ match, tournamentsById, competitionsBy
             <Trophy className="w-3.5 h-3.5 shrink-0 text-primary" />
             {match.waug_event_id?<Link to="/waug2026" className="truncate font-medium">{competitionName}</Link>:<EntityLink type="competition" id={competition?.id} slug={competition?.slug} tournamentId={tournament?.id} name={competitionName} className="truncate font-medium">{competitionName}</EntityLink>}
           </div>
-          <MatchStatusPill status={status} />
+          <MatchStatusPill status={status} awarded={isWalkover(match) ? "Walkover" : isAwardedResult(match) ? "Awarded" : ""} />
         </div>
 
         <div className="p-4">

@@ -1,4 +1,5 @@
 import { skor } from '@/api/skorClient';
+import { flushOutbox, outboxRpcParams, queueEvent, shouldQueue } from './eventOutbox.js';
 import { awardFanAction } from '@/lib/fanCommercialV50';
 
 const n = (value, fallback = 0) => {
@@ -182,44 +183,17 @@ export async function recordLiveMatchEvent(eventPayload = {}, context = {}) {
     // Sponsor numbers are measured on screen (sponsorTracking.js), not generated from match events.
     return event;
   } catch (error) {
-    if (typeof window === 'undefined' || navigator.onLine) throw error;
-    const key = 'skor-match-event-outbox-v2';
-    const queue = JSON.parse(localStorage.getItem(key) || '[]');
-    if (!queue.some(item => item.mutation_id === mutationId || item.idempotency_key === mutationId)) queue.push(payload);
-    localStorage.setItem(key, JSON.stringify(queue));
+    if (typeof window === 'undefined' || !shouldQueue(error)) throw error;
+    queueEvent(payload);
     return { ...payload, _queued: true };
   }
 }
 
 export async function flushMatchEventOutbox() {
-  if (typeof window === 'undefined' || !navigator.onLine) return { sent: 0, remaining: 0 };
-  const key = 'skor-match-event-outbox-v2';
-  const queue = JSON.parse(localStorage.getItem(key) || '[]');
-  const remaining = [];
-  let sent = 0;
-  for (const payload of queue) {
-    try {
-      const { error } = await skor.supabase.rpc('core_record_match_event_v1', {
-        p_match_id: payload.match_id,
-        p_team_id: payload.team_id || null,
-        p_tournament_player_id: payload.tournament_player_id || payload.player_id || null,
-        p_player_name: payload.player_name || null,
-        p_related_tournament_player_id: payload.related_tournament_player_id || payload.related_player_id || null,
-        p_related_player_name: payload.related_player_name || null,
-        p_event_type: payload.event_type,
-        p_minute: Number(payload.minute || 0),
-        p_second: Number(payload.event_second || 0),
-        p_metadata: { ...(payload.metadata || {}), client_source: 'SIMPLE_MATCH_CENTRE_OFFLINE_SYNC' },
-        p_mutation_id: payload.mutation_id || payload.idempotency_key,
-      });
-      if (error) throw error;
-      sent += 1;
-    } catch {
-      remaining.push(payload);
-    }
-  }
-  localStorage.setItem(key, JSON.stringify(remaining));
-  return { sent, remaining: remaining.length };
+  return flushOutbox(async (payload) => {
+    const { error } = await skor.supabase.rpc('core_record_match_event_v1', outboxRpcParams(payload));
+    if (error) throw error;
+  });
 }
 
 export async function syncCompletedMatch(match = {}) {
