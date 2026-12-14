@@ -213,7 +213,7 @@ $entity = (string) ($meta['entity_type'] ?? 'page');
 $schemaTypes = ['player' => 'Person', 'club' => 'SportsTeam', 'match' => 'SportsEvent', 'article' => 'NewsArticle', 'competition' => 'SportsEvent', 'tournament' => 'SportsEvent', 'athlete' => 'Person', 'institution' => 'CollegeOrUniversity', 'games_event' => 'SportsEvent'];
 $schemaType = $schemaTypes[$entity] ?? 'WebPage';
 $schema = ['@context' => 'https://schema.org', '@type' => $schemaType, 'name' => $meta['title'], 'description' => $meta['description'], 'url' => $meta['url'], 'image' => [$meta['image']]];
-$publisher = ['@type' => 'Organization', 'name' => 'SKOR Africa', 'url' => 'https://skor.africa', 'sameAs' => ['https://www.instagram.com/skor.africa', 'https://www.facebook.com/skor.africa', 'https://www.youtube.com/@SKOR.africa', 'https://www.linkedin.com/company/145270542/'], 'logo' => ['@type' => 'ImageObject', 'url' => 'https://skor.africa/icon-512.png', 'width' => 512, 'height' => 512]];
+$publisher = ['@type' => 'Organization', 'name' => 'SKOR Africa', 'url' => 'https://skor.africa', 'sameAs' => ['https://www.instagram.com/skor.africa', 'https://www.facebook.com/skor.africa', 'https://x.com/skorafrica', 'https://www.youtube.com/@SKOR.africa', 'https://www.linkedin.com/company/145270542/'], 'logo' => ['@type' => 'ImageObject', 'url' => 'https://skor.africa/icon-512.png', 'width' => 512, 'height' => 512]];
 $news = (is_array($content) && is_array($content['news'] ?? null)) ? $content['news'] : null;
 if ($entity === 'article' && $news !== null) {
   // Full NewsArticle markup so stories qualify for Top Stories and article rich results.

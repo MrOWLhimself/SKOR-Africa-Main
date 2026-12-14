@@ -2,6 +2,7 @@
 export const SOCIAL_LINKS = [
   { id: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/skor.africa' },
   { id: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/skor.africa' },
+  { id: 'x', label: 'X', url: 'https://x.com/skorafrica' },
   { id: 'youtube', label: 'YouTube', url: 'https://www.youtube.com/@SKOR.africa' },
   { id: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/company/145270542/' },
 ];
