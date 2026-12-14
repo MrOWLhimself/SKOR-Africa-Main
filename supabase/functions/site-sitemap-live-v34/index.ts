@@ -34,7 +34,9 @@ Deno.serve(async (req: Request) => {
     if (lists.error) throw lists.error;
     const L = lists.data || {};
     const registrySlugs = new Set((registry.data || []).map((r: any) => String(r.slug || "").toLowerCase()));
-    for (const r of registry.data || []) add(canonicalPath(r.slug, r.canonical_path), r.updated_at, "0.9", "daily");
+    // Demonstration environments (sample data) are noindex and stay out of the sitemap.
+    const DEMO_PATHS = new Set(["/eko2026", "/nuga28"]);
+    for (const r of registry.data || []) { const p = canonicalPath(r.slug, r.canonical_path); if (!DEMO_PATHS.has(p)) add(p, r.updated_at, "0.9", "daily"); }
     for (const r of L.competitions || []) if (!registrySlugs.has(String(r.key || "").toLowerCase())) add(`/competition/${encodeURIComponent(r.key)}`, r.updated_at, "0.9", "daily");
     for (const r of L.matches || []) add(`/matches/${encodeURIComponent(r.key)}`, r.updated_at, "0.6", "monthly");
     for (const r of L.clubs || []) add(`/club/${encodeURIComponent(r.key)}`, r.updated_at, "0.7", "weekly");

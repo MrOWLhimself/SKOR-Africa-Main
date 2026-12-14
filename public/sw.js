@@ -1,4 +1,4 @@
-const RELEASE = 'v74.6.352';
+const RELEASE = 'v74.6.353';
 const SHELL_CACHE = `skor-${RELEASE}-shell`;
 const PAGE_CACHE = `skor-${RELEASE}-pages`;
 const RUNTIME_CACHE = `skor-${RELEASE}-runtime`;

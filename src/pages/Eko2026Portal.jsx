@@ -33,6 +33,7 @@ export default function Eko2026Portal(){
   description:'SKOR Africa white-label demonstration environment for the EKO 2026 National Intermediate Games.',
   image:'/eko-2026-logo.webp',
   url:`https://skor.africa/eko2026${canonicalSuffix}`,
+  robots:"noindex,follow", // demonstration environment
  });
  const view={sports:<Sports/>,schedule:<Schedule/>,results:<Results/>,medals:<Medals/>,athletes:<Athletes/>,states:<States/>,venues:<Venues/>,news:<News/>,media:<Media/>}[key]||<Overview base={base}/>;
  return <Eko2026Shell>{view}</Eko2026Shell>

@@ -24,6 +24,7 @@ export default function DemoCentre() {
     title: "See SKOR in action | Sample box scores and reports for every sport",
     description: "Open a sample FIBA basketball box score, volleyball and tennis match stats, a table tennis team tie and athletics results, produced by the SKOR Africa scoring engines.",
     canonical: "/demo",
+    robots: "noindex,follow", // sample data: useful for visitors, not for search results
   });
   return (
     <main className="min-h-screen bg-[#080d0a] text-white">
@@ -179,7 +180,7 @@ export function DemoSportPage() {
   const { sport } = useParams();
   const s = DEMO_SPORTS.find((x) => x.slug === sport);
   const [paper, setPaper] = useState(false);
-  usePageMeta(s ? { title: `${s.name} sample box score | SKOR Africa demo`, description: s.blurb, canonical: `/demo/${s.slug}` } : {});
+  usePageMeta(s ? { title: `${s.name} sample box score | SKOR Africa demo`, description: s.blurb, canonical: `/demo/${s.slug}`, robots: "noindex,follow" } : { robots: "noindex,follow" });
   if (!s) return <Navigate to="/demo" replace />;
   return (
     <main className="min-h-screen bg-[#080d0a] text-white">

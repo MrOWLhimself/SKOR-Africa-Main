@@ -39,7 +39,8 @@ foreach (['sports', 'institutions'] as $section) {
 $sportUrls = '';
 $sportRaw = @file_get_contents(__DIR__.'/sport-engines.json');
 $sportJson = $sportRaw ? json_decode($sportRaw, true) : null;
-$sportPaths = ['/sports', '/demo', '/demo/basketball', '/demo/volleyball', '/demo/tennis', '/demo/table-tennis', '/demo/athletics', '/case-studies', '/widgets', '/developers', '/ambassadors', '/ballers'];
+// Demo pages use sample data and are noindex, so they are not listed.
+$sportPaths = ['/sports', '/case-studies', '/widgets', '/developers', '/ambassadors', '/ballers'];
 if (is_array($sportJson)) foreach ($sportJson['engines'] as $eng) $sportPaths[] = '/sports/'.$eng['slug'];
 foreach ($sportPaths as $sp) { $url = 'https://skor.africa'.$sp; if (strpos($xml, '<loc>'.$url.'</loc>') === false) $sportUrls .= '<url><loc>'.$url.'</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>'; }
 echo str_replace('</urlset>', $waugUrls.$sportUrls.'</urlset>', $xml);

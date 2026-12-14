@@ -157,6 +157,8 @@ if (is_array($content)) {
     if (!empty($content['intro']) && empty($content['article'])) $meta['description'] = mb_substr((string) $content['intro'], 0, 300);
   }
 }
+// Demonstration and prototype pages (sample data) stay out of search results.
+if (preg_match('#^/(demo|eko2026|nuga28)(/|$)#', $path)) $indexable = false;
 if (!$isResolved) {
   http_response_code(404);
   header('X-Robots-Tag: noindex, nofollow');
