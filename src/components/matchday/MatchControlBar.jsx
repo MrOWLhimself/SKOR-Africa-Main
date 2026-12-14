@@ -4,10 +4,11 @@ import FootballRulesPanel from './FootballRulesPanel';
 import MatchWalkoverPanel from './MatchWalkoverPanel';
 import {isWalkover} from '@/lib/footballResults';
 import React, { useRef, useState } from "react";
-import { Play, Square, Clock, BarChart3, Unlock, Settings2 } from "lucide-react";
+import { Play, Square, Clock, BarChart3, Unlock, Settings2, CalendarClock } from "lucide-react";
+import ReturnToScheduleDialog from "./ReturnToScheduleDialog";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { configureCoreMatchTiming, changeCoreMatchPeriod, finishCoreMatch, reopenCoreMatch, setCoreMatchResult, startCoreMatch } from "@/lib/coreMatchService";
+import { configureCoreMatchTiming, changeCoreMatchPeriod, finishCoreMatch, reopenCoreMatch, returnMatchToSchedule, setCoreMatchResult, startCoreMatch } from "@/lib/coreMatchService";
 import { supabase } from "@/lib/supabase";
 import ComprehensiveMatchResultModal from "./ComprehensiveMatchResultModal";
 import { skor } from "@/api/skorClient";
@@ -115,6 +116,7 @@ export default function MatchControlBar({ match, onStatusChange, tournamentId })
   });
 
   const [showChecklist, setShowChecklist] = useState(false);
+  const [showReturn, setShowReturn] = useState(false);
   const fullTime = () => run(async () => {
     setShowChecklist(false);
     const result = await finishCoreMatch(match.id);
@@ -124,6 +126,14 @@ export default function MatchControlBar({ match, onStatusChange, tournamentId })
       (result?.ratings?.ok === false || result?.ratings?.success === false) && `ratings: ${result.ratings.reason || 'recalculation failed'}`].filter(Boolean);
     if (syncIssues.length) toast.warning(`Result published. Check ${syncIssues.join('; ')}.`);
     else toast.success(result?.games_result_status ? `Full Time ${currentScore}. Result submitted for verification.` : `Full Time ${currentScore}. Result published.`);
+  });
+
+  const returnToSchedule = (reason) => run(async () => {
+    const result = await returnMatchToSchedule(match.id, reason);
+    setShowReturn(false);
+    await refresh();
+    onStatusChange?.("Scheduled");
+    toast.success(`Match returned to the schedule.${result?.events_removed ? ` ${result.events_removed} event${result.events_removed === 1 ? "" : "s"} removed and kept in the audit log.` : ""}`);
   });
 
   const reopen = () => run(async () => {
@@ -207,6 +217,9 @@ export default function MatchControlBar({ match, onStatusChange, tournamentId })
             <button onClick={() => setShowResultModal(true)} disabled={busy} className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold text-sm uppercase tracking-wider disabled:opacity-50" style={{ background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.75)", border: "1px solid rgba(255,255,255,0.1)" }}>
               <Settings2 className="w-4 h-4" /> Set Result
             </button>
+            <button onClick={() => setShowReturn(true)} disabled={busy} className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold text-sm uppercase tracking-wider disabled:opacity-50" style={{ background: "rgba(252,211,77,0.08)", color: "#FCD34D", border: "1px solid rgba(252,211,77,0.25)" }}>
+              <CalendarClock className="w-4 h-4" /> Return to schedule
+            </button>
           </>
         )}
 
@@ -215,6 +228,9 @@ export default function MatchControlBar({ match, onStatusChange, tournamentId })
             <span className="text-xs font-bold uppercase tracking-wider" style={{ color: "#BFFE00" }}>Full Time · Published</span>
             <button onClick={reopen} disabled={busy} className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold text-sm uppercase tracking-wider disabled:opacity-50" style={{ background: "rgba(191,254,0,0.08)", color: "#BFFE00", border: "1px solid rgba(191,254,0,0.2)" }}>
               <Unlock className="w-4 h-4" /> Reopen
+            </button>
+            <button onClick={() => setShowReturn(true)} disabled={busy} className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold text-sm uppercase tracking-wider disabled:opacity-50" style={{ background: "rgba(252,211,77,0.08)", color: "#FCD34D", border: "1px solid rgba(252,211,77,0.25)" }}>
+              <CalendarClock className="w-4 h-4" /> Return to schedule
             </button>
             <button onClick={() => setShowResultModal(true)} disabled={busy} className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold text-sm uppercase tracking-wider disabled:opacity-50" style={{ background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.75)", border: "1px solid rgba(255,255,255,0.1)" }}>
               <Settings2 className="w-4 h-4" /> Set Result
@@ -232,6 +248,7 @@ export default function MatchControlBar({ match, onStatusChange, tournamentId })
         </div>
       )}
     </div>
+    {showReturn && <ReturnToScheduleDialog match={match} busy={busy} onConfirm={returnToSchedule} onClose={() => setShowReturn(false)} />}
     {showChecklist && <FullTimeChecklist match={match} halfMinutes={halfMinutes} busy={busy} onConfirm={fullTime} onClose={() => setShowChecklist(false)} />}
     <ComprehensiveMatchResultModal open={showResultModal} onOpenChange={setShowResultModal} match={match} tournamentId={tournamentId} />
     {showPenalties && <PenaltyShootout homeTeam={{ id: match.home_team_id, name: match.home_team_name }} awayTeam={{ id: match.away_team_id, name: match.away_team_name }} onConfirm={confirmPenalties} onClose={() => setShowPenalties(false)} />}

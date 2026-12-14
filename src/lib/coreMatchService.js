@@ -96,3 +96,23 @@ export async function setCoreMatchResult(matchId, homeScore, awayScore, status =
 export async function configureCoreMatchTiming(matchId, halfMinutes) {
  return sharedOperation(matchId, "timing", {half_minutes:Number(halfMinutes)});
 }
+
+/** Set Result editor: adds a goal, card or substitution to a match that is not live (before kick-off, paper results, corrections after full time). */
+export async function recordResultEvent(e) {
+  const { data, error } = await skor.supabase.rpc('core_record_result_event_v1', {
+    p_match_id: e.match_id, p_team_id: e.team_id || null,
+    p_tournament_player_id: e.tournament_player_id || null, p_player_name: e.player_name || null,
+    p_related_tournament_player_id: e.related_tournament_player_id || null, p_related_player_name: e.related_player_name || null,
+    p_event_type: e.event_type, p_minute: Number(e.minute) || 0, p_second: 0,
+    p_metadata: e.metadata || {}, p_mutation_id: globalThis.crypto.randomUUID(),
+  });
+  if (error) throw error;
+  return data;
+}
+
+/** Organiser: put a started or played match back on the schedule (result and events cleared, copy kept in the audit log). */
+export async function returnMatchToSchedule(matchId, reason) {
+  const { data, error } = await skor.supabase.rpc('core_return_match_to_schedule_v1', { p_match_id: matchId, p_reason: reason });
+  if (error) throw error;
+  return data;
+}

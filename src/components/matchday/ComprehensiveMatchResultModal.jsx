@@ -4,12 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { X } from "lucide-react";
 import { skor } from "@/api/skorClient";
-import { recordLiveMatchEvent } from "@/lib/liveSyncEngine";
 import { deleteEvent } from "@/services/data/eventService";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMatchEvents } from "@/hooks/useMatchEvents";
 import { toast } from "sonner";
-import { setCoreMatchResult } from "@/lib/coreMatchService";
+import { recordResultEvent, setCoreMatchResult } from "@/lib/coreMatchService";
 
 const EVENT_TYPES = [
   { key: "goal", label: "Goals", color: "bg-green-500" },
@@ -21,7 +20,7 @@ const EVENT_TYPES = [
   { key: "foul", label: "Fouls", color: "bg-orange-500" },
 ];
 
-function TeamResultSection({ team, teamId, match, tournamentId, events = [] }) {
+function TeamResultSection({ team, teamId, match, tournamentId, events = [], onScore }) {
   const [activeEventType, setActiveEventType] = useState("goal");
   const [showAddEvent, setShowAddEvent] = useState(false);
   const [selectedPlayer, setSelectedPlayer] = useState("");
@@ -87,8 +86,10 @@ function TeamResultSection({ team, teamId, match, tournamentId, events = [] }) {
     }
 
     try {
-      await recordLiveMatchEvent(eventData);
+      const saved = await recordResultEvent(eventData);
       qc.invalidateQueries({ queryKey: ["match-events", match.id] });
+      qc.invalidateQueries({ queryKey: ["match", match.id] });
+      if (saved?.score) onScore?.(saved.score);
       setSelectedPlayer("");
       setAssistPlayer("");
       setSubOnPlayer("");
@@ -97,7 +98,7 @@ function TeamResultSection({ team, teamId, match, tournamentId, events = [] }) {
       setShowAddEvent(false);
       toast.success("Event added!");
     } catch (error) {
-      toast.error("Failed to add event");
+      toast.error(error?.message || "Could not add the event");
     }
   };
 
@@ -463,6 +464,7 @@ export default function ComprehensiveMatchResultModal({ open, onOpenChange, matc
 
         {/* Home team events */}
         <TeamResultSection
+          onScore={(sc) => { if (sc.home_score > (Number(homeScore) || 0)) setHomeScore(sc.home_score); if (sc.away_score > (Number(awayScore) || 0)) setAwayScore(sc.away_score); }}
           team="home"
           teamId={match?.home_team_id}
           match={match}
@@ -472,6 +474,7 @@ export default function ComprehensiveMatchResultModal({ open, onOpenChange, matc
 
         {/* Away team events */}
         <TeamResultSection
+          onScore={(sc) => { if (sc.home_score > (Number(homeScore) || 0)) setHomeScore(sc.home_score); if (sc.away_score > (Number(awayScore) || 0)) setAwayScore(sc.away_score); }}
           team="away"
           teamId={match?.away_team_id}
           match={match}

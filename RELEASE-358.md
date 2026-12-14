@@ -1,5 +1,31 @@
 # Release 358 (74.6.358): match-day reliability
 
+## Database (already applied live)
+- `20261214240000_result_editor_events.sql`: `core_record_result_event_v1`
+- `20261214250000_return_match_to_schedule.sql`: `core_return_match_to_schedule_v1`
+
+## Set Result now records events
+- In the match centre, Set Result's "add goal / card / substitution" always failed with "Failed to add event". It used the live-scoring function, which refuses any match that is not live, and Set Result is used before kick-off and after full time.
+- It now uses a new organiser-only function:
+  - the minute decides the half;
+  - player goals and cards reach player stats and the table;
+  - a goal event can raise the score to match the record but never lowers a score the organiser typed;
+  - on a live match it hands over to the normal live path.
+- Errors now say what is wrong (for example "Withdraw the awarded result first") instead of "Failed to add event".
+- Tested rolled back on a real completed 0-1 match: a 20' home goal saved as first half, the score became 1-1, the scorer was credited and the table updated.
+
+## Return to schedule
+- New organiser button on live and finished matches in the match centre, next to Set Result. It needs a reason (8+ characters).
+- The match goes back to Scheduled, 0-0, unlocked. Its events, appearance confirmations, Man of the Match, ratings and possession are removed, so the table and player stats stop counting it.
+- A full copy of everything removed is kept in `match_operator_action_log` (action `RETURNED_TO_SCHEDULE`).
+- Knockout matches are unwound through the existing Reopen rules: refused if the next round has already kicked off.
+- Awarded/walkover results must be withdrawn first; WAUG Games fixtures are excluded.
+- Tested rolled back: 5 events removed, both teams' played count went down by one, the scorer lost the goal, and the archive was written.
+
+## Social auto-sharing (needs one step in Supabase)
+- Cause: the every-minute job that sends queued posts reads the vault secret `social_worker_secret`, which does not exist, so the worker was never called. Stories are queued correctly; one story (Teniola Samuel, 14 Dec 05:40) is waiting for Facebook and Instagram.
+- Fix: in Supabase SQL editor run `select vault.create_secret('<the same value as the SOCIAL_WORKER_SECRET edge function secret>', 'social_worker_secret');`. Queued posts go out within a minute.
+
 ## Offline capture on the SKOR Match Desk
 - When the signal drops, goals, cards, substitutions and other official events tapped on the Match Desk are kept on the device instead of failing.
 - They show in the capture log as WAITING, with a "N events waiting for signal" pill at the bottom of the screen.
