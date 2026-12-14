@@ -16,6 +16,7 @@ import {
   Building2,
 } from "lucide-react";
 import GlobalSEO from "@/components/seo/GlobalSEO";
+import PageNotFound from "@/lib/PageNotFound";
 import AdSlot from "@/components/ads/AdSlot";
 import CommercialSponsorSlot from "@/components/sponsors/CommercialSponsorSlot";
 import {
@@ -91,6 +92,8 @@ export default function InstitutionPublic() {
         <Loader2 className="animate-spin text-[#BFFE00]" />
       </main>
     );
+  // An address that is not an institution is a normal "page not found", not a loading failure.
+  if (state.error && /not found/i.test(state.error)) return <PageNotFound />;
   if (state.error)
     return (
       <main className="grid min-h-screen place-items-center bg-[#07110D] p-6 text-center text-white">

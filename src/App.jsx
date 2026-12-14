@@ -49,6 +49,23 @@ const TrackingIntegrations = React.lazy(
   () => loadOptionalModule(() => import("@/components/analytics/TrackingIntegrations"), "tracking"),
 );
 
+// Mounts its children once the browser is idle after the first load (or after 2.5 s at the latest).
+function AfterIdle({ children }) {
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => {
+    let done = false;
+    const go = () => { if (!done) { done = true; setReady(true); } };
+    const start = () => {
+      if ("requestIdleCallback" in window) window.requestIdleCallback(go, { timeout: 2500 });
+      else setTimeout(go, 1200);
+    };
+    if (document.readyState === "complete") start(); else window.addEventListener("load", start, { once: true });
+    const cap = setTimeout(go, 4000);
+    return () => { done = true; clearTimeout(cap); window.removeEventListener("load", start); };
+  }, []);
+  return ready ? children : null;
+}
+
 // The old /blog listing now lives at /newsroom (search terms are kept).
 function AuthorToNewsroom() {
   const { author } = useParams();
@@ -221,7 +238,7 @@ const AnimatedRoutesWrapper = () => {
       <React.Suspense fallback={<RouteLoadingFallback />}>
         <AnimatedRoutes />
       </React.Suspense>
-      <React.Suspense fallback={null}><AppSetupSheet /></React.Suspense>
+      <AfterIdle><React.Suspense fallback={null}><AppSetupSheet /></React.Suspense></AfterIdle>
     </>
   );
 };
@@ -415,6 +432,8 @@ const AthleticsReport = React.lazy(() => import("@/pages/AthleticsReport"));
 const SportsHub = React.lazy(() => import("@/pages/SportsHub"));
 const SportEnginePage = React.lazy(() => import("@/pages/SportEnginePage"));
 const DemoCentre = React.lazy(() => import("@/pages/DemoCentre"));
+const ReportsLibrary = React.lazy(() => import("@/pages/ReportsLibrary"));
+const ReportViewer = React.lazy(() => import("@/pages/ReportViewer"));
 const DemoSportPage = React.lazy(() => import("@/pages/DemoCentre").then((m) => ({ default: m.DemoSportPage })));
 const RecordsHub = React.lazy(() => import("@/pages/RecordsHub"));
 const CaseStudies = React.lazy(() => import("@/pages/CaseStudies"));
@@ -975,6 +994,10 @@ const AnimatedRoutes = () => {
             <Route path="/cookies" element={<CookiePolicy />} />
             <Route path="/organizer-terms" element={<OrganizerTerms />} />
             <Route path="/copyright" element={<CopyrightPolicy />} />
+            <Route path="/fixtures" element={<Navigate to="/match-centre" replace />} />
+            <Route path="/explore" element={<Navigate to="/discover" replace />} />
+            <Route path="/reports" element={<ReportsLibrary />} />
+            <Route path="/reports/:slug" element={<ReportViewer />} />
             <Route path="/match-centre" element={<MatchCentre />} />
             <Route
               path="/match-centre/:matchId"
@@ -2183,12 +2206,14 @@ function App() {
         <AuthProvider>
           <CookieConsent />
           <GlobalSEO />
-          <OptionalIntegrationBoundary><React.Suspense fallback={null}>
+          {/* Analytics, ads and engagement prompts load after the page is interactive, so they never compete with
+              the first screen on slow phones. */}
+          <AfterIdle><OptionalIntegrationBoundary><React.Suspense fallback={null}>
             <TrackingIntegrations />
             <AnalyticsTracker />
             <PredictionResultCelebration />
             <DailyStreakPrompt />
-          </React.Suspense></OptionalIntegrationBoundary>
+          </React.Suspense></OptionalIntegrationBoundary></AfterIdle>
           <AuthenticatedApp />
           <Toaster />
           <SonnerToaster />

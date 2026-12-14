@@ -124,6 +124,28 @@ if ($path === '/write-for-skor' || $path === '/campus-reps') {
     $meta = array_merge($fallback, ['title' => $recruit['metaTitle'], 'description' => $recruit['description'], 'url' => 'https://skor.africa' . $path]);
   }
 }
+// Reports library (/reports, /reports/{slug}): published PDF reports from report_documents.
+$reportsList = null; $reportDoc = null;
+if ($path === '/reports' || preg_match('#^/reports/([a-z0-9-]{1,120})$#', $path, $rm)) {
+  $rKey = 'sb_publishable_L-bP2QP1aGs0faAZAtpwyg_fpoi080X';
+  $rSel = 'select=slug,title,summary,report_type,season_label,page_count,published_at,file_path,cover_path,competition:competitions(name,slug)&status=eq.published';
+  $rUrl = 'https://cqnvtzzenifzeojeotcx.supabase.co/rest/v1/report_documents?' . $rSel . (isset($rm[1]) ? '&slug=eq.' . $rm[1] . '&limit=1' : '&order=published_at.desc&limit=100');
+  $rHeaders = ['apikey: ' . $rKey, 'Authorization: Bearer ' . $rKey, 'Accept: application/json'];
+  $rRaw = false;
+  if (function_exists('curl_init')) { $ch = curl_init($rUrl); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 6, CURLOPT_HTTPHEADER => $rHeaders]); $rRaw = curl_exec($ch); curl_close($ch); }
+  elseif (ini_get('allow_url_fopen')) { $rRaw = @file_get_contents($rUrl, false, stream_context_create(['http' => ['timeout' => 6, 'header' => implode("\r\n", $rHeaders) . "\r\n"]])); }
+  $rRows = $rRaw ? json_decode($rRaw, true) : null;
+  $rStore = 'https://cqnvtzzenifzeojeotcx.supabase.co/storage/v1/object/public/competition-reports/';
+  if ($path === '/reports' && is_array($rRows)) {
+    $reportsList = $rRows; $staticPaths[] = $path;
+    $meta = array_merge($fallback, ['title' => 'SKOR Reports | Official competition reports to read and download', 'description' => 'Technical reports, season reviews, awards and statistics reports published by competition organisers on SKOR Africa. Read every report online and download the PDF.', 'url' => 'https://skor.africa/reports']);
+  } elseif (is_array($rRows) && !empty($rRows[0])) {
+    $reportDoc = $rRows[0]; $staticPaths[] = $path;
+    $cName = $reportDoc['competition']['name'] ?? '';
+    $meta = array_merge($fallback, ['title' => $reportDoc['title'] . ($cName ? ' | ' . $cName : '') . ' | SKOR Reports', 'description' => mb_substr((string) ($reportDoc['summary'] ?: ($reportDoc['title'] . ', published by ' . ($cName ?: 'the organisers') . ' on SKOR Africa. Read it online or download the PDF.')), 0, 300),
+      'image' => !empty($reportDoc['cover_path']) ? $rStore . $reportDoc['cover_path'] : $fallback['image'], 'image_alt' => $reportDoc['title'], 'url' => 'https://skor.africa' . $path, 'type' => 'article']);
+  }
+}
 $isStatic = in_array($path, $staticPaths, true);
 $isResolved = $waugMeta !== null ? $waugMeta['waug_resolved'] : ($isStatic || (($meta['entity_type'] ?? 'page') !== 'page'));
 
@@ -264,7 +286,15 @@ if ($sportPage !== null) {
     <h1 style="font-size:clamp(36px,7vw,72px);line-height:1;margin:12px 0 20px"><?= e($meta['title']) ?></h1>
     <p style="font-size:20px;line-height:1.7;color:#c4cbc6"><?= e($meta['description']) ?></p>
     <img src="<?= e($meta['source_image'] ?? $meta['image']) ?>" alt="<?= e($meta['image_alt']) ?>" width="1200" height="630" style="display:block;width:100%;height:auto;max-height:630px;object-fit:contain;margin:32px 0;background:#101611;border-radius:20px">
-    <?php if ($sportPage !== null): ?>
+    <?php if ($reportsList !== null): ?>
+      <p style="font-size:17px;line-height:1.75;color:#d7ddd9">Official reports from competitions on SKOR Africa: technical reports, season reviews, awards and statistics. Each report opens in the page and can be downloaded as a PDF.</p>
+      <?php if (!$reportsList): ?><p style="color:#9aa39d">No reports have been published yet.</p><?php endif; ?>
+      <ul style="line-height:1.8;color:#d7ddd9"><?php foreach ($reportsList as $r): ?><li><a style="color:#bffe00" href="/reports/<?= e($r['slug']) ?>"><?= e($r['title']) ?></a><?= !empty($r['competition']['name']) ? ' · ' . e($r['competition']['name']) : '' ?><?= !empty($r['summary']) ? ': ' . e(mb_substr((string) $r['summary'], 0, 220)) : '' ?></li><?php endforeach; ?></ul>
+    <?php elseif ($reportDoc !== null): ?>
+      <p style="font-size:14px;color:#9aa39d"><?= e(implode(' · ', array_filter([$reportDoc['competition']['name'] ?? '', $reportDoc['season_label'] ?? '', !empty($reportDoc['page_count']) ? $reportDoc['page_count'] . ' pages' : '', !empty($reportDoc['published_at']) ? 'Published ' . date('j F Y', strtotime($reportDoc['published_at'])) : '']))) ?></p>
+      <?php if (!empty($reportDoc['summary'])): ?><div style="font-size:17px;line-height:1.8;color:#d7ddd9;white-space:pre-line"><?= e($reportDoc['summary']) ?></div><?php endif; ?>
+      <p><a style="color:#bffe00" href="<?= e($rStore . $reportDoc['file_path']) ?>">Read the full report (PDF)</a><?php if (!empty($reportDoc['competition']['slug'])): ?> · <a style="color:#bffe00" href="/competition/<?= e($reportDoc['competition']['slug']) ?>"><?= e($reportDoc['competition']['name']) ?></a><?php endif; ?> · <a style="color:#bffe00" href="/reports">All reports</a></p>
+    <?php elseif ($sportPage !== null): ?>
       <?php foreach ($sportPage['summary'] as $para): ?><p style="font-size:17px;line-height:1.75;color:#d7ddd9"><?= e($para) ?></p><?php endforeach; ?>
       <?php foreach (['console' => 'Live console', 'stats' => 'Statistics recorded', 'reports' => 'Official reports', 'formats' => 'Formats'] as $k => $h): if (empty($sportPage[$k])) continue; ?>
         <section style="margin:32px 0"><h2 style="font-size:24px;margin:0 0 10px"><?= e($sportPage['name'] . ': ' . strtolower($h)) ?></h2><ul style="line-height:1.9;color:#d7ddd9"><?php foreach ($sportPage[$k] as $item): ?><li><?= e($item) ?></li><?php endforeach; ?></ul></section>

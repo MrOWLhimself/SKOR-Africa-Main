@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Bell, Check, Download, Loader2, Share, X } from "lucide-react";
+import { Bell, Check, Download, FileText, Loader2, Radio, Share, WifiOff, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import { usePWAInstall } from "@/hooks/usePWAInstall";
@@ -54,31 +54,46 @@ export default function AppSetupSheet() {
   );
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 backdrop-blur-[2px]" onClick={close}>
-      <div role="dialog" aria-modal="true" aria-labelledby="app-setup-title" className="relative w-full max-w-md rounded-t-[28px] border-t border-[#BFFE00]/30 bg-[#101812] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 text-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-white/20" />
-        <button type="button" onClick={close} aria-label="Close" className="absolute right-4 top-3 grid h-9 w-9 place-items-center rounded-full text-white/50"><X className="h-5 w-5" /></button>
-        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#BFFE00] text-black"><Bell className="h-7 w-7" /></span>
-        <h2 id="app-setup-title" className="mt-3 text-center text-xl font-black">Never miss a goal</h2>
-        <p className="mt-1 text-center text-sm text-white/60">Get SKOR on your phone with a sound for your team's goals, lineups, results and prediction points.</p>
+    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/65 backdrop-blur-sm" onClick={close}>
+      <div role="dialog" aria-modal="true" aria-labelledby="app-setup-title" className="skor-sheet relative w-full max-w-md overflow-hidden rounded-t-[30px] border-t border-white/10 bg-[#0C130F] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 text-white shadow-[0_-30px_80px_-20px_rgba(0,0,0,.8)]" onClick={(e) => e.stopPropagation()}>
+        <style>{`.skor-sheet{animation:skorSheet .38s cubic-bezier(.2,.9,.3,1) both}@keyframes skorSheet{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}@media (prefers-reduced-motion:reduce){.skor-sheet{animation:none}}`}</style>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(80%_100%_at_50%_0%,rgba(191,254,0,.16),transparent)]" />
+        <div className="relative mx-auto mb-4 h-1.5 w-11 rounded-full bg-white/20" />
+        <button type="button" onClick={close} aria-label="Close" className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full text-white/50 hover:bg-white/5"><X className="h-5 w-5" /></button>
+        <div className="relative flex items-center gap-4">
+          <img src="/icon-192.png" alt="" width="64" height="64" className="h-16 w-16 rounded-[18px] shadow-[0_14px_40px_-12px_rgba(191,254,0,.55)]" />
+          <div className="min-w-0">
+            <h2 id="app-setup-title" className="font-heading text-[30px] leading-none tracking-wide">SKÔR AFRICA</h2>
+            <p className="mt-1 text-xs text-white/50">Free app · Live scores, stats and reports</p>
+          </div>
+        </div>
+        <ul className="relative mt-5 grid grid-cols-3 gap-2 text-center">
+          {[[Radio, "Live scores", "Goals as they happen"], [FileText, "Reports", "Read and download"], [WifiOff, "Works offline", "Recent pages saved"]].map(([Icon, t, d]) => (
+            <li key={t} className="rounded-2xl border border-white/[.07] bg-white/[.03] px-2 py-3">
+              <Icon className="mx-auto h-5 w-5 text-[#BFFE00]" />
+              <p className="mt-1.5 text-[12px] font-black leading-tight">{t}</p>
+              <p className="mt-0.5 text-[10px] leading-tight text-white/45">{d}</p>
+            </li>
+          ))}
+        </ul>
 
-        <div className="mt-4 rounded-2xl border border-white/10 bg-black/20 px-4">
+        <div className="relative mt-4 rounded-2xl border border-white/10 bg-black/25 px-4">
           <Step n={1} done={!needInstall} title="Add SKOR to your Home Screen">
             {needInstall && (platform === "android" && canInstallAndroid
-              ? <button type="button" onClick={install} className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-xl bg-white/10 px-3 text-xs font-black"><Download className="h-4 w-4" />Install app</button>
+              ? <button type="button" onClick={install} className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#BFFE00] px-4 text-sm font-black text-black shadow-[0_10px_30px_-10px_rgba(191,254,0,.7)]"><Download className="h-4 w-4" />Install the app</button>
               : platform === "ios"
-                ? <p className="mt-1 text-xs text-white/60">Tap <Share className="inline h-3.5 w-3.5 -translate-y-0.5" /> Share at the bottom of Safari, then <b>Add to Home Screen</b>. Open SKOR from the new icon.</p>
-                : <p className="mt-1 text-xs text-white/60">Open the browser menu (⋮) and tap <b>Install app</b> or <b>Add to Home screen</b>.</p>)}
+                ? <p className="mt-1 text-xs leading-relaxed text-white/60">Tap <Share className="inline h-3.5 w-3.5 -translate-y-0.5 text-[#BFFE00]" /> <b className="text-white">Share</b> at the bottom of Safari, then <b className="text-white">Add to Home Screen</b>. Open SKOR from the new icon.</p>
+                : <p className="mt-1 text-xs text-white/60">Open the browser menu (⋮) and tap <b className="text-white">Install app</b> or <b className="text-white">Add to Home screen</b>.</p>)}
           </Step>
           {user?.id && (
-            <Step n={2} done={!!push?.subscribed} title="Turn on alerts">
+            <Step n={2} done={!!push?.subscribed} title="Turn on goal alerts">
               {!push?.subscribed && (iosNeedsInstall
                 ? <p className="mt-1 text-xs text-white/60">On iPhone this works after step 1: open SKOR from your Home Screen, then turn alerts on.</p>
-                : <button type="button" onClick={alertsOn} disabled={busy} className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#BFFE00] px-4 text-xs font-black text-black disabled:opacity-60">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}Turn on alerts</button>)}
+                : <button type="button" onClick={alertsOn} disabled={busy} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-4 text-xs font-black disabled:opacity-60">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4 text-[#BFFE00]" />}Turn on alerts</button>)}
             </Step>
           )}
         </div>
-        <button type="button" onClick={close} className="mt-3 min-h-11 w-full text-sm font-bold text-white/55">Not now</button>
+        <button type="button" onClick={close} className="relative mt-2 min-h-11 w-full text-sm font-bold text-white/50">Not now</button>
       </div>
     </div>
   );

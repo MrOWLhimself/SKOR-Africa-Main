@@ -1,3 +1,7 @@
+<IfModule mod_mime.c>
+  AddType text/javascript .mjs
+</IfModule>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
@@ -25,6 +29,8 @@
   RewriteRule ^clubs?/newhope-naija-football-club-u(17|19)/?$ /club/newhope-naija-football-club [R=301,L,NE,NC]
   # One public URL per page: retire duplicate aliases.
   RewriteRule ^help-centre/?$ /help [R=301,L]
+  RewriteRule ^fixtures/?$ /match-centre [R=301,L]
+  RewriteRule ^explore/?$ /discover [R=301,L]
   # The news listing lives at /newsroom; stories stay at /blog/<slug>.
   RewriteRule ^blog/?$ /newsroom [R=301,L,QSA]
   RewriteRule ^news/?$ /newsroom [R=301,L,QSA]

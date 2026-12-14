@@ -1,7 +1,7 @@
 {
   "name": "SKÔR Africa",
   "short_name": "SKÔR",
-  "description": "Live scores, predictions, fan league and competition management for African football.",
+  "description": "Live scores, fixtures, tables, player stats and official reports for African sport: football, basketball, volleyball, tennis, athletics and more.",
   "start_url": "/?source=pwa",
   "display": "standalone",
   "background_color": "#070B08",
@@ -11,8 +11,8 @@
   "lang": "en",
   "categories": [
     "sports",
-    "entertainment",
-    "social"
+    "news",
+    "entertainment"
   ],
   "icons": [
     {
@@ -40,11 +40,55 @@
       "purpose": "maskable"
     }
   ],
-  "screenshots": [],
+  "screenshots": [
+    {
+      "src": "/screenshots/narrow-home.jpg",
+      "sizes": "1079x2337",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "SKOR Africa home: live scores and competitions"
+    },
+    {
+      "src": "/screenshots/narrow-live.jpg",
+      "sizes": "1079x2337",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Live Centre: every match today"
+    },
+    {
+      "src": "/screenshots/narrow-news.jpg",
+      "sizes": "1079x2337",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Newsroom: match reports and stories"
+    },
+    {
+      "src": "/screenshots/narrow-competition.jpg",
+      "sizes": "1079x2337",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Discover competitions in every sport"
+    },
+    {
+      "src": "/screenshots/wide-home.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "SKOR Africa on desktop"
+    },
+    {
+      "src": "/screenshots/wide-live.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Live Centre on desktop"
+    }
+  ],
   "shortcuts": [
     {
-      "name": "Live matches",
+      "name": "Live scores",
       "short_name": "Live",
+      "description": "Matches live now and today's fixtures",
       "url": "/match-centre?source=pwa-shortcut",
       "icons": [
         {
@@ -55,9 +99,23 @@
       ]
     },
     {
-      "name": "Predict",
-      "short_name": "Predict",
-      "url": "/predict?source=pwa-shortcut",
+      "name": "Newsroom",
+      "short_name": "News",
+      "description": "Match reports and stories",
+      "url": "/newsroom?source=pwa-shortcut",
+      "icons": [
+        {
+          "src": "/icon-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Competition reports",
+      "short_name": "Reports",
+      "description": "Read and download official reports",
+      "url": "/reports?source=pwa-shortcut",
       "icons": [
         {
           "src": "/icon-96.png",
@@ -69,19 +127,8 @@
     {
       "name": "My SKOR",
       "short_name": "My SKOR",
+      "description": "Your streak, predictions and teams",
       "url": "/fan?source=pwa-shortcut",
-      "icons": [
-        {
-          "src": "/icon-96.png",
-          "sizes": "96x96",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "Fan League",
-      "short_name": "Fan League",
-      "url": "/fan-league?source=pwa-shortcut",
       "icons": [
         {
           "src": "/icon-96.png",
@@ -97,5 +144,11 @@
     "minimal-ui"
   ],
   "dir": "ltr",
-  "prefer_related_applications": false
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  }
 }

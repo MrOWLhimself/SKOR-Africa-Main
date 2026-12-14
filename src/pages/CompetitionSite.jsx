@@ -25,6 +25,8 @@ import { getTournamentTopScorer } from "@/lib/canonicalTournamentStats";
 import { getPublicTournamentSponsors } from "@/lib/publicCommercialData";
 import { getCompetitionRegistry } from "@/lib/competitionRegistry";
 import { supabase } from "@/lib/supabase";
+import { listPublishedReports } from "@/lib/reports";
+import ReportCard from "@/components/reports/ReportCard";
 import { getTournamentPlayerLedger } from '@/lib/tournamentPlayerLedger';
 
 const safe = (p, f = []) => p.catch(() => f);
@@ -208,6 +210,12 @@ export default function CompetitionSite({ overrideSlug } = {}) {
     enabled: !!competition?.id,
   });
 
+  const { data: reportDocs = [] } = useQuery({
+    queryKey: ["competition-report-docs", competition?.id],
+    enabled: !!competition?.id,
+    staleTime: 300000,
+    queryFn: () => listPublishedReports({ competitionId: competition.id, limit: 24 }).catch(() => []),
+  });
   const { data: seasons = [] } = useQuery({
     queryKey: ["comp-site-seasons", competition?.id],
     queryFn: () => safe(skor.entities.Season.filter({ competition_id: competition.id }, "-start_date", 30), []),
@@ -1013,8 +1021,14 @@ export default function CompetitionSite({ overrideSlug } = {}) {
         {/* ── REGISTRATION ─────────────────────────────────────────────── */}
         {activeTab === "REPORT" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {reportDocs.length > 0 && <>
+              <SectionTitle>REPORTS TO READ AND DOWNLOAD</SectionTitle>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 14 }}>
+                {reportDocs.map(r => <ReportCard key={r.id} report={r} hideCompetition />)}
+              </div>
+            </>}
             <SectionTitle>OFFICIAL REPORT ARCHIVE</SectionTitle>
-            {officialReports.length === 0 ? <EmptyMsg>No official reports have been published yet.</EmptyMsg> : officialReports.map(r => (
+            {officialReports.length === 0 && reportDocs.length > 0 ? null : officialReports.length === 0 ? <EmptyMsg>No official reports have been published yet.</EmptyMsg> : officialReports.map(r => (
               <div key={r.id} style={{ background: S.surf, border: `1px solid ${S.bdr}`, borderRadius: 18, padding: 22, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
                 <div><p style={{ fontSize: 10, color: accentColor, fontWeight: 800, letterSpacing: ".12em" }}>{String(r.report_type||'final').replaceAll('_',' ').toUpperCase()}</p><p style={{ fontFamily: "Bebas Neue, sans-serif", fontSize: 28, color: "#fff" }}>{r.title}</p><p style={{ fontSize: 12, color: S.w4 }}>{r.published_at ? `Published ${fmtDate(r.published_at)}` : 'Official SKOR Africa report'}</p></div>
                 <div style={{ display: "flex", gap: 8 }}><a href={`/report/${r.public_slug}`} style={{ background: accentColor, color: "#0D1117", padding: "10px 16px", borderRadius: 10, fontWeight: 800, fontSize: 12, textDecoration: "none" }}>VIEW REPORT ONLINE</a></div>

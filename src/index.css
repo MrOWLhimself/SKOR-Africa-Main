@@ -179,3 +179,11 @@ img, video, canvas, svg { max-width: 100%; }
 @media(prefers-reduced-motion:reduce){.matchday-command *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 .matchday-command .command-clock strong{font-size:clamp(40px,5vw,64px);font-variant-numeric:tabular-nums;font-weight:900}.matchday-command .command-clock{padding:12px;border-radius:14px;background:var(--command-raised)}
+
+/* Installed app (standalone): feel native. No tap flash, no pull-to-refresh bounce on the page edge,
+   nav labels not selectable. */
+@media (display-mode: standalone) {
+  html { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+  body { overscroll-behavior-y: none; -webkit-user-select: auto; }
+  nav, header, [aria-label="More navigation"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}

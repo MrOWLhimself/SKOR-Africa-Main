@@ -15,6 +15,7 @@ const exact = {
   '/search': ['Search Players, Competitions, Clubs & Sports Media | SKOR Africa','Search SKOR Africa for athletes, clubs, competitions, newsroom stories, media and verified sports records.'],
   '/news': ['African Sports Newsroom | SKOR Africa','Match reports, interviews, competition updates, contributor stories and sports coverage connected to verified competition data.'],
   '/newsroom': ['African Sports Newsroom | SKOR Africa','Match reports, interviews, competition updates, contributor stories and sports coverage connected to verified competition data.'],
+  '/reports': ['SKOR Reports | Official competition reports to read and download','Technical reports, season reviews, awards and statistics reports published by competition organisers on SKOR Africa. Read every report online and download the PDF.'],
   '/media': ['SKOR Media | African Sports Photography & Licensing','Discover sports photographs, athlete galleries, competition media, downloads and licensed images from SKOR Africa.'],
   '/players': ['African Athlete & Player Directory | SKOR Africa','Discover athlete profiles, competition history, results, records and verified SKOR identities.'],
   '/clubs': ['African Sports Clubs Directory | SKOR Africa','Discover clubs, teams, competitions, player records and official club pages on SKOR Africa.'],

@@ -2,162 +2,76 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Skôr Africa — Offline</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070B08" />
+  <meta name="robots" content="noindex" />
+  <title>You are offline | SKOR Africa</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap');
-
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 100 1000; font-display: swap; src: url('/fonts/dm-sans-latin-wght-normal.woff2') format('woff2'); }
+    @font-face { font-family: 'Bebas Neue'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/bebas-neue-latin-400-normal.woff2') format('woff2'); }
+    :root { color-scheme: dark; --lime: #BFFE00; --ink: #F3F7F4; --muted: rgba(243,247,244,.58); --line: rgba(255,255,255,.1); }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
+    html, body { height: 100%; }
     body {
-      background: #0A0A0A;
-      color: #ffffff;
-      font-family: 'DM Sans', sans-serif;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      text-align: center;
+      background: radial-gradient(120% 70% at 50% -10%, rgba(191,254,0,.16), transparent 60%), #070B08;
+      color: var(--ink); font: 16px/1.6 'DM Sans', system-ui, sans-serif;
+      min-height: 100dvh; display: grid; place-items: center;
+      padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
     }
-
-    .logo {
-      font-family: 'Bebas Neue', sans-serif;
-      font-size: 64px;
-      color: #BFFE00;
-      letter-spacing: 4px;
-      margin-bottom: 8px;
-    }
-
-    .tagline {
-      font-size: 11px;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      color: rgba(255,255,255,0.35);
-      margin-bottom: 56px;
-    }
-
-    /* WiFi searching animation */
-    .wifi-icon {
-      width: 80px;
-      height: 60px;
-      margin: 0 auto 32px;
-      position: relative;
-    }
-
-    .wifi-arc {
-      position: absolute;
-      border-radius: 50%;
-      border: 3px solid transparent;
-      border-top-color: rgba(191, 254, 0, 0.25);
-      left: 50%;
-      bottom: 0;
-      transform: translateX(-50%);
-      animation: wifiPulse 1.5s ease-in-out infinite;
-    }
-
-    .wifi-arc:nth-child(1) { width: 20px; height: 20px; animation-delay: 0s; border-top-color: rgba(191,254,0,0.9); }
-    .wifi-arc:nth-child(2) { width: 40px; height: 40px; animation-delay: 0.2s; border-top-color: rgba(191,254,0,0.55); }
-    .wifi-arc:nth-child(3) { width: 60px; height: 60px; animation-delay: 0.4s; border-top-color: rgba(191,254,0,0.25); }
-
-    .wifi-dot {
-      width: 8px; height: 8px;
-      background: #BFFE00;
-      border-radius: 50%;
-      position: absolute;
-      bottom: 0;
-      left: 50%;
-      transform: translateX(-50%);
-    }
-
-    @keyframes wifiPulse {
-      0%, 100% { opacity: 0.3; }
-      50% { opacity: 1; }
-    }
-
-    h1 {
-      font-family: 'Bebas Neue', sans-serif;
-      font-size: 28px;
-      letter-spacing: 1px;
-      margin-bottom: 12px;
-    }
-
-    p {
-      color: rgba(255,255,255,0.55);
-      font-size: 15px;
-      line-height: 1.6;
-      max-width: 320px;
-      margin: 0 auto 32px;
-    }
-
-    .cached-link {
-      display: inline-block;
-      background: rgba(191,254,0,0.1);
-      border: 1px solid rgba(191,254,0,0.3);
-      color: #BFFE00;
-      padding: 14px 28px;
-      border-radius: 16px;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 14px;
-      margin-bottom: 12px;
-      transition: background 0.2s;
-    }
-
-    .cached-link:hover { background: rgba(191,254,0,0.2); }
-
-    .retry-btn {
-      background: #BFFE00;
-      color: #0A0A0A;
-      border: none;
-      padding: 14px 32px;
-      border-radius: 16px;
-      font-family: 'Bebas Neue', sans-serif;
-      font-size: 18px;
-      letter-spacing: 1px;
-      cursor: pointer;
-      display: block;
-      margin: 0 auto 12px;
-    }
-
-    .retry-btn:hover { opacity: 0.9; }
+    main { width: 100%; max-width: 380px; text-align: center; }
+    .mark { width: 76px; height: 76px; margin: 0 auto 26px; border-radius: 22px; display: grid; place-items: center; box-shadow: 0 20px 50px -20px rgba(191,254,0,.45); position: relative; }
+    .mark img { width: 76px; height: 76px; border-radius: 22px; }
+    .mark::after { content: ""; position: absolute; inset: -7px; border-radius: 28px; border: 2px solid rgba(191,254,0,.5); animation: ring 2.2s ease-out infinite; }
+    @keyframes ring { 0% { opacity: .9; transform: scale(.92); } 100% { opacity: 0; transform: scale(1.18); } }
+    .kick { font-size: 11px; font-weight: 800; letter-spacing: .28em; text-transform: uppercase; color: var(--lime); }
+    h1 { font: 400 46px/.95 'Bebas Neue', Impact, sans-serif; letter-spacing: .01em; margin: 10px 0 12px; }
+    p { color: var(--muted); font-size: 15px; }
+    .status { margin: 22px auto 0; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 0 4px rgba(245,158,11,.15); }
+    .online .dot { background: var(--lime); box-shadow: 0 0 0 4px rgba(191,254,0,.18); }
+    .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin-top: 26px; border: 0; border-radius: 16px; background: var(--lime); color: #07110D; font: 800 15px 'DM Sans', sans-serif; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; }
+    .btn:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    .saved { margin-top: 14px; display: grid; gap: 8px; }
+    .saved a { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 600; text-align: left; }
+    .saved a span:last-child { color: var(--lime); }
+    .foot { margin-top: 28px; font-size: 12px; color: rgba(243,247,244,.35); }
+    @media (prefers-reduced-motion: reduce) { .mark::after { animation: none; opacity: 0; } }
   </style>
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9371028335002747"
-     crossorigin="anonymous"></script>
 </head>
 <body>
-  <div class="logo">SKÔR</div>
-  <div class="tagline">Africa</div>
-
-  <div class="wifi-icon">
-    <div class="wifi-arc"></div>
-    <div class="wifi-arc"></div>
-    <div class="wifi-arc"></div>
-    <div class="wifi-dot"></div>
-  </div>
-
-  <h1>YOU ARE OFFLINE</h1>
-  <p>Check your connection to see live scores. Your last viewed tournament may still be available below.</p>
-
-  <button class="retry-btn" onclick="window.location.reload()">TRY AGAIN</button>
-
-  <div id="cached-tournament"></div>
-
+  <main>
+    <div class="mark"><img src="/icon-192.png" alt="SKOR Africa" width="76" height="76" /></div>
+    <p class="kick">SKOR Africa</p>
+    <h1>You are offline</h1>
+    <p>Live scores need a connection. Pages you opened recently still work, and SKOR reloads by itself when you are back online.</p>
+    <div class="status" id="status" role="status" aria-live="polite"><span class="dot"></span><span id="status-text">Waiting for a connection</span></div>
+    <button class="btn" type="button" id="retry">Try again</button>
+    <div class="saved" id="saved"></div>
+    <p class="foot">Every match. Every goal. Every player. On record.</p>
+  </main>
   <script>
-    // Show cached tournament link if available
-    const lastTournament = localStorage.getItem('skor_last_tournament');
-    if (lastTournament) {
+    (function () {
+      var retry = function () { window.location.reload(); };
+      document.getElementById('retry').addEventListener('click', retry);
+      window.addEventListener('online', function () {
+        document.getElementById('status').className = 'status online';
+        document.getElementById('status-text').textContent = 'Back online. Reloading';
+        setTimeout(retry, 600);
+      });
+      // Links to pages saved on this phone (built with DOM methods, never innerHTML).
+      var box = document.getElementById('saved');
+      var add = function (href, label) {
+        var a = document.createElement('a'); a.href = href;
+        var l = document.createElement('span'); l.textContent = label;
+        var r = document.createElement('span'); r.textContent = 'Open';
+        a.appendChild(l); a.appendChild(r); box.appendChild(a);
+      };
       try {
-        const t = JSON.parse(lastTournament);
-        const container = document.getElementById('cached-tournament');
-        container.innerHTML = `
-          <a class="cached-link" href="/tournament?id=${t.id}">
-            View your last tournament: ${t.name} →
-          </a>
-        `;
-      } catch(e) {}
-    }
+        var t = JSON.parse(localStorage.getItem('skor_last_tournament') || 'null');
+        if (t && t.id && /^[A-Za-z0-9_-]{1,80}$/.test(String(t.id))) add('/tournament?id=' + encodeURIComponent(t.id), 'Last tournament: ' + String(t.name || 'your tournament').slice(0, 60));
+      } catch (e) {}
+      add('/', 'SKOR home');
+    })();
   </script>
 </body>
 </html>

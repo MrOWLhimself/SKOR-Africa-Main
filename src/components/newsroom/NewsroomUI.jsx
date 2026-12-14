@@ -87,7 +87,7 @@ export function StoryCard({ post, match, competition, variant = "card" }) {
 }
 
 export function LiveScoresStrip() {
-  const { data: matches = [] } = useQuery({
+  const { data: matches = [], isLoading } = useQuery({
     queryKey: ["newsroom-live-strip"], refetchInterval: 30000, staleTime: 20000,
     queryFn: async () => {
       const fields = "id,home_team_id,away_team_id,home_team_name,away_team_name,home_score,away_score,status,match_date,match_time,match_minute";
@@ -101,9 +101,15 @@ export function LiveScoresStrip() {
       return out.slice(0, 24);
     },
   });
-  if (!matches.length) return null;
+  // The bar keeps its height while scores load (or when there are none) so the page below never jumps.
+  if (!matches.length) return <div className="min-h-[86px] border-b border-white/10 bg-[#06090c]">
+    <div className="mx-auto flex min-h-[86px] max-w-7xl items-center gap-3 px-4 text-[11px] font-black uppercase tracking-widest">
+      <Radio size={14} className="text-[#BFFE00]" />
+      {isLoading ? <span className="text-white/30">Loading scores</span> : <Link to="/match-centre" className="text-[#BFFE00] hover:underline">Fixtures and results in the Match Centre</Link>}
+    </div>
+  </div>;
   const anyLive = matches.some((m) => isLiveStatus(m.status));
-  return <div className="border-b border-white/10 bg-[#06090c]">
+  return <div className="min-h-[86px] border-b border-white/10 bg-[#06090c]">
     <div className="mx-auto flex max-w-7xl items-stretch">
       <Link to="/match-centre" className="flex shrink-0 items-center gap-2 border-r border-white/10 px-4 text-[11px] font-black uppercase tracking-widest text-[#BFFE00]">
         {anyLive ? <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" /> : <Radio size={14} />}{anyLive ? "Live" : "Scores"}

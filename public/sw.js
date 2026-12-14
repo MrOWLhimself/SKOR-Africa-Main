@@ -1,4 +1,4 @@
-const RELEASE = 'v74.6.353';
+const RELEASE = 'v74.6.354';
 const SHELL_CACHE = `skor-${RELEASE}-shell`;
 const PAGE_CACHE = `skor-${RELEASE}-pages`;
 const RUNTIME_CACHE = `skor-${RELEASE}-runtime`;
@@ -11,6 +11,8 @@ const CORE_ASSETS = [
   '/icon-192.png',
   '/icon-512.png',
   '/favicon.png',
+  '/fonts/dm-sans-latin-wght-normal.woff2',
+  '/fonts/bebas-neue-latin-400-normal.woff2',
 ];
 
 function cacheableAsset(request, response) {

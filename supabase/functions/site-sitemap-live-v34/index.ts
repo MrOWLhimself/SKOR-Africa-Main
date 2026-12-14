@@ -53,6 +53,10 @@ Deno.serve(async (req: Request) => {
     for (const [a, e] of tally((r) => r.author_slug)) if (e.n >= 1) add(`/newsroom/author/${encodeURIComponent(a)}`, e.last, "0.5", "weekly");
     const hubs = [...tally((r) => r.competition_id)].filter(([, e]) => e.n >= 3);
     if (hubs.length) { const { data: comps } = await db.from("competitions").select("id,slug").in("id", hubs.map(([id]) => id)); const slugOf = new Map((comps || []).map((c: any) => [c.id, c.slug || c.id])); for (const [id, e] of hubs) add(`/newsroom/competition/${encodeURIComponent(String(slugOf.get(id) || id))}`, e.last, "0.7", "daily"); }
+    // Reports library: the hub and every published PDF report.
+    const { data: reports } = await db.from("report_documents").select("slug,published_at,updated_at").eq("status", "published").limit(2000);
+    let newestReport = ""; for (const r of reports || []) { const t = r.updated_at || r.published_at || ""; if (t > newestReport) newestReport = t; add(`/reports/${encodeURIComponent(r.slug)}`, t || null, "0.7", "monthly"); }
+    add("/reports", newestReport || null, "0.7", "weekly");
     for (const r of institutions.data || []) add(`/${encodeURIComponent(r.public_slug)}`, r.updated_at, "0.9", "daily");
     const rows = [...u.values()].map((r) => { const lastmod = day(r.lastmod); return `  <url><loc>${esc(r.loc)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}<changefreq>${r.changefreq}</changefreq><priority>${r.priority}</priority></url>`; }).join("\n");
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows}\n</urlset>\n`;
