@@ -33,3 +33,4 @@ body:has(.ssr-story) { margin: 0; background: #fafbf7; }
 .ssr-article-body { font-family: "DM Sans", Arial, sans-serif; line-height: 1.85; }
 .ssr-article-body h2, .ssr-article-body h3 { font-family: Arial, sans-serif; }
 .ssr-story img { border-radius: 0; }
+.ssr-standards { margin-top: 2rem; font-size: .875rem; opacity: .7; }

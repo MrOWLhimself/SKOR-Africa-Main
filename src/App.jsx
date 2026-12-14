@@ -276,6 +276,7 @@ const TermsAndConditions = React.lazy(
 );
 const About = React.lazy(() => import("@/pages/About"));
 const Contact = React.lazy(() => import("@/pages/Contact"));
+const EditorialPolicy = React.lazy(() => import("@/pages/EditorialPolicy"));
 const HowItWorks = React.lazy(() => import("@/pages/HowItWorks.jsx"));
 const HelpCentre = React.lazy(() => import("@/pages/HelpCentre"));
 const CommunityGuidelines = React.lazy(
@@ -955,6 +956,7 @@ const AnimatedRoutes = () => {
             <Route path="/platform" element={<PlatformCapabilities />} />
             <Route path="/telegram-app" element={<TelegramMiniAppV41 />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/editorial-policy" element={<EditorialPolicy />} />
             <Route path="/how-it-works" element={<HowItWorks />} />
             <Route path="/help" element={<HelpCentre />} />
             <Route path="/help-centre" element={<Navigate to="/help" replace />} />

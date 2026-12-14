@@ -94,6 +94,25 @@ if ($sportPage !== null) {
 } elseif ($path === '/sports' && is_array($sportData)) {
   $meta = array_merge($fallback, ['title' => 'Sports on SKOR Africa | Football, Basketball, Volleyball, Tennis, Athletics and more', 'description' => 'SKOR Africa runs competitions in football, basketball, 3x3, volleyball, beach volleyball, tennis, table tennis, badminton, squash, athletics and scrabble, with live consoles, official box scores, player statistics and rankings.', 'url' => 'https://skor.africa/sports']);
 }
+// Editorial standards (/editorial-policy) from public/editorial-policy.json (generated at build), team from newsroom_authors.
+$editorial = null; $editorialTeam = [];
+if ($path === '/editorial-policy') {
+  $raw = @file_get_contents(__DIR__ . '/editorial-policy.json');
+  $editorial = $raw ? json_decode($raw, true) : null;
+  if (is_array($editorial)) {
+    $staticPaths[] = $path;
+    $meta = array_merge($fallback, ['title' => 'Editorial Standards and Corrections | SKOR Africa Newsroom', 'description' => 'Who publishes the SKOR Africa Newsroom, how match reports and stories are made and checked, our independence rules and how to request a correction.', 'url' => 'https://skor.africa/editorial-policy']);
+    $teamUrl = 'https://cqnvtzzenifzeojeotcx.supabase.co/rest/v1/newsroom_authors?select=slug,display_name,bio,is_house&is_active=eq.true&order=is_house.desc';
+    $teamRaw = false;
+    if (function_exists('curl_init')) {
+      $h = curl_init($teamUrl);
+      curl_setopt_array($h, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 6, CURLOPT_HTTPHEADER => ['apikey: sb_publishable_L-bP2QP1aGs0faAZAtpwyg_fpoi080X']]);
+      $teamRaw = curl_exec($h); curl_close($h);
+    }
+    $decodedTeam = $teamRaw ? json_decode($teamRaw, true) : null;
+    if (is_array($decodedTeam)) $editorialTeam = $decodedTeam;
+  } else { $editorial = null; }
+}
 $isStatic = in_array($path, $staticPaths, true);
 $isResolved = $waugMeta !== null ? $waugMeta['waug_resolved'] : ($isStatic || (($meta['entity_type'] ?? 'page') !== 'page'));
 
@@ -144,13 +163,13 @@ $staticCopy = [
   '/widgets' => ['Free SKOR widgets put live scores, latest results, upcoming fixtures, leaders and league tables on any website. Choose a sport and a view, copy one line of iframe code, and the widget updates on its own.'],
   '/developers' => ['Developers, media and federations can read public SKOR data: sports summaries, live games, results, leaders, records, player stats in every sport, basketball play-by-play and rally logs for set sports. Partners can request higher volumes and their own access.'],
   '/' => ['SKOR Africa is the home of African sport online. We publish live scores, league tables, player statistics and verified match records from competitions across the continent, from university championships and campus leagues to community tournaments and national leagues.', 'Every result on SKOR comes from the competition itself. Organisers register clubs and players, publish fixtures, approve match-day lineups and record each match live on the SKOR Match Desk. When the final whistle goes, the table, top scorers, player records and awards update automatically, so fans, scouts and the media read the same official numbers.', 'Fans follow their competitions, clubs and players, predict scores, vote for Team of the Week and Fan Man of the Match, and get kick-off, goal and full-time alerts on Telegram. Brands partner with SKOR to present those moments, appear on the images fans share and receive verified reporting on reach.'],
-  '/about' => ['SKOR Africa is a multi-sport competition and sports data platform built for Africa. Organisers run football, basketball, 3x3 basketball, volleyball, beach volleyball, tennis, table tennis, badminton, squash, athletics and scrabble competitions on it, each with its own engine: the real rules, a live scoring console, official reports, player statistics and rankings.', 'Clubs, schools and individual athletes register online and every approved player gets a profile and a verified player pass. Fans follow live scores, box scores, tables and stories; sponsors reach them on the match pages.', 'Our goal is simple: every match and every race played in Africa, at every level, should have an official, lasting record that follows the player for the rest of their career.'],
+  '/about' => ['The SKOR Africa Newsroom publishes match reports, results, player stories, transfers and features from the competitions on SKOR and the grassroots game around them. Reports are built from the official match record; stories by our reporters carry their name and profile. How stories are made and corrected is set out at skor.africa/editorial-policy.', 'SKOR Africa is a multi-sport competition and sports data platform built for Africa. Organisers run football, basketball, 3x3 basketball, volleyball, beach volleyball, tennis, table tennis, badminton, squash, athletics and scrabble competitions on it, each with its own engine: the real rules, a live scoring console, official reports, player statistics and rankings.', 'Clubs, schools and individual athletes register online and every approved player gets a profile and a verified player pass. Fans follow live scores, box scores, tables and stories; sponsors reach them on the match pages.', 'Our goal is simple: every match and every race played in Africa, at every level, should have an official, lasting record that follows the player for the rest of their career.'],
   '/how-it-works' => ['1. The organiser creates the competition and opens registration. Clubs register and submit their squads, and the organiser approves each player. Every approved player gets a profile and a verified player pass.', '2. Fixtures are published. Before each match, both teams submit their match-day lineup, which the organiser approves and which locks at kick-off.', '3. The match is recorded live on the SKOR Match Desk: goals, cards and substitutions as they happen. At full time the result is confirmed, and the table, player statistics, top scorers and awards update straight away.', '4. Fans follow along on the competition page and on Telegram, make predictions and vote for their players of the week.'],
   '/partnerships' => ['SKOR partners with brands that want to be part of African sport where fans actually follow it. Partners can present fan features such as Team of the Week, Fan Man of the Match, Predict and season awards for a competition, appear on the result, table and prediction images fans share on WhatsApp, Instagram and X, and receive impression and click reporting for every placement.', 'All placements run next to organiser-approved squads and officially confirmed results. To discuss a partnership, contact the SKOR team through the contact page.'],
   '/competitions' => ['Browse the competitions published on SKOR Africa. Each competition page shows the current table, results, upcoming fixtures, top scorers and the full list of teams, updated from the official match records.'],
   '/match-centre' => ['The SKOR Match Centre lists live matches, today\'s fixtures and the latest results from every competition on the platform. Open a match for the score, goalscorers, cards and both lineups.'],
   '/predict' => ['SKOR Predict lets fans call the score before kick-off, add side picks such as both teams to score, and climb competition and private-league leaderboards. Points are awarded from the official result. It is free to play and uses points only; there is no money involved.'],
-  '/contact' => ['Contact SKOR Africa for competition onboarding, partnerships, media enquiries or support. Organisers can request a demo of the competition tools, and brands can ask about presenting fan features and match-day placements.'],
+  '/contact' => ['Newsroom story tips and corrections: email skorafrica.app@gmail.com with the story link, or use the Report an Error page. Our editorial standards are at skor.africa/editorial-policy.', 'Contact SKOR Africa for competition onboarding, partnerships, media enquiries or support. Organisers can request a demo of the competition tools, and brands can ask about presenting fan features and match-day placements.'],
   '/help' => ['Help for organisers, clubs, players and fans: registering a club, submitting a squad, approving players, preparing a match-day lineup, recording a match on the Match Desk, following competitions and setting up Telegram alerts.'],
 ];
 
@@ -243,6 +262,17 @@ if ($sportPage !== null) {
       <p style="font-size:17px;line-height:1.75;color:#d7ddd9">Each sport on SKOR Africa has its own engine: the real rules, a live scoring console, official reports, player statistics and rankings.</p>
       <ul style="line-height:2"><?php foreach ($sportData['engines'] as $eng): ?><li><a style="color:#bffe00" href="/sports/<?= e($eng['slug']) ?>"><?= e($eng['name']) ?></a>: <?= e($eng['tagline']) ?></li><?php endforeach; ?></ul>
       <h2 style="font-size:24px">What every sport gets</h2><ul style="line-height:1.9;color:#d7ddd9"><?php foreach ($sportData['features'] as $f): ?><li><b><?= e($f[0]) ?>:</b> <?= e($f[1]) ?></li><?php endforeach; ?></ul>
+    <?php elseif ($editorial !== null): ?>
+      <p style="font-size:17px;line-height:1.75;color:#d7ddd9"><?= e($editorial['intro']) ?></p>
+      <p style="font-size:13px;color:#9aa39d">Last updated: <?= e($editorial['updated']) ?></p>
+      <?php foreach ($editorial['sections'] as $sec): ?>
+        <section id="<?= e($sec['id']) ?>" style="margin:32px 0"><h2 style="font-size:24px;margin:0 0 10px"><?= e($sec['heading']) ?></h2>
+          <?php foreach (($sec['paragraphs'] ?? []) as $para): ?><p style="font-size:16px;line-height:1.7;color:#d7ddd9"><?= e($para) ?></p><?php endforeach; ?>
+          <?php if (!empty($sec['list'])): ?><ul style="line-height:1.8;color:#d7ddd9"><?php foreach ($sec['list'] as $item): ?><li><?= e($item) ?></li><?php endforeach; ?></ul><?php endif; ?>
+          <?php if ($sec['id'] === 'corrections'): ?><p><a style="color:#bffe00" href="/report-error">Report an error</a> · <a style="color:#bffe00" href="/contact">Contact form</a> · <a style="color:#bffe00" href="mailto:<?= e($editorial['email']) ?>"><?= e($editorial['email']) ?></a></p><?php endif; ?>
+        </section>
+      <?php endforeach; ?>
+      <?php if ($editorialTeam): ?><section id="team" style="margin:32px 0"><h2 style="font-size:24px;margin:0 0 10px">Newsroom team</h2><ul style="line-height:1.8;color:#d7ddd9"><?php foreach ($editorialTeam as $a): ?><li><a style="color:#fff" href="/newsroom/author/<?= e(rawurlencode((string) ($a['slug'] ?? ''))) ?>"><?= e($a['display_name'] ?? '') ?></a>: <?= e(!empty($a['is_house']) ? 'Match reports and data stories built from official match records.' : (($a['bio'] ?? '') ?: 'Reporter, SKOR Africa Newsroom')) ?></li><?php endforeach; ?></ul></section><?php endif; ?>
     <?php endif; ?>
     <?php foreach (($staticCopy[$path] ?? []) as $para): ?><p style="font-size:17px;line-height:1.75;color:#d7ddd9"><?= e($para) ?></p><?php endforeach; ?>
     <?php if (is_array($content) && ($content['found'] ?? false)): ?>

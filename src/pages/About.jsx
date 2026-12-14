@@ -90,6 +90,14 @@ export default function About() {
           </div>
         </div>
 
+        <div className="grid gap-8 border-t border-white/8 pt-12 md:grid-cols-[190px_1fr]">
+          <h2 className="font-heading text-3xl uppercase">The Newsroom</h2>
+          <div className="space-y-4 leading-8 text-white/62">
+            <p>The SKOR Africa Newsroom publishes match reports, results, player stories, transfers and features from the competitions on SKOR and the grassroots game around them. Reports are built from the official match record; stories by our reporters carry their name and profile.</p>
+            <p>Read how stories are made and checked, and how to ask for a correction, in our <Link to="/editorial-policy" className="font-bold text-[#BFFE00]">editorial standards</Link>. Story tips and corrections: skorafrica.app@gmail.com.</p>
+          </div>
+        </div>
+
         <div className="max-w-3xl border-t border-white/8 pt-12">
           <p className="mb-4 text-[11px] font-black uppercase tracking-[0.2em] text-[#BFFE00]">More Than Scores</p>
           <h2 className="mb-5 font-heading text-4xl uppercase sm:text-5xl">We are building the digital memory of African sport.</h2>

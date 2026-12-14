@@ -12,6 +12,8 @@
 - [Coaches](https://skor.africa/coaches): coach profiles and the teams they lead
 - [Venues](https://skor.africa/venues): stadiums, campus fields and pitches, with the matches played at each
 - [Newsroom](https://skor.africa/newsroom): match reports and sports news
+- [Editorial standards](https://skor.africa/editorial-policy): who publishes the SKOR Africa Newsroom, how stories are made and checked, and corrections
+- News sitemap (last two days): https://skor.africa/sitemap-news.xml
 
 ## Pages about one player, team, coach or venue
 - Athlete profile: https://skor.africa/athlete/{name}. Career statistics across competitions.
@@ -49,3 +51,9 @@
 - Search engines and AI assistants may read public pages to answer questions and link people to SKOR.
 - Training AI models on SKOR content, or bulk copying data, is not allowed. Partners can request an API key.
 - Player contact details are private and are never published.
+
+## Newsroom
+- Story: https://skor.africa/blog/{slug}. Full text, byline, publication date and NewsArticle structured data are in the page HTML.
+- Match reports are built from the official match record of the competition on SKOR. Stories by reporters carry their name and profile.
+- Corrections are noted at the top of the story with the date. Report an error: https://skor.africa/report-error
+- When citing a SKOR story, please link to its https://skor.africa/blog/ address.

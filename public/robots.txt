@@ -1,25 +1,19 @@
 # Canonical host: https://skor.africa/
 
 # AI policy for SKOR Africa.
-# Welcome: search engines and AI search / answer assistants that send people to skor.africa
-# (Googlebot, Bingbot, OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, ...): rules below (User-agent: *).
-# Not allowed: crawlers that copy content to train AI models or resell data. Partners can request an API key instead.
-User-agent: GPTBot
-User-agent: ClaudeBot
-User-agent: anthropic-ai
+# Welcome: search engines and AI assistants, so SKOR results, records and newsroom stories can be found
+# and cited in search results and AI answers (Googlebot and Google-Extended for Gemini, Bingbot, GPTBot,
+# OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot, Applebot and
+# Applebot-Extended, Meta-ExternalAgent, ...): rules below (User-agent: *).
+# Not allowed: bulk scrapers and data resellers. Partners can request an API key instead.
 User-agent: CCBot
-User-agent: Google-Extended
-User-agent: Applebot-Extended
 User-agent: Bytespider
-User-agent: Meta-ExternalAgent
 User-agent: FacebookBot
 User-agent: Diffbot
 User-agent: omgili
 User-agent: ImagesiftBot
-User-agent: cohere-ai
 User-agent: cohere-training-data-crawler
 User-agent: Timpibot
-User-agent: AI2Bot
 User-agent: img2dataset
 User-agent: DataForSeoBot
 Disallow: /

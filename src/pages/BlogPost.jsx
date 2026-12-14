@@ -83,7 +83,7 @@ function buildSchema({ post, url, image, author, section, updates }) {
   const article = {
     "@type": isLive(post) || (post.is_live_blog && updates.length) ? "LiveBlogPosting" : "NewsArticle", "@id": `${url}#article`, headline: post.title, description,
     image: image ? [image] : [PUBLISHER_LOGO], datePublished: publishedAt(post), dateModified: post.updated_at || publishedAt(post), author: [authorNode],
-    publisher: { "@type": "Organization", name: "SKOR Africa", url: SITE, logo: { "@type": "ImageObject", url: PUBLISHER_LOGO, width: 512, height: 512 } },
+    publisher: { "@type": "NewsMediaOrganization", name: "SKOR Africa", url: SITE, publishingPrinciples: `${SITE}/editorial-policy`, correctionsPolicy: `${SITE}/editorial-policy#corrections`, logo: { "@type": "ImageObject", url: PUBLISHER_LOGO, width: 512, height: 512 } },
     mainEntityOfPage: { "@type": "WebPage", "@id": url }, articleSection: section, keywords: post.seo_keywords || (post.tags || []).join(", ") || undefined,
     articleBody: String(post.content || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), wordCount: wordCount(post.content), inLanguage: "en", isAccessibleForFree: true,
   };
@@ -240,6 +240,7 @@ export default function BlogPost({ preview = false }) {
           {post.youtube_video_id && <div className="mb-10 aspect-video overflow-hidden rounded-2xl bg-black"><iframe title={`${post.title} video`} src={`https://www.youtube-nocookie.com/embed/${post.youtube_video_id}?rel=0`} className="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen onLoad={() => trackCustomEvent("video_view", { video_id: post.youtube_video_id, article_id: post.id })} /></div>}
           {post.is_live_blog && <LiveBlog post={post} />}
           {post.content && <div className={`article-body mb-12 ${report ? "" : "has-dropcap"}`} dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.content, { scrollTables: true }) }} />}
+          <p className="mb-10 text-sm text-neutral-500"><Link to="/editorial-policy" className="underline-offset-2 hover:underline">Editorial standards</Link> · <Link to="/report-error" className="underline-offset-2 hover:underline">Report an error</Link></p>
           {words >= 150 && <AdSlot placement="newsroom_inline" format="inline" className="my-10" />}
           {tags.length > 0 && <div className="flex flex-wrap items-center gap-2 border-t border-[#d5dbd4] py-6"><Tag className="h-4 w-4 shrink-0 text-[#59665b]" />{tags.map((t) => <Link key={t} to={`/newsroom?q=${encodeURIComponent(t)}`} className="rounded-full bg-white/[.05] px-3 py-1 text-xs font-semibold text-[#59665b] hover:bg-[#BFFE00]/10 hover:text-[#34632b]">#{t}</Link>)}</div>}
           <div className="mb-10 flex flex-col gap-4 rounded-2xl border border-[#d5dbd4] bg-[#f1f4ec] p-5 sm:flex-row sm:items-center sm:justify-between"><p className="font-black">Share this story</p><ShareButtons post={post} url={url} /></div>

@@ -26,6 +26,7 @@ const exact = {
   '/scout': ['Player Scouting & Talent Discovery | SKOR Africa','Discover verified athlete identities, competition records and performance data for sports scouting.'],
   '/pricing': ['SKOR Africa Pricing | Competition Technology','Plans for competition organisers using SKOR Africa for sports data, operations, media and reporting.'],
   '/about': ['About SKOR Africa | Sports Data & Digital Infrastructure','Learn about SKOR Africa and its mission to give African competitions, athletes and sporting records a permanent digital home.'],
+  '/editorial-policy': ['Editorial Standards and Corrections | SKOR Africa Newsroom','Who publishes the SKOR Africa Newsroom, how match reports and stories are made and checked, our independence rules and how to request a correction.'],
   '/contact': ['Contact SKOR Africa','Contact SKOR Africa about competition technology, sports data, media infrastructure and partnerships.'],
   '/partnerships': ['Sponsorship and Brand Partnerships | SKOR Africa','Reach football fans, players, clubs and competition communities through live matches, content, fan campaigns, activations and measured sponsor reporting.'],
   '/help': ['SKOR Africa Help Centre','Help for athletes, organisers, clubs, contributors and users of SKOR Africa.'],

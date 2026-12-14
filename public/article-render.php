@@ -97,7 +97,8 @@ function article_document(array $post, ?array $profile, string $template): strin
     'image' => [$socialImage],
     'author' => ['@type' => ($profile['is_house'] ?? ($authorName === 'SKOR Africa Newsroom')) ? 'Organization' : 'Person',
       'name' => $authorName, 'url' => ARTICLE_SITE . $authorPath],
-    'publisher' => ['@type' => 'Organization', '@id' => ARTICLE_SITE . '/#organization', 'name' => 'SKOR Africa',
+    'publisher' => ['@type' => 'NewsMediaOrganization', '@id' => ARTICLE_SITE . '/#organization', 'name' => 'SKOR Africa',
+      'publishingPrinciples' => ARTICLE_SITE . '/editorial-policy', 'correctionsPolicy' => ARTICLE_SITE . '/editorial-policy#corrections',
       'logo' => ['@type' => 'ImageObject', 'url' => ARTICLE_SITE . '/icon-512.png']],
     'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $canonical],
     'articleSection' => $section,
@@ -150,6 +151,7 @@ function article_document(array $post, ?array $profile, string $template): strin
       <?php if (!empty($post['competition_id'])): ?><p><a href="/competition/<?= rawurlencode($post['competition_id']) ?>">Competition page</a></p><?php endif; ?>
       <?php if (!empty($post['tournament_id']) && empty($post['competition_id'])): ?><p><a href="/tournament?id=<?= rawurlencode($post['tournament_id']) ?>">Tournament page</a></p><?php endif; ?>
       <div class="ssr-article-body"><?= $body ?></div>
+      <p class="ssr-standards"><a href="/editorial-policy">Editorial standards</a> · <a href="/report-error">Report an error</a></p>
     </article>
   </main>
   <?php
