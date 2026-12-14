@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.107.0';
-const env = (k: string) => Deno.env.get(k) || '';
+const env = (k: string) => (Deno.env.get(k) || '').trim();
 const base = env('SUPABASE_URL');
 const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY') || JSON.parse(env('SUPABASE_SECRET_KEYS') || '{}').default;
 const db = createClient(base, serviceKey);
