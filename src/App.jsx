@@ -477,6 +477,7 @@ const FootballCommand = React.lazy(() => import("@/pages/FootballCommand"));
 const AdminPlayerRepair = React.lazy(() => import("@/pages/AdminPlayerRepair"));
 const FanZone = React.lazy(() => import("@/pages/FanZone"));
 const Newsroom = React.lazy(() => import("@/pages/Newsroom"));
+const NewsroomArchive = React.lazy(() => import("@/pages/NewsroomArchive"));
 const Players = React.lazy(() => import("@/pages/Players"));
 const Clubs = React.lazy(() => import("@/pages/Clubs"));
 const AppSetupSheet = React.lazy(() => import("@/components/pwa/AppSetupSheet"));
@@ -1207,6 +1208,8 @@ const AnimatedRoutes = () => {
             <Route path="/brand-console" element={<BrandConsoleV50 />} />
             <Route path="/news" element={<Navigate to="/newsroom" replace />} />
             <Route path="/newsroom" element={<Newsroom />} />
+            <Route path="/newsroom/archive" element={<NewsroomArchive />} />
+            <Route path="/newsroom/archive/:month" element={<NewsroomArchive />} />
             <Route path="/newsroom/competition/:hub" element={<Newsroom />} />
             <Route path="/newsroom/author/:author" element={<Newsroom />} />
             <Route path="/author/:author" element={<AuthorToNewsroom />} />

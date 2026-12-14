@@ -58,7 +58,7 @@ export function timeAgo(value, now = Date.now()) {
 export const fmtDate = (v, opts = { day: "numeric", month: "long", year: "numeric" }) => (v ? new Date(v).toLocaleDateString("en-GB", { ...opts, timeZone: "Africa/Lagos" }) : "");
 export const fmtTime = (v) => (v ? new Date(v).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" }) : "");
 
-export const LIST_COLUMNS = "id,slug,title,subtitle,excerpt,cover_image,cover_image_url,cover_image_alt,newsroom_section,category,source_type,source_name,author,author_name,author_slug,reading_time,view_count,published_at,created_at,updated_at,is_featured,featured_rank,is_trending,is_breaking,breaking_until,is_live_blog,live_blog_ended_at,competition_id,tournament_id,match_id,tags,game_id,status";
+export const LIST_COLUMNS = "id,slug,title,subtitle,excerpt,cover_image,cover_image_url,cover_image_alt,newsroom_section,category,source_type,source_name,author,author_name,author_slug,reading_time,view_count,published_at,created_at,updated_at,is_featured,featured_rank,is_trending,is_breaking,breaking_until,is_live_blog,live_blog_ended_at,competition_id,tournament_id,match_id,tags,game_id,status,report_id";
 
 export async function fetchStories({ section, competitionId, authorSlug, limit = 150 } = {}) {
   let q = supabase.from("blog_posts").select(LIST_COLUMNS).ilike("status", "published").not("slug", "is", null);

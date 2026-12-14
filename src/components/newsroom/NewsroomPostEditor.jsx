@@ -40,7 +40,7 @@ const EMPTY_POST = {
   seo_title: "", seo_description: "", seo_keywords: "",
   featured_competition: "", featured_player: "", featured_club: "",
   newsroom_section: "News", source_type: "skor_original", source_name: "", source_url: "",
-  competition_id: "", match_id: "", club_id: "", player_id: "", published_at: "",
+  competition_id: "", match_id: "", club_id: "", player_id: "", report_id: "", published_at: "",
   is_breaking: false, breaking_until: "", is_live_blog: false, live_blog_ended_at: "", correction_note: "",
   youtube_url: "", youtube_video_id: "",
   is_featured: false, is_trending: false, featured_rank: "", game_id: "",
@@ -119,6 +119,7 @@ export default function NewsroomPostEditor({ post, onSaved, onCancel }) {
   const editorRole = canPublish(role);
   const [gate, setGate] = useState(null);
   const { data: authors = [] } = useQuery({ queryKey: ["newsroom-authors"], queryFn: fetchAuthors, staleTime: 300000 });
+  const { data: reportOptions = [] } = useQuery({ queryKey: ["newsroom-editor-reports"], staleTime: 300000, queryFn: async () => { const { data } = await supabase.from("report_documents").select("id,title,competition_id").eq("status", "published").order("published_at", { ascending: false }).limit(200); return data || []; } });
   const { data: competitions = [] } = useQuery({ queryKey: ["newsroom-editor-competitions"], staleTime: 600000, queryFn: async () => { const { data } = await supabase.from("competitions").select("id,name").order("name").limit(500); return data || []; } });
   useEffect(() => {
     if (!post?.id) return;
@@ -173,6 +174,9 @@ export default function NewsroomPostEditor({ post, onSaved, onCancel }) {
       featured_competition: form.featured_competition?.trim() || "", featured_player: form.featured_player?.trim() || "", featured_club: form.featured_club?.trim() || "",
       published_at: form.published_at ? new Date(form.published_at).toISOString() : (nextStatus === "Published" ? new Date().toISOString() : null),
       competition_id: form.competition_id || null, match_id: form.match_id?.trim() || null, club_id: form.club_id || null, player_id: form.player_id || null,
+      // Only send the report link when this story's record carries it or the editor changed it, so saving a story
+      // loaded without the column never clears a link.
+      ...(post?.report_id !== undefined || form.report_id ? { report_id: form.report_id || null } : {}),
       source_type: form.source_type || "skor_original", source_name: form.source_name?.trim() || null, source_url: form.source_url?.trim() || null,
       youtube_url: form.youtube_url?.trim() || null, youtube_video_id: getYouTubeVideoId(form.youtube_url || "") || null,
       is_featured: Boolean(form.is_featured), is_trending: Boolean(form.is_trending),
@@ -612,6 +616,7 @@ Use HTML formatting: <h2> for subheadings, <p> for paragraphs, <strong> for emph
                   <h3 className="text-sm font-semibold">Link to SKOR data</h3>
                   <div className="grid md:grid-cols-2 gap-4">
                     <div><Label className="text-xs text-muted-foreground">Competition</Label><select value={form.competition_id || ""} onChange={e => update("competition_id", e.target.value)} className="mt-1.5 h-10 w-full rounded-md border border-border bg-secondary px-3 text-sm"><option value="">None</option>{competitions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select><p className="mt-1 text-xs text-muted-foreground">Puts the story on that competition's news hub.</p></div>
+                    <div><Label className="text-xs text-muted-foreground">Official report (optional)</Label><select value={form.report_id || ""} onChange={e => update("report_id", e.target.value)} className="mt-1.5 h-10 w-full rounded-md border border-border bg-secondary px-3 text-sm"><option value="">None</option>{reportOptions.filter(r => !form.competition_id || r.competition_id === form.competition_id || r.id === form.report_id).map(r => <option key={r.id} value={r.id}>{r.title}</option>)}</select><p className="mt-1 text-xs text-muted-foreground">Shows the report's cover with Read and Download at the end of the story.</p></div>
                     <div><Label className="text-xs text-muted-foreground">Match ID (optional)</Label><Input value={form.match_id || ""} onChange={e => update("match_id", e.target.value)} className="mt-1.5 bg-secondary border-border font-mono text-xs" placeholder="From the match page address" /><p className="mt-1 text-xs text-muted-foreground">Shows the live scorecard at the top of the story.</p></div>
                   </div>
                 </div>

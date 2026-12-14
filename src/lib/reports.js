@@ -35,6 +35,13 @@ export async function getReport(slug) {
   return data;
 }
 
+export async function getReportById(id) {
+  if (!id) return null;
+  const { data, error } = await supabase.from('report_documents').select(COLUMNS).eq('id', id).eq('status', 'published').maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 // Organiser view: every report (drafts too) for the competitions they manage. RLS limits drafts to managers.
 export async function listManagedReports(competitionIds = []) {
   if (!competitionIds.length) return [];
