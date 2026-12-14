@@ -36,7 +36,7 @@ In Supabase Edge Function secrets, set the following. Do not paste secret values
 | --- | --- |
 | META_APP_ID | Meta developer app ID |
 | META_APP_SECRET | Meta developer app secret |
-| META_GRAPH_VERSION | v27.0, or a supported version you have tested |
+| META_GRAPH_VERSION | v26.0 (default), or a supported version you have tested |
 | SOCIAL_TOKEN_KEY | A base64-encoded random 32-byte AES key |
 | SOCIAL_WORKER_SECRET | A separate random high-entropy secret for the scheduled worker |
 

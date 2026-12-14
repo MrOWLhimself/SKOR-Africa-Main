@@ -3,7 +3,7 @@ const env = (k: string) => Deno.env.get(k) || '';
 const base = env('SUPABASE_URL');
 const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY') || JSON.parse(env('SUPABASE_SECRET_KEYS') || '{}').default;
 const db = createClient(base, serviceKey);
-const graph = `https://graph.facebook.com/${env('META_GRAPH_VERSION') || 'v27.0'}`;
+const graph = `https://graph.facebook.com/${env('META_GRAPH_VERSION') || 'v26.0'}`;
 const callback = `${base}/functions/v1/newsroom-social`;
 const site = 'https://skor.africa';
 const cors = {'Access-Control-Allow-Origin':site,'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, GET, OPTIONS','Vary':'Origin'};
@@ -113,8 +113,8 @@ Deno.serve(async(req)=>{
    const state=crypto.randomUUID()+crypto.randomUUID();
    await checked(db.from('social_oauth_sessions').delete().lt('expires_at',new Date().toISOString()));
    await checked(db.from('social_oauth_sessions').insert({state_hash:await hash(state),user_id:actor.id,expires_at:new Date(Date.now()+600000).toISOString()}));
-   const p=new URLSearchParams({client_id:env('META_APP_ID'),redirect_uri:callback,state,response_type:'code',config_id:env('META_CONFIG_ID')||'1207739351941392'});
-   return json({url:`https://www.facebook.com/${env('META_GRAPH_VERSION')||'v27.0'}/dialog/oauth?${p}`});
+   const p=new URLSearchParams({client_id:env('META_APP_ID'),redirect_uri:callback,state,response_type:'code',override_default_response_type:'true',config_id:env('META_CONFIG_ID')||'1207739351941392'});
+   return json({url:`https://www.facebook.com/${env('META_GRAPH_VERSION')||'v26.0'}/dialog/oauth?${p}`});
   }
   if(['pages','select'].includes(body.action)) {
    publisher(); const stateHash=await hash(String(body.session||''));
