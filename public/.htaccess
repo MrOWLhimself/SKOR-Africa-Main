@@ -107,7 +107,7 @@
   Header always set X-Robots-Tag "noindex, nofollow" "expr=%{REQUEST_URI} =~ m#^/newsroom/preview/# || %{THE_REQUEST} =~ m#^[A-Z]+\s+/newsroom/preview/#"
   Header always set X-Content-Type-Options "nosniff"
   # Point agents at the plain-text site guide (RFC 8288).
-  Header always set Link "</llms.txt>; rel=\"describedby\"; type=\"text/plain\", </sitemap.xml>; rel=\"sitemap\"" "expr=%{THE_REQUEST} =~ m#^[A-Z]+\s+/(\?\S*)?\s#"
+  Header always set Link '</llms.txt>; rel="describedby"; type="text/plain", </sitemap.xml>; rel="sitemap"' "expr=%{THE_REQUEST} =~ m#^[A-Z]+\s+/(\?\S*)?\s#"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=(self)"
   # Block other sites from framing SKOR pages (clickjacking), except the

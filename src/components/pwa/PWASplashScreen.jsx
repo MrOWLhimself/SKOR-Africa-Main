@@ -10,14 +10,22 @@ export default function PWASplashScreen() {
     } catch { return "done"; }
   });
 
+  // Each phase owns its own timer. (One effect keyed on phase used to cancel the "done" timer when the
+  // phase moved to "out", leaving an invisible full-screen layer that swallowed every tap.)
   useEffect(() => {
     if (phase !== "in") return undefined;
-    try { sessionStorage.setItem("skor_pwa_splash_seen", "1"); } catch { setPhase("done"); return undefined; }
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const out = setTimeout(() => setPhase("out"), reduced ? 500 : 1150);
-    const done = setTimeout(() => setPhase("done"), reduced ? 650 : 1550);
-    return () => { clearTimeout(out); clearTimeout(done); };
+    try { sessionStorage.setItem("skor_pwa_splash_seen", "1"); } catch { /* storage blocked: still dismiss below */ }
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const t = setTimeout(() => setPhase("out"), reduced ? 500 : 1150);
+    return () => clearTimeout(t);
   }, [phase]);
+  useEffect(() => {
+    if (phase !== "out") return undefined;
+    const t = setTimeout(() => setPhase("done"), 400);
+    return () => clearTimeout(t);
+  }, [phase]);
+  // Safety net: whatever happens, the splash is gone after 4 seconds.
+  useEffect(() => { const t = setTimeout(() => setPhase("done"), 4000); return () => clearTimeout(t); }, []);
 
   if (phase === "done") return null;
 
@@ -25,7 +33,7 @@ export default function PWASplashScreen() {
     <div
       aria-hidden="true"
       className="skor-splash fixed inset-0 z-[9999] flex flex-col items-center justify-center"
-      style={{ opacity: phase === "out" ? 0 : 1, transition: "opacity .4s ease" }}
+      style={{ opacity: phase === "out" ? 0 : 1, pointerEvents: phase === "out" ? "none" : "auto", transition: "opacity .4s ease" }}
     >
       <style>{`
         .skor-splash{background:radial-gradient(110% 60% at 50% 38%,rgba(191,254,0,.14),transparent 62%),#070B08}
