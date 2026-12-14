@@ -53,11 +53,15 @@
   # in server-rendered HTML, so indexing and AI answers do not depend on React execution.
   RewriteCond %{HTTP_USER_AGENT} (Googlebot|Mediapartners-Google|AdsBot-Google|Google-InspectionTool|GoogleOther|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|OAI-SearchBot|ChatGPT-User|GPTBot|ClaudeBot|Meta-ExternalAgent|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|YouBot|MistralAI-User|DuckAssistBot) [NC]
   RewriteCond %{REQUEST_URI} !^/(assets/|seo-render\.php|social-meta\.php|social-card\.php|tournament-redirect\.php|ads\.txt|sitemap\.xml|news-sitemap\.xml|robots\.txt|llms\.txt|favicon\.png|icon-[0-9]+\.png) [NC]
+  RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^(.*)$ /seo-render.php?path=/$1 [END,QSA]
   # Social networks do not execute the React metadata update. Give their
   # crawlers server-rendered Open Graph and Twitter tags for the exact URL.
   RewriteCond %{HTTP_USER_AGENT} (facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|Pinterest|SkypeUriPreview|vkShare) [NC]
   RewriteCond %{REQUEST_URI} !^/(assets/|social-meta\.php|social-card\.php|ads\.txt|sitemap\.xml|news-sitemap\.xml|robots\.txt|llms\.txt|favicon\.png|icon-[0-9]+\.png) [NC]
+  # Real files (images, PDFs, scripts) are always served as-is: Instagram fetches post images with
+  # the facebookexternalhit agent, and image search must receive the image, not a summary page.
+  RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^(.*)$ /social-meta.php?path=/$1 [END,QSA]
   RewriteRule ^assets/ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
