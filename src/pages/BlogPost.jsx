@@ -1,4 +1,5 @@
 import { EditorialMasthead, EditorialFooter, EditorialCard, isMagazineStory } from './Newsroom';
+import { SAME_AS } from "@/lib/brand";
 import "@/components/newsroom/newsroomArticle.css";
 import React, { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
@@ -84,7 +85,7 @@ function buildSchema({ post, url, image, author, section, updates }) {
   const article = {
     "@type": isLive(post) || (post.is_live_blog && updates.length) ? "LiveBlogPosting" : "NewsArticle", "@id": `${url}#article`, headline: post.title, description,
     image: image ? [image] : [PUBLISHER_LOGO], datePublished: publishedAt(post), dateModified: post.updated_at || publishedAt(post), author: [authorNode],
-    publisher: { "@type": "NewsMediaOrganization", name: "SKOR Africa", url: SITE, publishingPrinciples: `${SITE}/editorial-policy`, correctionsPolicy: `${SITE}/editorial-policy#corrections`, logo: { "@type": "ImageObject", url: PUBLISHER_LOGO, width: 512, height: 512 } },
+    publisher: { "@type": "NewsMediaOrganization", name: "SKOR Africa", url: SITE, sameAs: SAME_AS, publishingPrinciples: `${SITE}/editorial-policy`, correctionsPolicy: `${SITE}/editorial-policy#corrections`, logo: { "@type": "ImageObject", url: PUBLISHER_LOGO, width: 512, height: 512 } },
     mainEntityOfPage: { "@type": "WebPage", "@id": url }, articleSection: section, keywords: post.seo_keywords || (post.tags || []).join(", ") || undefined,
     articleBody: String(post.content || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), wordCount: wordCount(post.content), inLanguage: "en", isAccessibleForFree: true,
   };

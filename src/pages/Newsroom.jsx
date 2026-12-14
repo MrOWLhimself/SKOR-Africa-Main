@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useMemo, useState } from 'react';
+import SocialLinks from '@/components/brand/SocialLinks';
+import { SAME_AS } from '@/lib/brand';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
@@ -24,7 +26,7 @@ const editions = {
 
 // Sections appear in the navigation only once they hold stories, so no link leads to an empty page.
 const SECTION_NAV = [['Football','Football'],['Match reports','Match Reports'],['Campus sport','Campus Sports'],['Grassroots','Grassroots'],['Basketball','Basketball'],['Athletics','Athletics'],['Transfers','Transfers'],['Features','Features'],['Interviews','Interviews'],["Women's sport","Women's Sport"],['International','International'],['Clubs','Clubs']];
-const NEWSMEDIA = {'@type':'NewsMediaOrganization','@id':`${SITE}/#newsroom`,name:'SKOR Africa',url:`${SITE}/newsroom`,logo:{'@type':'ImageObject',url:PUBLISHER_LOGO},
+const NEWSMEDIA = {'@type':'NewsMediaOrganization','@id':`${SITE}/#newsroom`,sameAs:SAME_AS,name:'SKOR Africa',url:`${SITE}/newsroom`,logo:{'@type':'ImageObject',url:PUBLISHER_LOGO},
  publishingPrinciples:`${SITE}/editorial-policy`,correctionsPolicy:`${SITE}/editorial-policy#corrections`,ethicsPolicy:`${SITE}/editorial-policy`,
  masthead:`${SITE}/editorial-policy#team`,actionableFeedbackPolicy:`${SITE}/report-error`,parentOrganization:{'@id':`${SITE}/#organization`}};
 
@@ -67,7 +69,7 @@ export function EditorialFooter(){
  return <div className="ed-wrap"><footer className="ed-footer ed-footer-full">
   <div className="ed-footer-brand"><Link to="/newsroom" className="ed-brand-name">SKOR<span> AFRICA</span><small>NEWSROOM</small></Link><p>Reporting on African sport from campus pitches to national leagues. Match reports are built from the official match record; stories by our reporters carry their name.</p>{index?.total>0&&<p className="ed-footer-stat"><strong>{n(index.total)}</strong> stories published · <strong>{n(index.matches)}</strong> matches on the record</p>}</div>
   {cols.map(([h, links]) => <nav key={h} aria-label={h}><h2>{h}</h2>{links.map(([label,url]) => <Link key={url} to={url}>{label}</Link>)}</nav>)}
-  <div className="ed-footer-base"><span>© {year} SKOR Africa. All rights reserved.</span><span>Sport has a story. We follow it.</span></div>
+  <div className="ed-footer-base"><span>© {year} SKOR Africa. All rights reserved.</span><SocialLinks className="ed-social" linkClassName="ed-social-link" size={17} /><span>Sport has a story. We follow it.</span></div>
  </footer></div>;
 }
 

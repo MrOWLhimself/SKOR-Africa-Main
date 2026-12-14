@@ -2,6 +2,7 @@ import { SPORT_ENGINES } from '@/data/sportEngines';
 import React from "react";
 import { Link } from "react-router-dom";
 import { MessageCircle } from "lucide-react";
+import SocialLinks from "@/components/brand/SocialLinks";
 
 function SkorLogo({ size = 24 }) {
   return (
@@ -106,7 +107,10 @@ export default function Footer({hideWaug = false}) {
         </div>
 
         <div className="pt-6 border-t border-white/8 flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between text-[11px] text-white/60">
-          <p>© 2026 Skôr Africa. Every Match. Every Player. Every Story.</p>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+            <p>© 2026 Skôr Africa. Every Match. Every Player. Every Story.</p>
+            <SocialLinks className="flex items-center gap-1 [--social-cut:#0b0b0b]" linkClassName="inline-flex h-11 w-11 items-center justify-center rounded-full text-white/70 hover:text-[#BFFE00] hover:bg-white/5 transition-colors" />
+          </div>
           <div className="flex flex-wrap gap-4">
             <Link to="/privacy" className="hover:text-white">Privacy</Link>
             <Link to="/terms" className="hover:text-white">Terms</Link>
