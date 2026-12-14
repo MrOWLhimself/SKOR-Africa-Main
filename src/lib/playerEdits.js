@@ -23,6 +23,8 @@ export async function uploadPlayerPhoto(file) {
 
 export const editClubPlayer = (clubId, playerId, changes, syncCompetitions = true) =>
   rpc('skor_club_edit_player', { p_club_id: clubId, p_player_id: playerId, p_changes: changes, p_sync_competitions: syncCompetitions });
+export const markPastPlayers = (clubId, playerIds, reason) =>
+  rpc('skor_club_mark_past_players', { p_club_id: clubId, p_player_ids: playerIds, p_reason: reason });
 export const editCompetitionEntry = (playerId, changes, reason = null) =>
   rpc('skor_edit_competition_entry', { p_player_id: playerId, p_changes: changes, p_reason: reason });
 export const listChangeRequests = (tournamentId, teamId = null, status = 'pending') =>

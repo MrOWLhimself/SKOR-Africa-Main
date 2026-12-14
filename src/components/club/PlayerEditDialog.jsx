@@ -12,6 +12,13 @@ const input = "mt-1 min-h-11 w-full rounded-xl border border-border bg-backgroun
  * mode "club": club squad entry (name, position, shirt, WhatsApp, email, photo, status) with optional copy to competitions.
  * mode "competition": one competition entry; when `locked` the change goes to the organiser for approval.
  */
+// Leaving players keep status "released"; the dialog offers the reason directly and the server maps it.
+const clubStatusValue = (p) => {
+  const s = String(p.status || "active").toLowerCase();
+  return s === "released" ? (p.departure_reason || "released") : s;
+};
+const PAST_REASONS = [["graduated", "Graduated (finished school)"], ["transferred", "Transferred to another club"], ["left", "Left the club"], ["retired", "Retired"]];
+
 export default function PlayerEditDialog({ mode = "club", player, clubId, locked = false, onClose, onSaved }) {
   const club = mode === "club";
   const [start, setStart] = useState(() => ({
@@ -19,7 +26,7 @@ export default function PlayerEditDialog({ mode = "club", player, clubId, locked
     position: player.position || "",
     jersey_number: player.jersey_number ?? "",
     player_phone: player.player_phone || "",
-    ...(club ? { player_email: player.player_email || "", status: String(player.status || "active").toLowerCase() } : {}),
+    ...(club ? { player_email: player.player_email || "", status: clubStatusValue(player) } : {}),
   }));
   const [f, setF] = useState(start);
   // Contacts are private: load them through the club-only function (the player list itself no longer carries them).
@@ -100,7 +107,7 @@ export default function PlayerEditDialog({ mode = "club", player, clubId, locked
             <label className="text-xs font-bold">Shirt number<input type="number" min={club ? 0 : 1} max={club ? 99 : 999} className={input} value={f.jersey_number} onChange={(e) => set("jersey_number", e.target.value)} /></label>
             <label className="text-xs font-bold">WhatsApp<input type="tel" className={input} value={f.player_phone} onChange={(e) => set("player_phone", e.target.value)} placeholder="080..." /></label>
             {club && <label className="text-xs font-bold">Email<input type="email" className={input} value={f.player_email} onChange={(e) => set("player_email", e.target.value)} placeholder="player@example.com" /></label>}
-            {club && <label className="text-xs font-bold">Status<select className={input} value={f.status} onChange={(e) => set("status", e.target.value)}><option value="active">Active</option><option value="injured">Injured</option><option value="released">Released (left the club)</option></select></label>}
+            {club && <label className="text-xs font-bold">Status<select className={input} value={f.status} onChange={(e) => set("status", e.target.value)}><option value="active">Active</option><option value="injured">Injured</option>{start.status === "released" && <option value="released">Past player (no reason given)</option>}<optgroup label="Past player (stays on the club page)">{PAST_REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</optgroup></select><span className="mt-1 block text-[11px] font-normal text-muted-foreground">Past players leave the squad but stay listed on the club page with their record.</span></label>}
             <p className="flex items-center gap-1 text-[11px] text-muted-foreground sm:col-span-2"><Camera className="h-3 w-3" /> Tap the photo to replace it.</p>
           </div>
         </div>

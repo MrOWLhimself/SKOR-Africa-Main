@@ -33,7 +33,7 @@ async function loadLegacyClubData(club) {
   }
   const teams = dedupe([...(directTeams || []), ...registeredTeams], t => t.id);
   const teamIds = teams.map(t => t.id);
-  if (!teamIds.length) return { teams: [], players: [], matches: [], registrations: [], history: { rows: [], totals: {}, relatedMatches: [] } };
+  if (!teamIds.length) return { teams: [], players: [], pastPlayers: [], matches: [], registrations: [], history: { rows: [], totals: {}, relatedMatches: [] } };
 
   const publicPlayerColumns = 'id,team_id,player_id,profile_id,display_name,photo_url,position,jersey_number,status,goals,assists,appearances';
   const tournamentPlayerColumns = 'id,team_id,profile_id,display_name,photo_url,position,jersey_number,goals,assists,appearances';
@@ -49,13 +49,39 @@ async function loadLegacyClubData(club) {
     tournamentIds.length ? Promise.all(tournamentIds.map(id => getPublicSportsRow('tournaments', { id }))).then(data => ({ data: data.filter(Boolean) })) : Promise.resolve({ data: [] }),
   ]);
 
-  const activePlayers = [...(clubPlayers || []), ...(teamPlayers || []), ...(tournamentPlayers || [])]
-    .filter(p => String(p.status || '').toLowerCase() !== 'released');
+  const squadRows = [...(clubPlayers || []), ...(teamPlayers || [])];
+  const isReleased = p => String(p.status || '').toLowerCase() === 'released';
+  const isCurrent = p => ['active', 'injured'].includes(String(p.status || 'active').toLowerCase());
+  // A past player (graduated, transferred, left) is someone whose club squad entry is released and who has no
+  // current entry. Their old competition entries stay as their record but no longer count as the current squad.
+  const nameKey = p => slugify(p.display_name || '');
+  const currentProfiles = new Set(squadRows.filter(isCurrent).map(p => p.profile_id).filter(Boolean));
+  const currentNames = new Set(squadRows.filter(isCurrent).map(nameKey).filter(Boolean));
+  const pastRows = squadRows.filter(p => isReleased(p) && !(p.profile_id && currentProfiles.has(p.profile_id)) && !currentNames.has(nameKey(p)));
+  const pastProfiles = new Set(pastRows.map(p => p.profile_id).filter(Boolean));
+  const pastNames = new Set(pastRows.map(nameKey).filter(Boolean));
+  const isPast = p => (p.profile_id && pastProfiles.has(p.profile_id)) || pastNames.has(nameKey(p));
+  const activePlayers = [...squadRows, ...(tournamentPlayers || [])]
+    .filter(p => !isReleased(p) && !isPast(p));
   const players = dedupe(activePlayers, p => p.profile_id || p.player_id || `${slugify(p.display_name)}-${p.jersey_number ?? ''}` || p.id);
+  // Only players the club marked with a leaving reason are listed publicly; older removals (roster clean-ups) stay hidden.
+  const pastPlayers = dedupe(pastRows.filter(p => p.departure_reason), p => p.profile_id || nameKey(p) || p.id).map(p => {
+    const entries = (tournamentPlayers || []).filter(t => (p.profile_id && t.profile_id === p.profile_id) || nameKey(t) === nameKey(p));
+    const sum = k => entries.reduce((n, t) => n + (Number(t[k]) || 0), 0);
+    return {
+      ...p,
+      photo_url: p.photo_url || entries.find(t => t.photo_url)?.photo_url || null,
+      position: p.position || entries.find(t => t.position)?.position || null,
+      goals: Math.max(sum('goals'), Number(p.goals) || 0),
+      assists: Math.max(sum('assists'), Number(p.assists) || 0),
+      appearances: Math.max(sum('appearances'), Number(p.appearances) || 0),
+      competitions: new Set(entries.map(t => t.team_id)).size,
+    };
+  }).sort((a, b) => String(b.released_date || '').localeCompare(String(a.released_date || '')) || String(a.display_name || '').localeCompare(String(b.display_name || '')));
   const matches = dedupe([...(homeMatches || []), ...(awayMatches || [])], m => m.id)
     .sort((a, b) => new Date(b.match_date || 0) - new Date(a.match_date || 0));
   const history = aggregateClubHistory({ club, teams, standings: standings || [], matches, tournaments: tournaments || [], teamRegistrations: registrations || [] });
-  return { teams, players, matches, registrations: registrations || [], tournaments: tournaments || [], history };
+  return { teams, players, pastPlayers, matches, registrations: registrations || [], tournaments: tournaments || [], history };
 }
 
 async function resolvePublicClub(slug) {
@@ -165,6 +191,7 @@ export async function getPublicClubSite(slug) {
     squads: publicSquads,
     members: publicMembers,
     players,
+    past_players: legacy.pastPlayers || [],
     staff,
     external_matches: publicMatches,
     documents,

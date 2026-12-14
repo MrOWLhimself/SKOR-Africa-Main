@@ -148,6 +148,44 @@ function PlayerCard({ member, player, accent }) {
   );
 }
 
+const PAST_LABEL = { graduated: "Graduated", transferred: "Transferred", left: "Left", retired: "Retired" };
+
+function PastPlayers({ list, accent }) {
+  if (!list?.length) return null;
+  return (
+    <section aria-labelledby="past-players-heading">
+      <div className="mb-2 flex items-center gap-3">
+        <History style={{ color: accent }} />
+        <h3 id="past-players-heading" className="text-2xl font-black">Past players</h3>
+        <span className="text-sm text-white/30">{list.length}</span>
+      </div>
+      <p className="mb-4 text-sm text-white/40">Players who graduated, transferred or left, kept here for the record.</p>
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {list.map((p) => {
+          const year = String(p.released_date || "").slice(0, 4);
+          const record = [p.appearances ? `${p.appearances} apps` : "", p.goals ? `${p.goals} goals` : "", p.assists ? `${p.assists} assists` : ""].filter(Boolean).join(" · ");
+          return (
+            <li key={p.id} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[.02] p-3">
+              <div className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-black/30">
+                {p.photo_url ? <img src={p.photo_url} alt="" loading="lazy" className="h-full w-full object-cover object-top grayscale" /> : <Users className="h-5 w-5 text-white/15" />}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-bold">
+                  <EntityLink type="player" id={p.profile_id || p.player_id || p.id} profileId={p.profile_id} name={p.display_name || "Player"} />
+                </p>
+                <p className="truncate text-xs text-white/40">
+                  {[p.position, `${PAST_LABEL[p.departure_reason] || "Left"}${year ? ` ${year}` : ""}`].filter(Boolean).join(" · ")}
+                </p>
+                {record && <p className="truncate text-[11px] text-white/30">{record}</p>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export default function ClubPublicSiteV36({ overrideSlug } = {}) {
   const params = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1029,6 +1067,7 @@ export default function ClubPublicSiteV36({ overrideSlug } = {}) {
                     text="Player records will appear after they are linked to this club."
                   />
                 )}
+                {!selectedTeamId && <PastPlayers list={data.past_players} accent={primary} />}
               </div>
             </SectionHeading>
           )}
