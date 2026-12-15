@@ -201,7 +201,7 @@ const MATCH_WRITE_FIELDS = new Set([
   'ticket_link','is_public','organizer_id','post_match_report'
 ]);
 
-async function normalizeWritePayload(table, payload = {}) {
+async function normalizeWritePayload(table, payload = {}, { isInsert = false } = {}) {
   let body = Object.fromEntries(Object.entries(payload || {})
     .filter(([,v]) => v !== undefined)
     .map(([k,v]) => [translateField(k), v]));
@@ -219,11 +219,16 @@ async function normalizeWritePayload(table, payload = {}) {
   if (TABLES_WITH_CREATED_BY.has(table)) {
     // Never forward an email into a UUID ownership column. Older legacy entity SDK UI
     // code frequently used `created_by: user.email`; Supabase uses auth UUIDs.
-    if (typeof body.created_by === 'string' && body.created_by.includes('@')) {
+    if (!isInsert && typeof body.created_by === 'string' && body.created_by.includes('@')) {
+      delete body.created_by;
+    } else if (typeof body.created_by === 'string' && body.created_by.includes('@')) {
       if (!user?.id) throw new Error('Ownership write requires an authenticated user ID.');
       body.created_by = user.id;
     }
-    if (!body.created_by && user?.id) body.created_by = user.id;
+    // Ownership defaults only on insert. Defaulting on update silently handed
+    // the row to whoever edited it (an admin edit reverted an approved transfer).
+    if (isInsert && !body.created_by && user?.id) body.created_by = user.id;
+    if (!isInsert && 'created_by' in body && !body.created_by) delete body.created_by;
   }
   return body;
 }
@@ -307,7 +312,7 @@ function buildEntityClient(table) {
       // way filter() already does -- create()/update() never applied this,
       // so any payload using the old names was silently rejected by
       // Postgres with a 400 (unknown column) instead of actually saving.
-      const body = await normalizeWritePayload(table, payload);
+      const body = await normalizeWritePayload(table, payload, { isInsert: true });
       const { data, error } = await supabase.from(table).insert(body).select(await readColumns(table)).single();
       if (error) throw error;
       const growthEvents = {
