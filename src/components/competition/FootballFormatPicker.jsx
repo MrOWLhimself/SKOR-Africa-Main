@@ -64,6 +64,8 @@ export default function FootballFormatPicker({ value, onChange, disabled = false
           <L label="Sin bin (minutes)"><input type="number" min="1" max="20" className={input} value={rules.sin_bin_minutes ?? ""} placeholder="Not used" onChange={(e) => set("sin_bin_minutes", num(e.target.value))} disabled={disabled} /></L>
           <L label="After a red card"><select className={input} value={rules.red_card_replacement || "none"} onChange={(e) => set("red_card_replacement", e.target.value)} disabled={disabled}>
             <option value="none">Team plays short</option><option value="after_minutes:2">Replace after 2 minutes</option><option value="after_goal_conceded">Replace after conceding</option></select></L>
+          <L label="Shootout takers"><select className={input} value={rules.penalty_takers || (rules.sub_mode === "rolling" ? "on_pitch" : "squad")} onChange={(e) => set("penalty_takers", e.target.value)} disabled={disabled}>
+            <option value="on_pitch">Players on the pitch at the final whistle</option><option value="squad">Anyone in the matchday squad</option></select></L>
           <L label="Shapes (outfield players)"><input className={input} value={(rules.formations || []).join(", ")} placeholder="e.g. 2-1, 1-2" disabled={disabled}
             onChange={(e) => set("formations", e.target.value.split(",").map((s) => s.trim()).filter((s) => /^\d(-\d){0,3}$/.test(s)))} /></L>
         </div>

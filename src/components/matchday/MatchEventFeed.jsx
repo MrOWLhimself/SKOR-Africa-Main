@@ -1,4 +1,6 @@
 import React from "react";
+import { collapseRollingSubs } from "@/lib/rollingSubs";
+import { useFormatRules } from "@/lib/footballFormats";
 import { eventTypeLabel } from "@/lib/goalTypes";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { deleteEvent as deleteMatchEventById } from "@/services/data/eventService";
@@ -22,9 +24,14 @@ const EVENT_COLORS = {
   foul: "#FFA726", injury: "#EF5350",
 };
 
+
 export default function MatchEventFeed({ match, tournamentId, isOrganizer }) {
   const qc = useQueryClient();
-  const { data: events = [] } = useMatchEvents(match?.id, { isLive: match?.status === "Live" });
+  const { data: rawEvents = [] } = useMatchEvents(match?.id, { isLive: match?.status === "Live" });
+  const { data: formatRules } = useFormatRules(tournamentId || match?.tournament_id);
+  // Rolling formats fold swaps into one "Substitutions (n)" row; organisers still see every swap to correct it.
+  const rolling = formatRules?.sub_mode === "rolling" && !formatRules?.legacy && !isOrganizer;
+  const events = rolling ? collapseRollingSubs(rawEvents) : rawEvents;
 
   const deleteEvent = useMutation({
     mutationFn: async (ev) => {
@@ -86,7 +93,7 @@ export default function MatchEventFeed({ match, tournamentId, isOrganizer }) {
 
         {/* Details */}
         <div className={`flex-1 ${isHome ? "text-left" : "text-right"}`}>
-          <p className="text-sm font-semibold text-white">{ev.event_type === 'substitution' ? 'In: ' : ''}{ev.player_name}</p>
+          <p className="text-sm font-semibold text-white">{ev.event_type === 'substitutions_summary' ? `Substitutions (${ev.summary_count})` : <>{ev.event_type === 'substitution' ? 'In: ' : ''}{ev.player_name}</>}</p>
           {ev.related_player_name && (
             <p className="text-xs" style={{ color: "rgba(255,255,255,0.4)" }}>
               {ev.event_type === "assist" ? "for " : ev.event_type === 'substitution' ? 'Out: ' : "↔ "}{ev.related_player_name}

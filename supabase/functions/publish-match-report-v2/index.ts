@@ -18,7 +18,7 @@ async function uniqueSlug(base:string,matchId:string){
 async function generate(matchId:string,{rebuild=false}={}){
   const {data:match,error}=await db.from('matches').select('*').eq('id',matchId).single(); if(error||!match)throw new Refusal('Match not found',404);
   if(String(match.status||'').toLowerCase()!=='completed'||String(match.publication_status||'').toUpperCase()!=='PUBLISHED')throw new Refusal('Publish the completed match result before generating a report');
-  const {data:tournament,error:tournamentError}=await db.from('tournaments').select('id,name,logo_url,sport,victory_points,draw_points,defeat_points,period_duration_minutes,regulation_periods,players_on_field').eq('id',match.tournament_id).maybeSingle();
+  const {data:tournament,error:tournamentError}=await db.from('tournaments').select('id,name,logo_url,sport,victory_points,draw_points,defeat_points,period_duration_minutes,regulation_periods,players_on_field,football_format_code,format_overrides').eq('id',match.tournament_id).maybeSingle();
   if(tournamentError)throw tournamentError;
   const [{data:events,error:eventsError},{data:review,error:reviewError}]=await Promise.all([db.from('match_events').select('*').eq('match_id',matchId).in('status',OK).order('minute'),db.from('match_completion_reviews').select('*').eq('match_id',matchId).maybeSingle()]);
   if(eventsError)throw eventsError;

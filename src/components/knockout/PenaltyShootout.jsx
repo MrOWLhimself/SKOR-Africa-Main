@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { X, Plus, Check } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { skor } from "@/api/skorClient";
+import { useFormatRules } from "@/lib/footballFormats";
 
 function KickRow({ kick, onUpdate, players = [] }) {
   const [isManual, setIsManual] = useState(false);
@@ -69,7 +70,20 @@ function KickRow({ kick, onUpdate, players = [] }) {
   );
 }
 
-export default function PenaltyShootout({ homeTeam, awayTeam, onConfirm, onClose }) {
+export default function PenaltyShootout({ homeTeam, awayTeam, onConfirm, onClose, matchId = null, tournamentId = null }) {
+  const { data: formatRules } = useFormatRules(tournamentId);
+  // Rolling formats default to the players on the pitch at the final whistle (organiser option penalty_takers).
+  const onPitchOnly = (formatRules?.penalty_takers || (formatRules?.sub_mode === "rolling" && !formatRules?.legacy ? "on_pitch" : "squad")) === "on_pitch";
+  const [showAll, setShowAll] = useState(false);
+  const { data: onPitch = null } = useQuery({
+    queryKey: ["pen-on-pitch", matchId], enabled: !!matchId && onPitchOnly,
+    queryFn: async () => {
+      const { data, error } = await skor.supabase.from("match_lineup_players").select("team_id,tournament_player_id,player_id,display_name,is_starting,subbed_in_minute,subbed_out_minute").eq("match_id", String(matchId));
+      if (error) throw error;
+      return new Set((data || []).filter((r) => (r.is_starting || r.subbed_in_minute != null) && r.subbed_out_minute == null).map((r) => r.tournament_player_id || r.player_id));
+    },
+  });
+  const limit = (list) => (onPitchOnly && !showAll && onPitch?.size ? list.filter((p) => onPitch.has(p.id)) : list);
   const makeKicks = (count = 5) => Array.from({ length: count }, (_, i) => ({ kick_number: i + 1, taker_name: "", scored: false }));
   const [homeKicks, setHomeKicks] = useState(makeKicks());
   const [awayKicks, setAwayKicks] = useState(makeKicks());
@@ -139,13 +153,19 @@ export default function PenaltyShootout({ homeTeam, awayTeam, onConfirm, onClose
             </div>
           </div>
 
+          {onPitchOnly && onPitch?.size > 0 && (
+            <label className="mb-3 flex items-center gap-2 text-xs" style={{ color: "rgba(255,255,255,0.6)" }}>
+              <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
+              Takers are the players on the pitch at the final whistle. Tick to choose from the whole squad.
+            </label>
+          )}
           <div className="grid grid-cols-2 gap-4">
             {/* Home kicks */}
             <div>
               <p className="text-xs font-bold mb-2" style={{ color: "#BFFE00" }}>{homeTeam.name}</p>
               <div className="divide-y" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
                 {homeKicks.map((k, i) => (
-                  <KickRow key={i} kick={k} onUpdate={val => updateKick(homeKicks, setHomeKicks, i, val)} players={homePlayers} />
+                  <KickRow key={i} kick={k} onUpdate={val => updateKick(homeKicks, setHomeKicks, i, val)} players={limit(homePlayers)} />
                 ))}
               </div>
               <button onClick={() => addKick(homeKicks, setHomeKicks)}
@@ -159,7 +179,7 @@ export default function PenaltyShootout({ homeTeam, awayTeam, onConfirm, onClose
               <p className="text-xs font-bold mb-2" style={{ color: "#BFFE00" }}>{awayTeam.name}</p>
               <div className="divide-y" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
                 {awayKicks.map((k, i) => (
-                  <KickRow key={i} kick={k} onUpdate={val => updateKick(awayKicks, setAwayKicks, i, val)} players={awayPlayers} />
+                  <KickRow key={i} kick={k} onUpdate={val => updateKick(awayKicks, setAwayKicks, i, val)} players={limit(awayPlayers)} />
                 ))}
               </div>
               <button onClick={() => addKick(awayKicks, setAwayKicks)}

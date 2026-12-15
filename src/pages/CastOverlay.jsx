@@ -126,10 +126,12 @@ function Panel({ snap, card, sponsorIdx }) {
     const team = snap[side];
     const players = (snap.lineups?.[side] || []);
     const starters = players.filter((p) => p.start);
-    const shown = starters.length ? starters : players;
+    // Rolling-sub formats: during play, show who is on the pitch right now.
+    const current = snap.rolling && /live/i.test(m.status || "") ? players.filter((p) => p.on) : [];
+    const shown = current.length ? current : starters.length ? starters : players;
     return (
       <div className="cx-panel cx-lineup">
-        <div className="cx-lineup-head"><Crest team={team} size={64} /><div><div className="cx-kicker">Starting lineup</div><strong>{team.name}</strong></div></div>
+        <div className="cx-lineup-head"><Crest team={team} size={64} /><div><div className="cx-kicker">{current.length ? "On the pitch" : "Starting lineup"}</div><strong>{team.name}</strong></div></div>
         {shown.length === 0 ? <p className="cx-empty">Lineup not submitted yet.</p> : (
           <ol className="cx-lineup-list">{shown.map((p, i) => <li key={`${p.name}${i}`}><span className="cx-no">{p.no ?? ""}</span>{p.name}{p.gk ? <em>GK</em> : null}{p.c ? <em>C</em> : null}</li>)}</ol>
         )}

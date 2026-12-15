@@ -13,6 +13,9 @@ import { changeCoreMatchPeriod, configureCoreMatchTiming, finishCoreMatch, start
 import CapturePopup from "@/components/matchdesk/CapturePopup";
 import AssistStep from "@/components/matchdesk/AssistStep";
 import LateLineupSheet from "@/components/matchdesk/LateLineupSheet";
+import RollingSubsBoard from "@/components/matchdesk/RollingSubsBoard";
+import SubsUsedBar from "@/components/matchdesk/SubsUsedBar";
+import { useFormatRules } from "@/lib/footballFormats";
 const BroadcastPanel = React.lazy(() => import("@/components/matchdesk/BroadcastPanel"));
 import BasketballStatDesk from "@/components/basketball/BasketballStatDesk";
 import SetSportStatDesk from "@/components/setsport/SetSportStatDesk";
@@ -137,7 +140,9 @@ function Desk({ matchId }) {
     queryFn: async () => { const { data, error } = await supabase.from("matches").select("*").eq("id", matchId).single(); if (error) throw error; return data; },
     refetchInterval: 5000,
   });
-  const { data: squads } = useQuery({ queryKey: ["match-desk-squads", matchId], enabled: !!match?.id, queryFn: () => loadSquads(match), refetchInterval: 30000 });
+  const { data: squads, dataUpdatedAt: squadsVersion } = useQuery({ queryKey: ["match-desk-squads", matchId], enabled: !!match?.id, queryFn: () => loadSquads(match), refetchInterval: 30000 });
+  const { data: formatRules } = useFormatRules(match?.tournament_id);
+  const rolling = formatRules?.sub_mode === "rolling" && !formatRules?.legacy;
   const { data: stats, refetch: refetchStats } = useQuery({ queryKey: ["match-desk-stats", matchId], enabled: !!match?.id && showStats, queryFn: () => loadMatchStats(match), refetchInterval: showStats ? 15000 : false });
   const { data: poss } = useQuery({ queryKey: ["match-desk-poss", matchId], enabled: !!match?.id, queryFn: () => getPossession(matchId), refetchInterval: 10000 });
   useQuery({
@@ -167,7 +172,7 @@ function Desk({ matchId }) {
   const players = squads?.players || [];
   const side = (teamId) => players.filter((p) => p.team_id === teamId);
 
-  const refresh = () => ["match-desk", "match-desk-poss", "match-desk-log", "match-desk-squads"].forEach((k) => qc.invalidateQueries({ queryKey: [k, matchId] }));
+  const refresh = () => ["match-desk", "match-desk-poss", "match-desk-log", "match-desk-squads", "match-desk-stints", "match-desk-subs-used"].forEach((k) => qc.invalidateQueries({ queryKey: [k, matchId] }));
 
   // Events captured while the connection was down are kept on this device and sent in order once it returns.
   useEffect(() => {
@@ -366,6 +371,10 @@ function Desk({ matchId }) {
           </div>
         </div>
       )}
+
+      {formatRules && !match.waug_event_id && (rolling
+        ? <RollingSubsBoard match={match} rules={formatRules} players={players} version={squadsVersion} clockSeconds={clock.totalSeconds} live={live} teamName={teamName} onRecorded={refresh} />
+        : <SubsUsedBar match={match} rules={formatRules} teamName={teamName} />)}
 
       {/* Armed status */}
       <div className="mx-auto mt-3 flex max-w-[1500px] flex-wrap items-center gap-2 px-4 text-sm">

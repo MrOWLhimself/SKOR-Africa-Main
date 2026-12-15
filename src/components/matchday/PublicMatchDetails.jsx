@@ -25,6 +25,9 @@ import {
 import { toast } from "sonner";
 import { trackCustomEvent } from "@/components/analytics/AnalyticsTracker";
 import usePersistentMatchClock from "@/hooks/usePersistentMatchClock";
+import PlayingTimePanel from "@/components/matchday/PlayingTimePanel";
+import { collapseRollingSubs } from "@/lib/rollingSubs";
+import { useFormatRules } from "@/lib/footballFormats";
 
 const AC = "#BFFE00";
 const EVENT_META = {
@@ -108,6 +111,19 @@ function MatchHero({ match, tournament }) {
 }
 
 function EventCard({ event, side }) {
+  if (event.event_type === "substitutions_summary") {
+    return (
+      <div className={`flex ${side === "home" ? "justify-start" : "justify-end"}`}>
+        <div className={`w-[92%] sm:w-[86%] rounded-xl border border-white/[0.07] bg-white/[0.035] px-3.5 py-3 flex items-center gap-3 ${side === "away" ? "flex-row-reverse text-right" : ""}`}>
+          <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-sm font-black" style={{ color: "#58d7ff", background: "#58d7ff12", border: "1px solid #58d7ff25" }}>↔</div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-white truncate">Substitutions ({event.summary_count})</p>
+            <p className="text-[9px] uppercase tracking-[.13em] font-black mt-0.5" style={{ color: "#58d7ff" }}>Rolling subs · see playing time</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const meta = EVENT_META[isFreeKickGoal(event) ? "free_kick_goal" : event.event_type] || { label: String(event.event_type || "Update").replaceAll("_", " "), icon: "•", color: "#fff" };
   return (
     <div className={`flex ${side === "home" ? "justify-start" : "justify-end"}`}>
@@ -162,8 +178,9 @@ function ShootoutPanel({ match }) {
   );
 }
 
-function EventsTimeline({ match, events }) {
+function EventsTimeline({ match, events: rawEvents, rolling = false }) {
   const [filter, setFilter] = useState("all");
+  const events = useMemo(() => (rolling ? collapseRollingSubs(rawEvents) : rawEvents), [rolling, rawEvents]);
   const filtered = events.filter((e) => {
     if (filter === "goals") return ["goal", "penalty_goal", "penalty", "own_goal"].includes(e.event_type);
     if (filter === "cards") return ["yellow_card", "red_card"].includes(e.event_type);
@@ -249,6 +266,8 @@ function StatsSidebar({ match, events, tournamentId }) {
 export default function PublicMatchDetails({ match, tournament, competition, user }) {
   const [tab, setTab] = useState(() => { try { return new URLSearchParams(window.location.search).get("tab") === "fan" ? "FAN ZONE" : "EVENTS"; } catch { return "EVENTS"; } });
   const tournamentId = match.tournament_id || tournament?.id;
+  const { data: formatRules } = useFormatRules(tournamentId);
+  const rolling = formatRules?.sub_mode === "rolling" && !formatRules?.legacy;
   const { data: events = [] } = useQuery({
     queryKey: ["public-match-detail-events", match.id],
     queryFn: () => skor.entities.MatchEvent.filter({ match_id: match.id }, "minute", 300),
@@ -282,7 +301,7 @@ export default function PublicMatchDetails({ match, tournament, competition, use
     </div>
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
       <TeamHeadToHead match={match}/>
-      {tab === "EVENTS" && <div className="grid lg:grid-cols-[minmax(0,1fr)_330px] gap-5"><div><div className="mb-5 flex flex-wrap items-center gap-2">{/completed|finished|ft|ended/i.test(match.status || "") && <ShareImageButton label="Share result image" render={() => renderResultCard({ competition: tournament?.name || competition?.name, round: match.round_name, home: match.home_team_name, away: match.away_team_name, homeScore: match.home_score, awayScore: match.away_score, status: match.awarded_decision ? 'AWARDED RESULT' : 'FULL TIME', goals: match.awarded_decision ? [] : approved.filter((e) => /goal/i.test(e.event_type || "") && !/shootout|miss/i.test(e.event_type || "")).map((e) => ({ side: /own/i.test(e.event_type || "") ? (e.team_id === match.home_team_id ? "away" : "home") : (e.team_id === match.home_team_id ? "home" : "away"), player: e.player_name, minute: e.minute })) })} title={`${match.home_team_name} ${match.home_score}-${match.away_score} ${match.away_team_name}`} url={`${window.location.origin}/matches/${encodeURIComponent(match.id)}?view=result`} filename="result.png" />}<SponsorStrip tournamentId={tournamentId} feature="fan_motm" /></div><div className="mb-5"><FanMatchJourney match={match} /></div><div className="mb-5"><FanMotmVote matchId={match.id} /></div><div className="mb-5"><MatchHighlights matchId={match.id} events={approved} /></div><EventsTimeline match={match} events={approved} /><ShootoutPanel match={match} /><RecordedMatchAnalysis match={match}/></div><StatsSidebar match={match} events={approved} tournamentId={tournamentId} /></div>}
+      {tab === "EVENTS" && <div className="grid lg:grid-cols-[minmax(0,1fr)_330px] gap-5"><div><div className="mb-5 flex flex-wrap items-center gap-2">{/completed|finished|ft|ended/i.test(match.status || "") && <ShareImageButton label="Share result image" render={() => renderResultCard({ competition: tournament?.name || competition?.name, round: match.round_name, home: match.home_team_name, away: match.away_team_name, homeScore: match.home_score, awayScore: match.away_score, status: match.awarded_decision ? 'AWARDED RESULT' : 'FULL TIME', goals: match.awarded_decision ? [] : approved.filter((e) => /goal/i.test(e.event_type || "") && !/shootout|miss/i.test(e.event_type || "")).map((e) => ({ side: /own/i.test(e.event_type || "") ? (e.team_id === match.home_team_id ? "away" : "home") : (e.team_id === match.home_team_id ? "home" : "away"), player: e.player_name, minute: e.minute })) })} title={`${match.home_team_name} ${match.home_score}-${match.away_score} ${match.away_team_name}`} url={`${window.location.origin}/matches/${encodeURIComponent(match.id)}?view=result`} filename="result.png" />}<SponsorStrip tournamentId={tournamentId} feature="fan_motm" /></div><div className="mb-5"><FanMatchJourney match={match} /></div><div className="mb-5"><FanMotmVote matchId={match.id} /></div><div className="mb-5"><MatchHighlights matchId={match.id} events={approved} /></div><EventsTimeline match={match} events={approved} rolling={rolling} />{rolling && <PlayingTimePanel match={match} nowSecond={((Number(match.match_minute) || 0) * 60) + (Number(match.match_clock_second) || 0)} />}<ShootoutPanel match={match} /><RecordedMatchAnalysis match={match}/></div><StatsSidebar match={match} events={approved} tournamentId={tournamentId} /></div>}
       {tab === "LINEUP" && <div className="max-w-4xl mx-auto"><MatchLineupTab match={match} tournamentId={tournamentId} isOrganizer={false} /></div>}
       {tab === "STATS" && <div className="mx-auto max-w-5xl"><StatsSidebar match={match} events={approved} tournamentId={tournamentId} /><MatchObserverAnalysis match={match}/></div>}
       {tab === "FAN ZONE" && <div className="max-w-3xl mx-auto space-y-5"><FanMotmVote matchId={match.id} /><BanterThread tournamentId={tournamentId} matchId={match.id} homeName={match.home_team_name} awayName={match.away_team_name} status={match.status} /></div>}

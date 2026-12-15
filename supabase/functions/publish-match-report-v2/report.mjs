@@ -101,6 +101,9 @@ export function buildContext({match:m,standings=[],tournamentMatches=[],seasonGo
  return out;
 }
 
+// Rolling-substitution formats (small-sided football): swaps are routine, so reports carry no sub-time sentences.
+const ROLLING_FORMATS=new Set(['3s','4s','5s','6s','7s','8s','futsal']);
+export function rollingSubs(t={}){const o=t.format_overrides||{};if(o.legacy)return false;return o.sub_mode?o.sub_mode==='rolling':ROLLING_FORMATS.has(t.football_format_code);}
 export function buildMatchNews({match:m,tournament:t={},competition:c={},events:input=[],nextFixtures=[],context=null,matchSlug=null,lineupCount=0,editionName=null}){
  const seed=m.id||`${m.home_team_name}-${m.away_team_name}-${m.match_date}`;
  const home=displayName(m.home_team_name)||'Home team',away=displayName(m.away_team_name)||'Away team';
@@ -111,7 +114,7 @@ export function buildMatchNews({match:m,tournament:t={},competition:c={},events:
  const rp=roundPhrase(m.round_name),final=isFinal(m),group=/group|league|pool/i.test(`${m.stage_type||''} ${m.stage||''}`);
  const cp=rp?`${rp} of ${C}`:C;
  const when=m.match_date&&date(m.match_date)?` on ${date(m.match_date)}`:'',venue=venueOf(m.venue),where=venue?` at ${venue}`:'';
- const events=input.filter(accepted),goals=events.filter(e=>['goal','penalty_goal','own_goal'].includes(e.event_type)&&!['PENALTIES','PENALTY_SHOOTOUT'].includes(String(e.period).toUpperCase())),cards=events.filter(e=>['yellow_card','red_card','second_yellow_red','second_yellow'].includes(e.event_type)),subs=events.filter(e=>e.event_type==='substitution');
+ const events=input.filter(accepted),goals=events.filter(e=>['goal','penalty_goal','own_goal'].includes(e.event_type)&&!['PENALTIES','PENALTY_SHOOTOUT'].includes(String(e.period).toUpperCase())),cards=events.filter(e=>['yellow_card','red_card','second_yellow_red','second_yellow'].includes(e.event_type)),subs=rollingSubs(t)?[]:events.filter(e=>e.event_type==='substitution');
  const capMin=num(m.period_duration_minutes||t.period_duration_minutes||45)*num(m.regulation_periods||t.regulation_periods||2)||90;
  const trustworthyTime=e=>e.minute!=null&&num(e.minute)>0&&num(e.minute)<=capMin+10&&!e.metadata?.time_requires_review&&e.metadata?.time_source!=='organizer_assigned_minute';
  const fullGoals=goals.filter(e=>scoringTeam(e,m)===m.home_team_id).length===hs&&goals.filter(e=>scoringTeam(e,m)===m.away_team_id).length===as;

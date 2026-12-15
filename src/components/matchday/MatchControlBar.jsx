@@ -251,7 +251,7 @@ export default function MatchControlBar({ match, onStatusChange, tournamentId })
     {showReturn && <ReturnToScheduleDialog match={match} busy={busy} onConfirm={returnToSchedule} onClose={() => setShowReturn(false)} />}
     {showChecklist && <FullTimeChecklist match={match} halfMinutes={halfMinutes} busy={busy} onConfirm={fullTime} onClose={() => setShowChecklist(false)} />}
     <ComprehensiveMatchResultModal open={showResultModal} onOpenChange={setShowResultModal} match={match} tournamentId={tournamentId} />
-    {showPenalties && <PenaltyShootout homeTeam={{ id: match.home_team_id, name: match.home_team_name }} awayTeam={{ id: match.away_team_id, name: match.away_team_name }} onConfirm={confirmPenalties} onClose={() => setShowPenalties(false)} />}
+    {showPenalties && <PenaltyShootout matchId={match.id} tournamentId={match.tournament_id} homeTeam={{ id: match.home_team_id, name: match.home_team_name }} awayTeam={{ id: match.away_team_id, name: match.away_team_name }} onConfirm={confirmPenalties} onClose={() => setShowPenalties(false)} />}
     </>
   );
 }
