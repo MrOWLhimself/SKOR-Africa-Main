@@ -1,8 +1,9 @@
 # Release v367: Instagram news bite card
 
 - New public/news-card.php: 1080×1350 JPEG for each published story (/news-card.php?slug=<slug>).
-  Cover photo, SKOR logo pill, QR code to the story, white headline card with date and a red section label
-  (NEWS BITE, MATCH REPORT, FEATURE, ANALYSIS, CAMPUS SPORT …), headline sized to fit in up to 4 lines,
+  Cover photo, SKOR logo pill, QR code to the story, lime (SKOR brand) card with date and a black section label
+  (NEWS BITE, MATCH REPORT, FEATURE, ANALYSIS, CAMPUS SPORT …), headline (up to 3 lines) and the story's subdeck
+  (subtitle, or excerpt; up to 4 lines), sized together to fit,
   footer with @skor.africa and skor.africa.
 - Fonts for server-drawn cards in public/fonts/card (Inter ExtraBold/SemiBold, Bebas Neue; OFL).
 - New edge function qr-matrix-v1 (deployed): returns the QR pattern for skor.africa links only.

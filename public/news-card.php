@@ -17,7 +17,7 @@ function fetchBytes(string $url, array $headers = []): string|false {
   return $code >= 200 && $code < 300 && is_string($data) ? $data : false;
 }
 $auth = ['apikey: ' . KEY, 'Authorization: Bearer ' . KEY, 'Accept: application/json'];
-$rows = fetchBytes(SB . '/rest/v1/blog_posts?select=title,slug,cover_image,cover_image_url,newsroom_section,published_at,status&status=ilike.published&slug=eq.' . rawurlencode($slug) . '&limit=1', $auth);
+$rows = fetchBytes(SB . '/rest/v1/blog_posts?select=title,subtitle,excerpt,slug,cover_image,cover_image_url,newsroom_section,published_at,status&status=ilike.published&slug=eq.' . rawurlencode($slug) . '&limit=1', $auth);
 $post = $rows ? (json_decode($rows, true)[0] ?? null) : null;
 if (!$post) { http_response_code(404); exit; }
 
@@ -59,25 +59,25 @@ function spaced($img, float $size, int $x, int $y, int $col, string $font, strin
 }
 
 // Logo (top left): white pill with the SKOR mark and wordmark.
-rrect($c, 56, 56, 170 + textW(50, $bebas, 'SKÔR AFRICA') + 40, 160, 52, $white);
+rrect($c, 56, 56, 138 + textW(36, $bebas, 'SKÔR AFRICA') + 30, 132, 38, $white);
 $mark = @imagecreatefrompng(__DIR__ . '/skor-mark.png');
-if ($mark) { imagecopyresampled($c, $mark, 78, 66, 0, 0, 78, 84, imagesx($mark), imagesy($mark)); imagedestroy($mark); }
-imagettftext($c, 50, 0, 170, 133, $ink, $bebas, 'SKÔR AFRICA');
+if ($mark) { imagecopyresampled($c, $mark, 74, 64, 0, 0, 56, 60, imagesx($mark), imagesy($mark)); imagedestroy($mark); }
+imagettftext($c, 36, 0, 138, 112, $ink, $bebas, 'SKÔR AFRICA');
 
 // QR to the story (top right).
 $url = 'https://skor.africa/news/' . $post['slug'];
 $qr = fetchBytes(SB . '/functions/v1/qr-matrix-v1?text=' . rawurlencode($url));
 $q = $qr ? json_decode($qr, true) : null;
 if (is_array($q) && !empty($q['size'])) {
-  $n = (int) $q['size']; $cell = max(3, (int) floor(132 / $n)); $qs = $cell * $n; $pad = 12;
+  $n = (int) $q['size']; $cell = max(3, (int) floor(100 / $n)); $qs = $cell * $n; $pad = 10;
   $x0 = $W - 56 - $qs - $pad * 2; $y0 = 56;
   rrect($c, $x0, $y0, $x0 + $qs + $pad * 2, $y0 + $qs + $pad * 2, 12, $white);
   for ($i = 0; $i < $n * $n; $i++) if ($q['modules'][$i] === '1') { $cx = $x0 + $pad + ($i % $n) * $cell; $cy = $y0 + $pad + intdiv($i, $n) * $cell; imagefilledrectangle($c, $cx, $cy, $cx + $cell - 1, $cy + $cell - 1, $ink); }
 }
 
 // Headline card.
-$cx1 = 76; $cx2 = $W - 76; $cy1 = 740; $cy2 = 1196;
-imagefilledrectangle($c, $cx1, $cy1, $cx2, $cy2, $white);
+$cx1 = 76; $cx2 = $W - 76; $cy1 = 700; $cy2 = 1196;
+imagefilledrectangle($c, $cx1, $cy1, $cx2, $cy2, $lime);
 $tz = new DateTimeZone('Africa/Lagos');
 $date = !empty($post['published_at']) ? (new DateTime((string) $post['published_at']))->setTimezone($tz)->format('M j Y') : '';
 imagettftext($c, 22, 0, $cx1 + 46, $cy1 + 66, $ink, $semi, $date);
@@ -86,22 +86,34 @@ $labels = ['news' => 'NEWS BITE', 'match reports' => 'MATCH REPORT', 'match repo
 $label = $labels[strtolower($sec)] ?? ($sec !== '' ? mb_strtoupper($sec) : 'NEWS BITE');
 $lw = 0; foreach (preg_split('//u', $label, -1, PREG_SPLIT_NO_EMPTY) as $ch) $lw += textW(20, $heavy, $ch) + 5;
 $lx2 = $cx2 - 46; $lx1 = $lx2 - $lw - 40;
-imagefilledrectangle($c, $lx1, $cy1 + 30, $lx2, $cy1 + 82, $red);
-spaced($c, 20, $lx1 + 22, $cy1 + 67, $white, $heavy, $label, 5);
+imagefilledrectangle($c, $lx1, $cy1 + 30, $lx2, $cy1 + 82, $ink);
+spaced($c, 20, $lx1 + 22, $cy1 + 67, $lime, $heavy, $label, 5);
 
-// Headline: largest size that fits in 4 lines.
+// Headline (up to 3 lines) and subdeck (up to 3 lines) share the card; sizes step down until both fit.
 $title = trim(preg_replace('/\s+/', ' ', (string) $post['title']));
+$deck = trim(preg_replace('/\s+/', ' ', strip_tags((string) (($post['subtitle'] ?? '') ?: ($post['excerpt'] ?? '')))));
 $maxW = ($cx2 - 46) - ($cx1 + 46);
-$wrap = static function (string $t, float $size) use ($heavy, $maxW): array {
+$wrap = static function (string $t, float $size, string $font) use ($maxW): array {
   $lines = []; $line = '';
-  foreach (explode(' ', $t) as $w) { $try = $line === '' ? $w : "$line $w"; if ($line !== '' && textW($size, $heavy, $try) > $maxW) { $lines[] = $line; $line = $w; } else $line = $try; }
+  foreach (explode(' ', $t) as $w) { $try = $line === '' ? $w : "$line $w"; if ($line !== '' && textW($size, $font, $try) > $maxW) { $lines[] = $line; $line = $w; } else $line = $try; }
   if ($line !== '') $lines[] = $line; return $lines;
 };
-$size = 52; $lines = $wrap($title, $size);
-foreach ([52, 48, 44, 40, 36, 33] as $s) { $size = $s; $lines = $wrap($title, $s); if (count($lines) <= 4) break; }
-if (count($lines) > 4) { $lines = array_slice($lines, 0, 4); $lines[3] = rtrim($lines[3], ' ,.:;') . '…'; }
-$lh = (int) round($size * 1.3); $ty = $cy1 + 150 + (int) ($size * 1.0);
-foreach ($lines as $l) { imagettftext($c, $size, 0, $cx1 + 46, $ty, $ink, $heavy, $l); $ty += $lh; }
+$clip = static function (array $lines, int $max): array { if (count($lines) <= $max) return $lines; $lines = array_slice($lines, 0, $max); $lines[$max - 1] = rtrim($lines[$max - 1], ' ,.:;-') . '…'; return $lines; };
+$top = $cy1 + 124; $bottom = $cy2 - 40; $room = $bottom - $top;
+$px = 96 / 72; // GD sizes are points; spacing below is in pixels.
+foreach ([[50, 25], [46, 24], [42, 23], [38, 22], [35, 21], [32, 20]] as [$hs, $ds]) {
+  $all = $wrap($title, $hs, $heavy); $hl = $clip($all, 3); $hh = (int) round($hs * $px * 1.14);
+  $dl = $deck !== '' ? $clip($wrap($deck, $ds, $semi), 4) : []; $dh = (int) round($ds * $px * 1.42);
+  $need = (int) ($hs * $px * 0.76) + (count($hl) - 1) * $hh + ($dl ? 40 + (int) ($ds * $px * 0.76) + (count($dl) - 1) * $dh + 8 : 0);
+  if (count($all) <= 3 && $need <= $room) break;
+}
+$ty = $top + (int) ($hs * $px * 0.76);
+foreach ($hl as $l) { imagettftext($c, $hs, 0, $cx1 + 46, $ty, $ink, $heavy, $l); $ty += $hh; }
+if ($dl) {
+  $dy = $ty - $hh + 30; imagefilledrectangle($c, $cx1 + 46, $dy, $cx1 + 110, $dy + 4, $ink);
+  $dy += 28 + (int) ($ds * $px * 0.76); $deckCol = imagecolorallocate($c, 34, 44, 8);
+  foreach ($dl as $l) { imagettftext($c, $ds, 0, $cx1 + 46, $dy, $deckCol, $semi, $l); $dy += $dh; }
+}
 
 // Footer: Instagram glyph + handle | site.
 $fy = 1282;
