@@ -23,6 +23,7 @@ import {
   imgUrl, imgSrcSet, fmtDate, athleteTitle, topHonour, isKeeper, isDefender, n,
 } from "@/lib/athlete";
 import "@/styles/athlete.css";
+import { formatLine, formatName, rateFor } from "@/lib/statsByFormat";
 
 // The player page for everyone (fans, teams, scouts): /athlete/<slug>[/<tab>]. One RPC (athlete_profile) feeds every tab.
 
@@ -306,7 +307,10 @@ function Overview(ctx) {
         {t.apps ? (
           <div className="ap-strip">{tiles.map((x) => <div key={x.label} className={`ap-tile ${x.hi ? "ap-tile--hi" : ""}`}><b className="ap-num">{x.value}</b><span>{x.label}</span></div>)}</div>
         ) : <p className="ap-empty">No official matches recorded{season === "all" ? " yet" : ` in ${season}`}.</p>}
+        {t.mixedFormats && <p className="ap-note">These numbers cover more than one format, so per-game rates are shown per format below.</p>}
       </section>
+
+      <ByFormat rows={data.by_format} />
 
       {form.length > 0 && (
         <section className="ap-card" aria-labelledby="ap-form-h">
@@ -342,6 +346,29 @@ function Overview(ctx) {
         </section>
       )}
     </>
+  );
+}
+
+/* Career split by football format: "4-a-side · 6 apps · 9 goals". Rates stay inside one format. */
+function ByFormat({ rows }) {
+  const list = (rows || []).filter((r) => n(r.apps) > 0);
+  if (!list.length || (list.length === 1 && (list[0].code === "11s" || !list[0].code))) return null;
+  return (
+    <section className="ap-card" aria-labelledby="ap-fmt-h">
+      <div className="ap-card-h"><h2 id="ap-fmt-h">By format</h2></div>
+      <ul className="ap-rows">
+        {list.map((r) => {
+          const rate = rateFor(r);
+          return (
+            <li key={r.code || "other"} style={{ padding: "10px 0", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              <span><b>{formatLine(r)}</b>{n(r.a) > 0 && <span style={{ color: "var(--muted)" }}> · {n(r.a)} assist{n(r.a) === 1 ? "" : "s"}</span>}</span>
+              {rate && <span className="ap-num" style={{ color: "var(--muted)" }}>{rate.value.toFixed(2)} goals {rate.label}</span>}
+            </li>
+          );
+        })}
+      </ul>
+      {list.some((r) => r.rolling) && <p className="ap-note">Rolling-substitution formats use goals per 20 minutes played, because players come on and off many times.</p>}
+    </section>
   );
 }
 
@@ -381,7 +408,7 @@ function CareerTable({ career, compact = false }) {
           <tbody>
             {rows.map((c) => (
               <tr key={`${c.tournament_id}-${c.team_id}`}>
-                <td>{c.tournament_slug ? <Link to={`/tournament/${c.tournament_slug}`}>{c.tournament}</Link> : <b>{c.tournament}</b>}<small>{[c.team, c.year].filter(Boolean).join(" · ")}</small></td>
+                <td>{c.tournament_slug ? <Link to={`/tournament/${c.tournament_slug}`}>{c.tournament}</Link> : <b>{c.tournament}</b>}<small>{[c.team, c.format && c.format !== "11s" ? formatName(c.format) : null, c.year].filter(Boolean).join(" · ")}</small></td>
                 {cols.map(([l, k, hi]) => <td key={l} className={`ap-num ${hi ? "hi" : ""}`}>{k === "rating" ? <span style={{ color: ratingColor(c.rating) === "#2A3135" ? "#9AA3A8" : ratingColor(c.rating), fontWeight: 800 }}>{val(c, k)}</span> : val(c, k)}</td>)}
               </tr>
             ))}
@@ -525,8 +552,14 @@ function CareerTab({ data, p }) {
   );
 }
 
-function StatsTab({ p, matches, kind }) {
+function StatsTab({ p, matches: allMatches, kind, data }) {
   const [per90, setPer90] = useState(false);
+  // Rates only within one format; the picker appears when the player has played in more than one.
+  const formats = useMemo(() => (data?.by_format || []).filter((r) => n(r.apps) > 0), [data]);
+  const [fmtPick, setFmtPick] = useState(null);
+  const fmt = formats.length > 1 ? (formats.find((f) => f.code === fmtPick) || formats[0]) : formats[0] || null;
+  const matches = useMemo(() => (formats.length > 1 && fmt ? allMatches.filter((m) => (m.format || null) === (fmt.code || null)) : allMatches), [allMatches, formats.length, fmt]);
+  const rateMins = fmt?.rolling ? 20 : 90;
   const { data: sport } = useQuery({ queryKey: ["player-sport-stats", p.id], enabled: !!p.id, staleTime: 300000, queryFn: async () => { const { data: d, error: e } = await supabase.rpc("skor_player_sport_stats", { p_profile_id: p.id }); return e ? null : d; } });
   const bySeason = useMemo(() => {
     const m = new Map();
@@ -534,7 +567,7 @@ function StatsTab({ p, matches, kind }) {
     return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([s, rows]) => ({ season: s, ...totalsOf(rows) }));
   }, [matches]);
   const all = { season: "Total", ...totalsOf(matches) };
-  const p90 = (v, mins) => (mins ? ((v * 90) / mins).toFixed(2) : "–");
+  const p90 = (v, mins) => (mins ? ((v * rateMins) / mins).toFixed(2) : "–");
   const cols = kind === "gk"
     ? [["Apps", "apps"], ["Mins", "mins"], ["CS", "cs"], ["Saves", "saves", true], ["Conc.", "conceded", true], ["Pens saved", "pens_saved"], ["MOTM", "motm"], ["Rtg", "rating"]]
     : [["Apps", "apps"], ["Starts", "starts"], ["Mins", "mins"], ["Goals", "g", true], ["Assists", "a", true], ...(kind === "def" ? [["CS", "cs"], ["Tackles", "tackles", true]] : []), ["Y", "y"], ["R", "r"], ["MOTM", "motm"], ["Rtg", "rating"]];
@@ -544,22 +577,25 @@ function StatsTab({ p, matches, kind }) {
       <section className="ap-card" aria-labelledby="ap-st-h">
         <div className="ap-card-h" style={{ flexWrap: "wrap" }}>
           <h2 id="ap-st-h">{kind === "gk" ? "Goalkeeping by season" : "Stats by season"}</h2>
-          <div className="ap-toggle" role="group" aria-label="Show totals or per 90 minutes">
+          <div className="ap-toggle" role="group" aria-label={`Show totals or per ${rateMins} minutes`}>
             <button type="button" aria-pressed={!per90} onClick={() => setPer90(false)}>Totals</button>
-            <button type="button" aria-pressed={per90} onClick={() => setPer90(true)}>Per 90</button>
+            <button type="button" aria-pressed={per90} onClick={() => setPer90(true)}>Per {rateMins}</button>
           </div>
         </div>
+        {formats.length > 1 && <div className="ap-pills" role="group" aria-label="Format" style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "0 0 12px" }}>
+          {formats.map((f) => <button key={f.code || "other"} type="button" className="ap-pill" aria-pressed={f.code === fmt?.code} onClick={() => setFmtPick(f.code)}>{f.name || formatName(f.code)}</button>)}
+        </div>}
         {bySeason.length ? (
           <div className="ap-table-wrap">
             <table className="ap-table">
-              <caption className="ap-sr">Official match stats per season{per90 ? ", rates per 90 minutes" : ""}</caption>
+              <caption className="ap-sr">Official match stats per season{fmt && formats.length > 1 ? `, ${fmt.name || formatName(fmt.code)}` : ""}{per90 ? `, rates per ${rateMins} minutes` : ""}</caption>
               <thead><tr><th scope="col">Season</th>{cols.map(([l]) => <th key={l} scope="col">{l}</th>)}</tr></thead>
               <tbody>{bySeason.map((r) => <tr key={r.season}><td><b>{r.season}</b></td>{cols.map(([l, k, rate]) => <td key={l} className="ap-num">{cell(r, k, rate)}</td>)}</tr>)}</tbody>
               {bySeason.length > 1 && <tfoot><tr><td>Total</td>{cols.map(([l, k, rate]) => <td key={l} className="ap-num">{cell(all, k, rate)}</td>)}</tr></tfoot>}
             </table>
           </div>
         ) : <p className="ap-empty">No official matches yet.</p>}
-        {per90 && <p className="ap-note">Per-90 rates use minutes recorded on the match sheet; matches without minutes are left out of the rate.</p>}
+        {per90 && <p className="ap-note">Per-{rateMins} rates use minutes recorded on the match sheet{fmt?.rolling ? " (exact time on the pitch for rolling substitutions)" : ""}; matches without minutes are left out of the rate.{formats.length > 1 ? " Rates are worked out within one format at a time." : ""}</p>}
       </section>
       {hasSportStats(sport) && <section className="ap-card"><PlayerSportsStats data={sport} /></section>}
     </>

@@ -5,6 +5,8 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { skor } from "@/api/skorClient";
 import { getPublicSportsRows } from "@/lib/publicSportsCatalog";
+import { supabase } from "@/lib/supabase";
+import { minsLabel, spellsLabel, stintTotals } from "@/lib/rollingSubs";
 
 const POS_COLOR={Goalkeeper:"#FF9800",Defender:"#4CAF50",Midfielder:"#2196F3",Forward:"#E53935"};
 const norm=v=>String(v||"").trim().toLowerCase().replace(/\s+/g," ");
@@ -27,7 +29,7 @@ function PlayerName({p,muted=false}){
  const cls=muted?"text-[12px] text-white/55 hover:text-[#BFFE00]":"text-[13px] font-semibold text-white hover:text-[#BFFE00]";
  return profile?<Link to={`/player/${profile}`} className={cls}>{p.display_name||"Player"}{p.is_captain?" (C)":""}</Link>:<span className={cls}>{p.display_name||"Player"}{p.is_captain?" (C)":""}</span>;
 }
-function Row({p,muted=false}){return <div className="mb-1 flex items-center gap-2.5 rounded-[10px] px-2.5 py-2" style={{background:muted?"rgba(255,255,255,.025)":"rgba(255,255,255,.04)"}}><span className="w-[22px] text-center text-sm" style={{fontFamily:"Bebas Neue",color:muted?"rgba(255,255,255,.35)":"#BFFE00"}}>{p.jersey_number||""}</span><span className="min-w-0 flex-1"><PlayerName p={p} muted={muted}/></span>{!muted&&p.position&&<span className="text-[11px]" style={{color:POS_COLOR[p.position]||"rgba(255,255,255,.35)"}}>{p.position}</span>}{p.subbed_in_minute&&<span className="text-[10px] text-green-400">↑{p.subbed_in_minute}'</span>}{p.subbed_out_minute&&<span className="text-[10px] text-orange-400">↓{p.subbed_out_minute}'</span>}</div>}
+function Row({p,muted=false,time=null,fullTime=false}){return <div className="mb-1 flex flex-wrap items-center gap-2.5 rounded-[10px] px-2.5 py-2" style={{background:muted?"rgba(255,255,255,.025)":"rgba(255,255,255,.04)"}}><span className="w-[22px] text-center text-sm" style={{fontFamily:"Bebas Neue",color:muted?"rgba(255,255,255,.35)":"#BFFE00"}}>{p.jersey_number||""}</span><span className="min-w-0 flex-1"><PlayerName p={p} muted={muted}/></span>{!muted&&p.position&&<span className="text-[11px]" style={{color:POS_COLOR[p.position]||"rgba(255,255,255,.35)"}}>{p.position}</span>}{time?<span className="text-right text-[10px] leading-tight text-white/55"><b className="text-[12px] text-white tabular-nums">{minsLabel(time.secs)}</b>{fullTime&&time.spells>0&&<><br/>{time.spells} {time.spells===1?"spell":"spells"} · {spellsLabel(time.list,true)}</>}</span>:<>{p.subbed_in_minute&&<span className="text-[10px] text-green-400">↑{p.subbed_in_minute}'</span>}{p.subbed_out_minute&&<span className="text-[10px] text-orange-400">↓{p.subbed_out_minute}'</span>}</>}</div>}
 function RegisteredMatchSquads({match,tournamentId}){
  const teamIds=[match.home_team_id,match.away_team_id].filter(Boolean);
  const query=useQuery({queryKey:["registered-match-squads",tournamentId,...teamIds],queryFn:async()=>{
@@ -46,6 +48,12 @@ function RegisteredMatchSquads({match,tournamentId}){
 export default function MatchLineupTab({match,tournamentId,isOrganizer}){
  const {data:lineups=[]}=useQuery({queryKey:["match-lineups",match?.id],queryFn:()=>skor.entities.MatchLineup.filter({match_id:match.id}).catch(()=>[]),enabled:!!match?.id,refetchInterval:["live","half time","halftime","half-time"].includes(String(match?.status||"").toLowerCase())?15000:false});
  const {data:rawPlayers=[]}=useQuery({queryKey:["match-lineup-players",match?.id],queryFn:()=>skor.entities.MatchLineupPlayer.filter({match_id:match.id},"order_index",160).catch(()=>[]),enabled:!!match?.id,refetchInterval:["live","half time","halftime","half-time"].includes(String(match?.status||"").toLowerCase())?15000:false});
+ // Rolling substitutions: after full time each player shows total minutes and spells (from the stints the server keeps).
+ const fullTime=/completed|finished|^ft$|full.?time|ended/i.test(String(match?.status||""));
+ const {data:stints=[]}=useQuery({queryKey:["public-match-stints",match?.id],enabled:!!match?.id,staleTime:60000,queryFn:async()=>{const {data,error}=await supabase.from("match_player_stints").select("player_id,player_name,team_id,role,on_second,off_second,ended_by,continues_previous").eq("match_id",match.id);if(error)return [];return data||[];}});
+ const rolling=stints.length>0;
+ const playTime=React.useMemo(()=>(rolling&&fullTime?stintTotals(stints,0):null),[rolling,fullTime,stints]);
+ const timeOf=p=>playTime?.get(String(p.tournament_player_id||""))||null;
  const lineupPlayers=React.useMemo(()=>{
   const canonical=new Set(rawPlayers.map(p=>`${p.team_id}:${norm(p.display_name)}`));
   const legacy=lineups.filter(p=>p.player_name&&!canonical.has(`${p.team_id}:${norm(p.player_name)}`)).map(p=>({
@@ -64,8 +72,9 @@ export default function MatchLineupTab({match,tournamentId,isOrganizer}){
   if(!lineup&&!players.length)return <div className="px-4 py-8 text-center text-[13px] text-white/30">Lineup not announced</div>;
   return <div><div className="mb-3 flex items-center justify-between"><p className="text-lg text-white" style={{fontFamily:"Bebas Neue,sans-serif"}}>{teamName}</p><div className="flex items-center gap-2">{lineup?.formation&&<span className="rounded-full border border-[#BFFE00]/20 bg-[#BFFE00]/10 px-2.5 py-1 text-[11px] font-bold text-[#BFFE00]">{lineup.formation}</span>}{players.length>0&&<LineupShareButton match={match} teamId={teamId} players={players} label="Share" className="!min-h-8 !px-2.5 !text-[11px]"/>}</div></div>
    {!hasStarterFlags&&players.length>0&&<><div className="mb-2 flex items-center justify-between"><p className="text-[9px] font-extrabold uppercase tracking-[.12em] text-white/30">Match squad</p><span className="text-[10px] text-white/30">Starting XI not supplied</span></div>{players.map(p=><Row key={p.id||`${p.display_name}-${p.jersey_number}`} p={p}/>)}</>}
-   {starters.length>0&&<><p className="mb-1.5 text-[9px] font-extrabold uppercase tracking-[.12em] text-white/30">Starting XI</p>{starters.map(p=><Row key={p.id||`${p.display_name}-${p.jersey_number}`} p={p}/>)}</>}
-   {subs.length>0&&<><p className="mb-1.5 mt-3 text-[9px] font-extrabold uppercase tracking-[.12em] text-white/30">Substitutes</p>{subs.map(p=><Row key={p.id||`${p.display_name}-${p.jersey_number}`} p={p} muted/>)}</>}
+   {starters.length>0&&<><p className="mb-1.5 text-[9px] font-extrabold uppercase tracking-[.12em] text-white/30">{starters.length===11?"Starting XI":`Starting ${starters.length}`}</p>{starters.map(p=><Row key={p.id||`${p.display_name}-${p.jersey_number}`} p={p} time={timeOf(p)} fullTime={fullTime}/>)}</>}
+   {subs.length>0&&<><p className="mb-1.5 mt-3 text-[9px] font-extrabold uppercase tracking-[.12em] text-white/30">{rolling?"Bench":"Substitutes"}</p>{subs.map(p=><Row key={p.id||`${p.display_name}-${p.jersey_number}`} p={p} muted time={timeOf(p)} fullTime={fullTime}/>)}</>}
+   {playTime&&<p className="mt-2 text-[10px] text-white/35">Rolling substitutions: minutes on the pitch and each spell.</p>}
   </div>;
  };
  return <>{isOrganizer&&<MatchStartListDownload matchId={match.id}/>}

@@ -35,7 +35,8 @@ export const networkAthletes = (filters = {}) => call('public_network_athletes',
   p_limit: filters.limit || 24, p_offset: filters.offset || 0,
 });
 export const networkRankings = (key = 'institution-football', period = null) => call('public_network_rankings', { p_methodology_key: key, p_period_key: period, p_limit: 50 });
-export const networkLeaderboard = (key = 'institution-football-goals', period = null) => call('public_network_leaderboard', { p_leaderboard_key: key, p_period_key: period, p_limit: 50 });
+// format: optional football format code ('4s', '11s'...) so leaderboards across competitions do not mix formats.
+export const networkLeaderboard = (key = 'institution-football-goals', period = null, format = null) => call('public_network_leaderboard', { p_leaderboard_key: key, p_period_key: period, p_limit: 50, ...(format ? { p_format: format } : {}) });
 export const trendingAthletes = (days = 30) => call('public_network_trending_athletes', { p_days: days, p_limit: 24 });
 export const institutionNetworkH2H = (left, right, sport = null) => call('public_institution_network_h2h', { p_left_slug: left, p_right_slug: right, p_sport_slug: sport });
 export const networkOpportunities = (filters = {}) => call('public_network_opportunities', { p_sport_slug: filters.sport || null, p_type: filters.type || null, p_limit: 24, p_offset: filters.offset || 0 });

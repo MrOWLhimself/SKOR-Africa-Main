@@ -75,17 +75,23 @@ export function contribution(m) {
 /** Totals from per-match rows (used for season filtering). */
 export function totalsOf(rows = []) {
   const t = { apps: 0, starts: 0, g: 0, a: 0, mins: 0, y: 0, r: 0, motm: 0, w: 0, d: 0, l: 0, cs: 0, saves: 0, conceded: 0, pens_saved: 0, tackles: 0, rated: 0, rsum: 0, gkApps: 0 };
+  const formats = new Set();
   for (const m of rows) {
+    formats.add(m.format || null);
     t.apps += 1; if (m.start) t.starts += 1;
-    t.g += n(m.g); t.a += n(m.a); t.mins += n(m.mins); t.y += n(m.y); t.r += n(m.r); if (m.motm) t.motm += 1;
+    t.g += n(m.g); t.a += n(m.a); t.mins += m.secs != null ? n(m.secs) / 60 : n(m.mins); t.y += n(m.y); t.r += n(m.r); if (m.motm) t.motm += 1;
     if (m.res === "W") t.w += 1; else if (m.res === "D") t.d += 1; else if (m.res === "L") t.l += 1;
     if (m.cs === true || n(m.cs) > 0) t.cs += 1;
     t.saves += n(m.saves); t.conceded += n(m.conceded); t.pens_saved += n(m.pens_saved); t.tackles += n(m.tackles);
     if (m.rating != null && m.rating !== "") { t.rated += 1; t.rsum += Number(m.rating); }
   }
   t.rating = t.rated ? t.rsum / t.rated : null;
-  t.minsPerGoal = t.g && t.mins ? Math.round(t.mins / t.g) : null;
-  t.goalsPerGame = t.apps ? t.g / t.apps : null;
+  t.mins = Math.round(t.mins);
+  // Rates are never mixed across football formats (Phase 4): a 4-a-side goal per game is not an 11-a-side one.
+  t.formats = formats.size;
+  t.mixedFormats = formats.size > 1;
+  t.minsPerGoal = !t.mixedFormats && t.g && t.mins ? Math.round(t.mins / t.g) : null;
+  t.goalsPerGame = !t.mixedFormats && t.apps ? t.g / t.apps : null;
   return t;
 }
 

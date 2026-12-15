@@ -134,9 +134,9 @@ export async function institutionPhase3Command(institutionId) {
   return data || {};
 }
 
-export async function publicInstitutionLeaderboards(slug, metric = 'goals', scopeType = 'institution', scopeId = null) {
+export async function publicInstitutionLeaderboards(slug, metric = 'goals', scopeType = 'institution', scopeId = null, format = null) {
   const resolved = await resolvePublicInstitutionSlug(slug);
-  const { data, error } = await supabase.rpc('public_institution_leaderboards', { p_slug: resolved.internal_slug, p_metric: metric, p_scope_type: scopeType, p_scope_id: scopeId, p_limit: 20 });
+  const { data, error } = await supabase.rpc('public_institution_leaderboards', { p_slug: resolved.internal_slug, p_metric: metric, p_scope_type: scopeType, p_scope_id: scopeId, p_limit: 20, ...(format ? { p_format: format } : {}) });
   if (error) throw error;
   return data || { metric, rows: [] };
 }

@@ -53,16 +53,20 @@ const exportRankingsCsv = (teams, scorers) => {
 };
 
 function FootballRankings() {
-  const [filters, setFilters] = useState({ search: '', competitionId: 'all', seasonId: 'all', scope: 'all' });
+  const [filters, setFilters] = useState({ search: '', competitionId: 'all', seasonId: 'all', scope: 'all', format: 'all' });
+  // Football format of each competition (Phase 4): rankings across competitions can be split by format.
+  const { data: tournamentFormats = [] } = useQuery({ queryKey: ['rankings-centre-formats'], staleTime: 300_000, queryFn: async () => { const { data, error } = await skor.supabase.from('tournaments').select('id,football_format_code').not('football_format_code', 'is', null); if (error) return []; return data || []; } });
+  const formatOptions = useMemo(() => [...new Set(tournamentFormats.map((t) => t.football_format_code))].sort((a, b) => (parseInt(a, 10) || 99) - (parseInt(b, 10) || 99)), [tournamentFormats]);
+  const formatTournamentIds = useMemo(() => (filters.format === 'all' ? null : tournamentFormats.filter((t) => t.football_format_code === filters.format).map((t) => String(t.id))), [tournamentFormats, filters.format]);
 
   const { data: standings = [], isLoading: loadingStandings } = useQuery({ queryKey: ['rankings-centre-standings'], queryFn: () => safeList('Standing', '-points', 300), staleTime: 60_000 });
   const { data: playerProfiles = [], isLoading: loadingProfiles } = useQuery({
     queryKey: ['rankings-centre-player-profiles-v2'],
     queryFn: () => getPublicSportsRows('player_profiles', {}, 500),
   });
-  const needsScopedRecords = filters.competitionId !== 'all' || filters.seasonId !== 'all';
+  const needsScopedRecords = filters.competitionId !== 'all' || filters.seasonId !== 'all' || filters.format !== 'all';
   const { data: playerRecords = [] } = useQuery({
-    queryKey: ['rankings-centre-player-records-v3', filters.competitionId, filters.seasonId],
+    queryKey: ['rankings-centre-player-records-v3', filters.competitionId, filters.seasonId, filters.format],
     enabled: needsScopedRecords,
     queryFn: async () => {
       let query = skor.supabase
@@ -71,6 +75,7 @@ function FootballRankings() {
         .neq('verification_status', 'disputed');
       if (filters.competitionId !== 'all') query = query.eq('competition_id', filters.competitionId);
       if (filters.seasonId !== 'all') query = query.eq('season_id', filters.seasonId);
+      if (formatTournamentIds) query = query.in('tournament_id', formatTournamentIds.length ? formatTournamentIds : ['none']);
       const { data, error } = await query.order('created_at', { ascending: false }).limit(1500);
       if (error) throw error;
       return data || [];
@@ -79,8 +84,8 @@ function FootballRankings() {
   });
   // Match analysis (paper sheet / analyst console). Used on top of the normal ranking when a player has it.
   const { data: analysisRows = [] } = useQuery({
-    queryKey: ['rankings-centre-analysis', filters.competitionId],
-    queryFn: async () => { const { data, error } = await skor.supabase.rpc('skor_player_analysis_scores', { p_competition_id: filters.competitionId === 'all' ? null : filters.competitionId, p_tournament_id: null }); if (error) throw error; return Array.isArray(data) ? data : []; },
+    queryKey: ['rankings-centre-analysis', filters.competitionId, filters.format],
+    queryFn: async () => { const { data, error } = await skor.supabase.rpc('skor_player_analysis_scores', { p_competition_id: filters.competitionId === 'all' ? null : filters.competitionId, p_tournament_id: null, ...(filters.format !== 'all' ? { p_format: filters.format } : {}) }); if (error) throw error; return Array.isArray(data) ? data : []; },
     staleTime: 120_000,
   });
   const analysisByProfile = useMemo(() => new Map(analysisRows.map((r) => [r.profile_id, r])), [analysisRows]);
@@ -88,7 +93,7 @@ function FootballRankings() {
   const { data: competitions = [] } = useQuery({ queryKey: ['rankings-centre-competitions'], queryFn: () => safeList('Competition', '-created_date', 200) });
   const { data: seasons = [] } = useQuery({ queryKey: ['rankings-centre-seasons'], queryFn: () => safeList('Season', '-year', 200) });
   const { data: matches = [] } = useQuery({ queryKey: ['rankings-centre-matches'], queryFn: () => safeList('Match', '-match_date', 300), staleTime: 60_000 });
-  const { data: motmRows = [] } = useQuery({ queryKey: ['rankings-centre-motm'], queryFn: async () => { const { data, error } = await skor.supabase.rpc('get_motm_leaderboard', { p_tournament_id: null, p_competition_id: null, p_limit: 500 }); if (error) throw error; return data || []; } });
+  const { data: motmRows = [] } = useQuery({ queryKey: ['rankings-centre-motm', filters.format], queryFn: async () => { const { data, error } = await skor.supabase.rpc('get_motm_leaderboard', { p_tournament_id: null, p_competition_id: null, p_limit: 500, ...(filters.format !== 'all' ? { p_format: filters.format } : {}) }); if (error) throw error; return data || []; } });
 
   // All-time leaderboards use the permanent player profile so one person is never
   // duplicated by tournament registration and career totals stay authoritative.
@@ -134,7 +139,7 @@ function FootballRankings() {
 
   const filteredPlayers = useMemo(() => {
     const search = filters.search.trim().toLowerCase();
-    const allTime = filters.competitionId === 'all' && filters.seasonId === 'all';
+    const allTime = filters.competitionId === 'all' && filters.seasonId === 'all' && filters.format === 'all';
     const source = allTime ? careerPlayers : scopedRecordPlayers;
     return source.filter((player) => {
       if (filters.scope === 'verified' && player.verified === false) return false;
@@ -213,7 +218,7 @@ function FootballRankings() {
 
       <Card className="mb-6 border-border/70">
         <CardContent className="p-4">
-          <RankingFilters competitions={competitions} seasons={seasons} filters={filters} onChange={setFilters} />
+          <RankingFilters competitions={competitions} seasons={seasons} formats={formatOptions} filters={filters} onChange={setFilters} />
         </CardContent>
       </Card>
 
