@@ -275,3 +275,4 @@
 .ap .sn-house strong { font-size: 18px; font-weight: 900; line-height: 1.2; }
 .ap .sn-house span { font-size: 13px; color: var(--text-2); }
 .ap .sn-house em { font-style: normal; font-size: 12px; font-weight: 900; padding: 8px 14px; border-radius: 999px; background: var(--lime); color: #0B0E0F; }
+.ap-row-cov { flex: none; color: var(--muted); }

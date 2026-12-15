@@ -1,3 +1,4 @@
+import CoverageBadge from "@/components/ratings/CoverageBadge";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -286,6 +287,7 @@ function MatchRow({ m }) {
         <span className="ap-row-s">{c ? <b>{c}</b> : null}{c ? " · " : ""}{[shortCompetition(m.tournament), m.round].filter(Boolean).join(" · ")}<span className="ap-row-pd">{` · ${fmtDate(m.date)}`}</span></span>
       </span>
       <span className="ap-row-d">{fmtDate(m.date, true)}</span>
+      {(m.cov === "BASIC" || m.est) && m.rating != null && <CoverageBadge coverage={m.cov} estimated={m.est} compact interactive={false} className="ap-row-cov" />}
       <Rt v={m.rating} />
     </>
   );

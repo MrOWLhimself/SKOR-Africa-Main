@@ -11,11 +11,13 @@ import { useAuth } from "@/lib/AuthContext";
 import usePersistentMatchClock from "@/hooks/usePersistentMatchClock";
 import { changeCoreMatchPeriod, configureCoreMatchTiming, finishCoreMatch, startCoreMatch } from "@/lib/coreMatchService";
 import CapturePopup from "@/components/matchdesk/CapturePopup";
+import AssistStep from "@/components/matchdesk/AssistStep";
+import LateLineupSheet from "@/components/matchdesk/LateLineupSheet";
 import BasketballStatDesk from "@/components/basketball/BasketballStatDesk";
 import SetSportStatDesk from "@/components/setsport/SetSportStatDesk";
 import { supportsPoints } from "@/lib/pointScoring";
 import { confirmMotm, getMotmRecommendation } from "@/lib/ratingService";
-import { CARD_REASONS, EVENTS, GROUPS, ZONES, eventsFor, fmtClock, getPossession, halfLength, loadMatchStats, loadSquads, openPossessionTeam, possessionTotals, recordAssist, ASSIST_TYPES, recordCapture, setPossession, undoCapture, flushDeskOutbox } from "@/lib/matchDesk";
+import { CARD_REASONS, EVENTS, GROUPS, ZONES, eventsFor, fmtClock, getPossession, halfLength, loadMatchStats, loadSquads, openPossessionTeam, possessionTotals, recordAssist, ASSIST_TYPES, takesAssist, setGoalAssist, recordCapture, setPossession, undoCapture, flushDeskOutbox } from "@/lib/matchDesk";
 
 const LIME = "#BFFE00";
 const TONE = {
@@ -114,6 +116,8 @@ function Desk({ matchId }) {
   const [busy, setBusy] = useState(false);
   const [autoPoss, setAutoPoss] = useState(true);
   const [log, setLog] = useState([]);
+  const [editAssist, setEditAssist] = useState(null);
+  const [ftSheet, setFtSheet] = useState(null);
   const [filter, setFilter] = useState({ home: "", away: "" });
   // Pop-up capture (event -> team -> pitch). The direct "arm then tap the list" flow stays available.
   const [popupMode, setPopupMode] = useState(() => { try { return localStorage.getItem("skor-desk-popup") !== "off"; } catch { return true; } });
@@ -138,12 +142,12 @@ function Desk({ matchId }) {
     queryKey: ["match-desk-log", matchId], enabled: !!match?.id,
     queryFn: async () => {
       const [{ data: official }, analysis] = await Promise.all([
-        supabase.from("match_events").select("id,event_type,minute,event_second,player_name,team_id,created_at,metadata").eq("match_id", matchId).order("created_at", { ascending: false }).limit(25),
+        supabase.from("match_events").select("id,event_type,minute,event_second,player_name,player_id,related_player_name,team_id,created_at,metadata").eq("match_id", matchId).order("created_at", { ascending: false }).limit(25),
         supabase.rpc("phase6_get_recent_analysis_events", { p_match_id: matchId, p_limit: 25 }).then(({ data }) => data || []).catch(() => []),
       ]);
       const label = (t, outcome) => (outcome && EVENTS.find((e) => e.code === t && e.outcome === outcome)?.label) || EVENTS.find((e) => e.type === t || (e.code === t && !e.outcome))?.label || `${String(t || "").replace(/_/g, " ").toLowerCase()}${outcome ? ` · ${String(outcome).toLowerCase()}` : ""}`;
       const rows = [
-        ...(official || []).map((e) => ({ kind: "official", id: e.id, label: label(e.event_type), minute: e.minute, second: e.event_second, player: e.player_name, team: e.team_id, at: e.created_at })),
+        ...(official || []).map((e) => ({ kind: "official", id: e.id, label: label(e.event_type), minute: e.minute, second: e.event_second, player: e.player_name, team: e.team_id, at: e.created_at, eventType: e.event_type, goalType: e.metadata?.goal_type || e.metadata?.set_piece || null, assistStatus: e.metadata?.assist_status || null, assistName: e.related_player_name || null, playerId: e.player_id })),
         ...(Array.isArray(analysis) ? analysis : analysis?.events || []).filter((e) => !e.deleted_at).map((e) => ({ kind: "analysis", id: e.id, label: label(e.event_type, e.outcome), minute: e.minute, second: e.second, player: e.player_name || e.display_name, team: e.team_id, at: e.created_at })),
         ...readOutbox().filter((p) => p.match_id === matchId).map((p) => ({ kind: "queued", id: null, mutationId: p.mutation_id, label: label(p.event_type), minute: Math.floor(Number(p.minute) || 0), second: p.event_second, player: p.player_name, team: p.team_id, at: p.queued_at })),
       ].sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -186,17 +190,20 @@ function Desk({ matchId }) {
     catch (e) { toast.error(e.message || "Possession could not be changed"); }
   }
 
-  async function capture({ event, team, player, other, reason, assister }) {
+  async function capture({ event, team, player, other, reason, assister, assistStatus }) {
     if (lock.current) return;
     lock.current = true; setBusy(true);
     try {
-      const entry = await recordCapture({ match, event, team, player, second: other, clock: clock.totalSeconds, zone, reason });
-      setLog((l) => [{ ...entry, minute: clock.minute, second: clock.second, player: event.team ? null : player?.display_name, team, at: new Date().toISOString() }, ...l].slice(0, 30));
+      // 'none' and 'skipped' travel with the goal (also when it is queued offline); 'set' is written with the assist.
+      const extraMeta = takesAssist(event) && assistStatus && assistStatus !== "set" ? { assist_status: assistStatus } : assister ? { assist_status: "set" } : null;
+      const entry = await recordCapture({ match, event, team, player, second: other, clock: clock.totalSeconds, zone, reason, extraMeta });
+      setLog((l) => [{ ...entry, minute: clock.minute, second: clock.second, player: event.team ? null : player?.display_name, team, at: new Date().toISOString(), eventType: event.type, assistStatus: extraMeta?.assist_status || null }, ...l].slice(0, 30));
       if (assister && ASSIST_TYPES.includes(event.type)) {
         try {
-          const a = await recordAssist({ match, team, assister, scorer: player, clock: clock.totalSeconds, goalEventId: entry.id });
-          setLog((l) => [{ ...a, minute: clock.minute, second: clock.second, player: assister.display_name, team, at: new Date().toISOString() }, ...l].slice(0, 30));
-        } catch (err) { toast.error(`Goal saved, but the assist failed: ${err?.message || err}`); }
+          if (entry.kind === "official" && entry.id) await setGoalAssist(entry.id, "set", assister);
+          else await recordAssist({ match, team, assister, scorer: player, clock: clock.totalSeconds, goalEventId: entry.id });
+          setLog((l) => [{ kind: "official", id: null, label: "Assist", minute: clock.minute, second: clock.second, player: assister.display_name, team, at: new Date().toISOString() }, ...l].slice(0, 30));
+        } catch (err) { toast.error(`Goal saved, but the assist failed: ${err?.message || err}. Use "Assist" on the goal in the log to add it.`); }
       }
       if (autoPoss && event.gain && team && team !== possTeam && entry.kind !== "queued") await givePossession(team);
       if (entry.kind === "queued") toast.message(`${event.label} saved on this device · ${fmtClock(clock.totalSeconds)}`, { description: "No connection right now. It will be sent to the match automatically when the signal returns." });
@@ -264,10 +271,32 @@ function Desk({ matchId }) {
       if (next === "kickoff") await startCoreMatch(matchId);
       if (next === "ht") { await givePossession(null); await changeCoreMatchPeriod(matchId, "HALF_TIME", halfLength(match), 0); }
       if (next === "second") await changeCoreMatchPeriod(matchId, "SECOND_HALF", halfLength(match), 0);
-      if (next === "ft") { await givePossession(null); await finishCoreMatch(matchId); }
+      if (next === "ft") {
+        await givePossession(null);
+        // A team without a lineup gets the 30-second "who started?" sheet first; finishing happens after it.
+        const missing = await teamsWithoutLineup(match);
+        if (missing.teams.length) { setFtSheet({ ...missing, idx: 0, message: null }); return; }
+        await finishMatch();
+        return;
+      }
       refresh();
     } catch (e) { toast.error(e.message || "Match state could not be changed"); }
     finally { setBusy(false); }
+  }
+  async function finishMatch(sheet = null) {
+    try { await finishCoreMatch(matchId); setFtSheet(null); refresh(); toast.success("Full time"); }
+    catch (e) {
+      const msg = e.message || "Match could not be finished";
+      // The competition requires lineups: keep the sheet open on the team that still has none.
+      if (/lineup/i.test(msg)) { const m = await teamsWithoutLineup(match); if (m.teams.length) { setFtSheet({ ...m, idx: 0, message: msg, required: true }); return; } }
+      toast.error(msg); if (sheet) setFtSheet(null);
+    }
+  }
+  function nextSheet(saved) {
+    const s = ftSheet; if (!s) return;
+    if (saved) toast.success(`Lineup saved for ${s.teams[s.idx].name}`);
+    if (s.idx + 1 < s.teams.length) { setFtSheet({ ...s, idx: s.idx + 1, message: null }); return; }
+    setBusy(true); finishMatch(s).finally(() => setBusy(false));
   }
   const periodLabel = !/live|half/i.test(match?.status || "") || period === "PRE_MATCH" ? "Kick off" : period === "FIRST_HALF" ? "Half time" : period === "HALF_TIME" ? "Start 2nd half" : period === "SECOND_HALF" ? "Full time" : null;
 
@@ -384,13 +413,38 @@ function Desk({ matchId }) {
             <li key={`${e.kind}-${e.id || e.mutationId}`} className="flex items-center gap-3 px-4 py-2.5 text-sm">
               <span className="w-12 font-mono text-xs text-white/50">{String(e.minute ?? 0).padStart(2, "0")}:{String(e.second ?? 0).padStart(2, "0")}</span>
               <span className={`rounded px-1.5 text-[10px] font-black ${e.kind === "official" ? "bg-red-500/20 text-red-200" : e.kind === "queued" ? "bg-amber-300/20 text-amber-200" : "bg-white/10 text-white/60"}`}>{e.kind === "official" ? "OFFICIAL" : e.kind === "queued" ? "WAITING" : "ANALYSIS"}</span>
-              <span className="min-w-0 flex-1 truncate"><b>{e.label}</b>{e.player ? ` · ${e.player}` : ""}<span className="text-white/40"> · {teamName(e.team)}</span></span>
+              <span className="min-w-0 flex-1 truncate"><b>{e.label}</b>{e.player ? ` · ${e.player}` : ""}<span className="text-white/40"> · {teamName(e.team)}</span>{e.eventType === "goal" && !e.goalType && <span className="text-white/45">{e.assistName ? ` · assist ${e.assistName}` : e.assistStatus === "none" ? " · no assist" : " · assist not set"}</span>}</span>
+              {e.kind === "official" && e.id && e.eventType === "goal" && !e.goalType && <button type="button" onClick={() => setEditAssist(e)} className="inline-flex min-h-9 items-center rounded-lg border border-[#BFFE00]/40 px-2 text-xs font-bold text-[#BFFE00]">{e.assistName || e.assistStatus === "none" ? "Change assist" : "Add assist"}</button>}
               <button type="button" onClick={() => undo(e)} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/10 px-2 text-xs text-white/60 hover:text-white"><RotateCcw className="h-3.5 w-3.5" />Undo</button>
             </li>))}</ul> : <p className="p-4 text-sm text-white/40">Nothing captured yet.</p>}
         </div>
       </section>
 
       <CapturePopup popup={popup} setPopup={setPopup} match={match} players={players} clockSeconds={clock.totalSeconds} onRecord={(payload) => capture(payload)} busy={busy} />
+
+      {ftSheet && ftSheet.teams[ftSheet.idx] && (
+        <LateLineupSheet key={ftSheet.teams[ftSheet.idx].id} match={match} teamId={ftSheet.teams[ftSheet.idx].id} teamName={ftSheet.teams[ftSheet.idx].name} sideSize={ftSheet.side}
+          required={ftSheet.required || ftSheet.requiredRule} message={ftSheet.message}
+          onSaved={() => nextSheet(true)} onLater={() => nextSheet(false)} onClose={() => setFtSheet(null)} />
+      )}
+
+      {editAssist && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Add or change assist">
+          <div className="w-full rounded-t-3xl border border-white/10 bg-[#0d1410] p-4 sm:max-w-xl sm:rounded-3xl sm:p-5">
+            <AssistStep players={players} scorer={{ display_name: editAssist.player, tournament_player_id: editAssist.playerId }} teamId={editAssist.team} busy={busy}
+              title={editAssist.assistName ? "Change assist" : "Add assist"} subtitle={match.official_verified_lock ? "This match is locked. Organisers can change it with a reason." : `Goal at ${editAssist.minute ?? 0}'`}
+              cancelLabel="Close" onCancel={() => setEditAssist(null)}
+              onChoose={async (p, status) => {
+                let reason = null;
+                if (match.official_verified_lock) { reason = window.prompt("Reason for changing the assist on a locked match"); if (!reason || reason.trim().length < 3) return; }
+                setBusy(true);
+                try { await setGoalAssist(editAssist.id, status, p, reason); toast.success(status === "set" ? `Assist: ${p.display_name}` : status === "none" ? "Marked: no assist" : "Assist skipped"); setEditAssist(null); refresh(); }
+                catch (err) { toast.error(err.message || "Assist could not be saved"); }
+                finally { setBusy(false); }
+              }} />
+          </div>
+        </div>
+      )}
 
       {showMotm && <MotmPicker match={match} players={players} onClose={() => setShowMotm(false)} onSaved={() => { setShowMotm(false); refresh(); }} />}
 
@@ -410,7 +464,16 @@ function Desk({ matchId }) {
         </div>
       )}
 
-      {confirm && (
+      {confirm && takesAssist(confirm.event) && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Assisted by">
+          <div className="w-full rounded-t-3xl border border-white/10 bg-[#0d1410] p-4 sm:max-w-xl sm:rounded-3xl sm:p-5">
+            <AssistStep players={players} scorer={confirm.player} teamId={confirm.team} busy={busy} subtitle={`${teamName(confirm.team)} · ${fmtClock(clock.totalSeconds)} · tap once to save the goal`}
+              cancelLabel="Cancel" onCancel={() => { setConfirm(null); setSubOff(null); }}
+              onChoose={(p, status) => { const c = confirm; setConfirm(null); capture({ ...c, assister: p, assistStatus: status }); }} />
+          </div>
+        </div>
+      )}
+      {confirm && !takesAssist(confirm.event) && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Confirm official event">
           <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#111820] p-5">
             <p className="text-[10px] font-black tracking-[.2em]" style={{ color: LIME }}>CONFIRM OFFICIAL EVENT</p>
@@ -538,3 +601,16 @@ function MotmPicker({ match, players, onClose, onSaved }) {
   );
 }
 
+
+/** Teams in this match with no starting lineup, plus the competition's side size and lineup rule. */
+async function teamsWithoutLineup(match) {
+  if (!match?.id || match.waug_event_id) return { teams: [], side: 11 };
+  const [{ data: lp }, { data: t }] = await Promise.all([
+    supabase.from("match_lineup_players").select("team_id").eq("match_id", match.id).or("is_starting.eq.true,subbed_in_minute.not.is.null").limit(200),
+    match.tournament_id ? supabase.from("tournaments").select("players_on_field,matchday_lineup_rules").eq("id", match.tournament_id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  if (/walkover|forfeit/i.test(match.result_type || "")) return { teams: [], side: 11 };
+  const has = new Set((lp || []).map((r) => r.team_id));
+  const teams = [[match.home_team_id, match.home_team_name], [match.away_team_id, match.away_team_name]].filter(([id]) => id && !has.has(id)).map(([id, name]) => ({ id, name }));
+  return { teams, side: Number(t?.players_on_field) || 11, requiredRule: String(t?.matchday_lineup_rules?.require_lineup_to_complete) === "true" };
+}

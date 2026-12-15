@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ArrowLeft, Flag, Keyboard, X } from "lucide-react";
-import { fmtClock, pitchLines } from "@/lib/matchDesk";
+import { fmtClock, pitchLines, takesAssist } from "@/lib/matchDesk";
+import AssistStep from "@/components/matchdesk/AssistStep";
 
 const LIME = "#BFFE00";
 const SKY = "#38bdf8";
@@ -31,6 +32,7 @@ export default function CapturePopup({ popup, setPopup, match, players, clockSec
       return;
     }
     const payload = { event, team, player };
+    if (takesAssist(event)) { setPopup({ ...popup, step: "assist", pending: payload }); return; }
     if (event.verify) { setPopup({ ...popup, step: "confirm", pending: payload }); return; }
     onRecord(payload);
     setTyped("");
@@ -47,7 +49,7 @@ export default function CapturePopup({ popup, setPopup, match, players, clockSec
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`${event.label}: choose ${step === "team" ? "team" : "player"}`}>
       <div className="max-h-[94vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0d1410] p-4 text-white sm:max-w-xl sm:rounded-3xl sm:p-5">
         <div className="mb-3 flex items-center gap-2">
-          {step !== "team" && <button type="button" onClick={() => setPopup(step === "subOn" ? { ...popup, step: "player", off: null } : step === "confirm" ? { ...popup, step: event.pair ? "subOn" : "player", pending: null } : { ...popup, step: "team", team: null })} aria-label="Back" className="grid h-11 w-11 place-items-center rounded-xl border border-white/10"><ArrowLeft className="h-4 w-4" /></button>}
+          {step !== "team" && <button type="button" onClick={() => setPopup(step === "subOn" ? { ...popup, step: "player", off: null } : step === "confirm" || step === "assist" ? { ...popup, step: event.pair ? "subOn" : "player", pending: null } : { ...popup, step: "team", team: null })} aria-label="Back" className="grid h-11 w-11 place-items-center rounded-xl border border-white/10"><ArrowLeft className="h-4 w-4" /></button>}
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-black tracking-[.2em]" style={{ color: LIME }}>{event.kind === "official" ? "OFFICIAL EVENT" : "ANALYSIS EVENT"} · {fmtClock(clockSeconds)}</p>
             <h2 className="truncate text-xl font-black">{event.label}{team ? <span className="text-white/50"> · {teamName(team)}</span> : null}</h2>
@@ -93,6 +95,12 @@ export default function CapturePopup({ popup, setPopup, match, players, clockSec
             {event.kind === "analysis" && <p className="mt-3 text-[11px] text-white/40">Analysis events need a registered player from the lineup. Typed names work for official events.</p>}
             {event.sticky && <p className="mt-3 text-[11px] text-white/50">Stays open for the next {event.label.toLowerCase()}. Close when done.</p>}
           </>
+        )}
+
+        {step === "assist" && pending && (
+          <AssistStep players={players} scorer={pending.player} teamId={team} busy={busy} subtitle={`${teamName(team)} · tap once to save the goal`}
+            onCancel={() => setPopup({ ...popup, step: "player", pending: null })}
+            onChoose={(p, status) => { onRecord({ ...pending, assister: p, assistStatus: status }); close(); }} />
         )}
 
         {step === "confirm" && pending && (

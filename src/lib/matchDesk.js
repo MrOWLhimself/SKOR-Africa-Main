@@ -98,7 +98,7 @@ export const getPublicPossession = (matchId) => call('skor_match_possession_publ
 export const setPossession = (matchId, teamId, clockSeconds) => call('skor_set_match_possession', { p_match_id: matchId, p_team_id: teamId || null, p_clock_seconds: Math.max(0, Math.floor(clockSeconds || 0)) });
 
 /** Records one capture. Returns { kind, id, label } for the undo stack. */
-export async function recordCapture({ match, event, team, player, second: other, clock, zone, reason = null }) {
+export async function recordCapture({ match, event, team, player, second: other, clock, zone, reason = null, extraMeta = null }) {
   const minute = Math.floor(clock / 60), sec = clock % 60;
   const pid = player ? player.tournament_player_id || player.player_id || player.id : null;
   if (event.kind === 'analysis') {
@@ -115,7 +115,7 @@ export async function recordCapture({ match, event, team, player, second: other,
     match_id: match.id, team_id: team, tournament_player_id: event.team ? null : pid, player_name: player?.display_name || null,
     related_tournament_player_id: offId, related_player_name: other?.display_name || null,
     event_type: event.type, minute, event_second: sec, mutation_id: uuid(),
-    metadata: { client_source: 'SKOR_MATCH_DESK', zone: zone?.id || null, ...(event.meta || {}), ...(reason ? { reason, card_reason: reason } : {}), ...(event.pair ? { player_on_id: onId, player_off_id: offId, substitution_window_id: `desk-${team}-${minute}` } : {}) },
+    metadata: { client_source: 'SKOR_MATCH_DESK', zone: zone?.id || null, ...(event.meta || {}), ...(extraMeta || {}), ...(reason ? { reason, card_reason: reason } : {}), ...(event.pair ? { player_on_id: onId, player_off_id: offId, substitution_window_id: `desk-${team}-${minute}` } : {}) },
   };
   return sendOfficial(payload, event.label);
 }
@@ -138,6 +138,13 @@ export const flushDeskOutbox = () => flushOutbox(async (p) => { await call('core
 
 /** Goal types that can carry an assist (penalties and own goals can't). */
 export const ASSIST_TYPES = ['goal'];
+/** Open-play goals get the "Assisted by" step; penalties, own goals and direct free kicks don't. */
+export const takesAssist = (event) => event?.type === 'goal' && !event?.meta?.goal_type;
+/** Sets, clears or skips the assist on a saved goal (one assist event per goal; the goal mirrors it). */
+export async function setGoalAssist(goalEventId, status, assister = null, reason = null) {
+  const id = assister ? assister.tournament_player_id || assister.player_id || assister.id : null;
+  return call('skor_set_goal_assist', { p_goal_event_id: goalEventId, p_status: status, p_assist_player_id: id, p_reason: reason });
+}
 /** Saves the assist for a goal: the assister is the player, the scorer the related player (same as the organiser match centre). */
 export async function recordAssist({ match, team, assister, scorer, clock, goalEventId = null }) {
   const id = (p) => p?.tournament_player_id || p?.player_id || p?.id || null;

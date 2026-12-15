@@ -20,6 +20,7 @@ import { Sparkles, Flame, Zap,
   Settings, Users, BarChart2, DollarSign, Shield, Newspaper, TrendingUp,
   Edit3, Camera, Swords, Target, Shirt, MessageCircle, Star, ScanLine, Share2, Flag, Loader2 as CardsLoader,
   ShieldAlert, Award,
+  ClipboardCheck,
 } from "lucide-react";
 const RefereeAdminPanel = React.lazy(() => import("@/components/referees/RefereeAdminPanel"));
 const OrganizerCertificatesPanel = React.lazy(() => import("@/components/certificates/OrganizerCertificatesPanel"));
@@ -56,6 +57,7 @@ const OrganizerPredictionsPanel = React.lazy(() => import("@/components/competit
 const OrganizerBanterPanel = React.lazy(() => import("@/components/competition/OrganizerFanEngagementPanels").then(m => ({ default: m.OrganizerBanterPanel })));
 const OrganizerFantasyPanel = React.lazy(() => import("@/components/competition/OrganizerFanEngagementPanels").then(m => ({ default: m.OrganizerFantasyPanel })));
 const OrganizerTotwPanel = React.lazy(() => import("@/components/competition/OrganizerTotwPanel"));
+const MatchDataPanel = React.lazy(() => import("@/components/competition/MatchDataPanel"));
 const OrganizerMatchdayPanel = React.lazy(() => import("@/components/competition/OrganizerMatchdayPanel"));
 const PendingLineupsPanel = React.lazy(() => import("@/components/competition/PendingLineupsPanel"));
 const OrganizerFanSponsorsPanel = React.lazy(() => import("@/components/competition/OrganizerFanSponsorsPanel"));
@@ -78,6 +80,7 @@ const PRIMARY_TABS = [
   { id: 'discipline', label: 'Discipline & fines', icon: ShieldAlert },
   { id: 'polls', label: 'Polls', icon: BarChart2 },
   { id: 'matchday', label: 'Match day', icon: ScanLine },
+  { id: 'match-data', label: 'Match data', icon: ClipboardCheck },
   { id: 'totw', label: 'Team of the week', icon: Star },
   { id: 'fan-league', label: 'Fan League', icon: Flame },
   { id: 'predictions', label: 'Predictions', icon: Target },
@@ -573,6 +576,7 @@ export default function CompetitionDashboard() {
       {activeTab === "fan-sponsors" && <OrganizerFanSponsorsPanel tournamentId={latestSeason?.tournament_id} />}
       {activeTab === "matchday" && <OrganizerMatchdayPanel tournamentId={latestSeason?.tournament_id} />}
       {activeTab === "totw" && <OrganizerTotwPanel tournamentId={latestSeason?.tournament_id} />}
+      {activeTab === "match-data" && <MatchDataPanel tournamentId={latestSeason?.tournament_id} />}
       {activeTab === "fantasy" && <OrganizerFantasyPanel tournamentId={latestSeason?.tournament_id} tournamentName={selectedTournament?.name} />}
       {activeTab === "banter" && <OrganizerBanterPanel tournamentId={latestSeason?.tournament_id} tournamentName={selectedTournament?.name} />}
       {activeTab === "fan-league" && <OrganizerFanLeaguePanel tournamentId={latestSeason?.tournament_id} tournamentName={selectedTournament?.name || latestSeason?.name} />}
