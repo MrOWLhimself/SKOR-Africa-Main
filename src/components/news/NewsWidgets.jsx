@@ -23,6 +23,8 @@ export const useMatchBundle = (id) => useQuery({ queryKey: ["news-match-bundle",
 const Foot = ({ to, label = "View on SKOR", widget }) => <div className="sn-w-foot"><Link to={to} onClick={() => trackCustomEvent("news_widget_click", { widget, to })}>{label} →</Link></div>;
 export const Crest = ({ src, name, size = 48 }) => src ? <img className="sn-crest" src={src} alt="" width={size} height={size} loading="lazy" style={{ width: size, height: size }} /> : <span className="sn-crest is-blank" style={{ width: size, height: size }} aria-hidden="true">{String(name || "?").trim()[0]}</span>;
 const W = ({ title, children, footTo, footLabel, widget, className = "" }) => <section className={`sn-w ${className}`} data-widget={widget}>{title && <h3 className="sn-w-title">{title}</h3>}{children}{footTo && <Foot to={footTo} label={footLabel} widget={widget} />}</section>;
+// Player names link to the SKOR profile when the player has one (href comes from the database).
+export const PName = ({ href, children, className }) => href ? <Link to={href} className={`sn-plink ${className || ""}`} onClick={() => trackCustomEvent("news_widget_click", { widget: "player", to: href })}>{children}</Link> : <span className={className}>{children}</span>;
 const mHref = (b, tab) => `${matchHref(b.match)}${tab ? `?tab=${tab}` : ""}`;
 const done = (m) => /complet|finish|ft|full/i.test(m?.status || "");
 const live = (m) => /live|progress|half|extra|penalt/i.test(m?.status || "");
@@ -50,8 +52,8 @@ export function LineupsWidget({ id }) {
   const { data: b } = useMatchBundle(id);
   const lu = b?.lineups || [];
   if (!lu.length) return null;
-  const side = (tid, name) => { const list = lu.filter((p) => p.team_id === tid); return list.length ? <div><h4>{name}</h4><ul>{list.filter((p) => p.starting).map((p) => <li key={`${tid}${p.name}${p.number}`}><span className="no">{p.number ?? ""}</span><span>{p.name}{p.captain ? " (c)" : ""}{p.out != null ? ` ↓${p.out}′` : ""}</span>{p.rating != null && <span className="rt">{Number(p.rating).toFixed(1)}</span>}</li>)}</ul>
-    {list.some((p) => !p.starting && p.in != null) && <><h4 style={{ marginTop: 10, color: "var(--mute)" }}>Came on</h4><ul>{list.filter((p) => !p.starting && p.in != null).map((p) => <li key={`s${tid}${p.name}`}><span className="no">{p.number ?? ""}</span><span>{p.name} ↑{p.in}′</span>{p.rating != null && <span className="rt">{Number(p.rating).toFixed(1)}</span>}</li>)}</ul></>}</div> : null; };
+  const side = (tid, name) => { const list = lu.filter((p) => p.team_id === tid); return list.length ? <div><h4>{name}</h4><ul>{list.filter((p) => p.starting).map((p) => <li key={`${tid}${p.name}${p.number}`}><span className="no">{p.number ?? ""}</span><span><PName href={p.href}>{p.name}</PName>{p.captain ? " (c)" : ""}{p.out != null ? ` ↓${p.out}′` : ""}</span>{p.rating != null && <span className="rt">{Number(p.rating).toFixed(1)}</span>}</li>)}</ul>
+    {list.some((p) => !p.starting && p.in != null) && <><h4 style={{ marginTop: 10, color: "var(--mute)" }}>Came on</h4><ul>{list.filter((p) => !p.starting && p.in != null).map((p) => <li key={`s${tid}${p.name}`}><span className="no">{p.number ?? ""}</span><span><PName href={p.href}>{p.name}</PName> ↑{p.in}′</span>{p.rating != null && <span className="rt">{Number(p.rating).toFixed(1)}</span>}</li>)}</ul></>}</div> : null; };
   const h = side(b.match.home_id, b.match.home), a = side(b.match.away_id, b.match.away);
   if (!h && !a) return null;
   return <W widget="lineups" title="Lineups" footTo={mHref(b, "lineups")}><div className="sn-lu">{h}{a}</div></W>;
@@ -95,7 +97,7 @@ export function StandingsWidget({ id, competition }) {
 
 export function ScorersList({ rows }) {
   if (!rows?.length) return null;
-  return <table className="sn-table"><thead><tr><th>#</th><th>Player</th><th className="num">Goals</th></tr></thead><tbody>{rows.map((p, i) => <tr key={p.id}><td>{i + 1}</td><td><span className="team">{p.team_logo && <img src={p.team_logo} alt="" loading="lazy" />}<span>{p.name}<span style={{ color: "var(--mute)" }}> · {p.team}</span></span></span></td><td className="num"><strong>{p.goals}</strong></td></tr>)}</tbody></table>;
+  return <table className="sn-table"><thead><tr><th>#</th><th>Player</th><th className="num">Goals</th></tr></thead><tbody>{rows.map((p, i) => <tr key={p.id}><td>{i + 1}</td><td><span className="team">{p.team_logo && <img src={p.team_logo} alt="" loading="lazy" />}<span><PName href={p.href}>{p.name}</PName><span style={{ color: "var(--mute)" }}> · {p.team}</span></span></span></td><td className="num"><strong>{p.goals}</strong></td></tr>)}</tbody></table>;
 }
 
 export function TopScorersWidget({ competition }) {
@@ -108,8 +110,8 @@ export function PlayerCardWidget({ id }) {
   const { data: p } = useQuery({ queryKey: ["news-player-card", id], enabled: !!id, staleTime: 300000, queryFn: () => rpc("news_player_card", { p_tournament_player_id: id }) });
   if (!p?.name) return null;
   const trend = p.trend || [];
-  return <W widget="player-card" title="Player card" footTo={`/player?id=${encodeURIComponent(p.id)}`} footLabel="Full profile on SKOR">
-    <div className="sn-pc">{p.photo ? <img src={p.photo} alt="" loading="lazy" /> : <span className="sn-avatar">{p.name[0]}</span>}<div><strong style={{ fontSize: 18 }}>{p.name}</strong><div style={{ color: "var(--mute)", fontSize: 13 }}>{[p.team, p.position, p.number != null ? `#${p.number}` : null].filter(Boolean).join(" · ")}</div>{p.avg_rating != null && <div style={{ color: "var(--lime)", fontWeight: 900, marginTop: 4 }}>SKOR Rating {Number(p.avg_rating).toFixed(1)}</div>}</div></div>
+  return <W widget="player-card" title="Player card" footTo={p.href || undefined} footLabel="Full profile on SKOR">
+    <div className="sn-pc">{p.photo ? <img src={p.photo} alt="" loading="lazy" /> : <span className="sn-avatar">{p.name[0]}</span>}<div><strong style={{ fontSize: 18 }}><PName href={p.href}>{p.name}</PName></strong><div style={{ color: "var(--mute)", fontSize: 13 }}>{[p.team, p.position, p.number != null ? `#${p.number}` : null].filter(Boolean).join(" · ")}</div>{p.avg_rating != null && <div style={{ color: "var(--lime)", fontWeight: 900, marginTop: 4 }}>SKOR Rating {Number(p.avg_rating).toFixed(1)}</div>}</div></div>
     <div className="sn-pc-stats"><div><strong>{p.appearances}</strong><span>Apps</span></div><div><strong>{p.goals}</strong><span>Goals</span></div><div><strong>{p.assists}</strong><span>Assists</span></div><div><strong>{p.motm}</strong><span>POTM</span></div></div>
     {trend.length > 1 && <><div className="sn-trend" aria-label="Last five SKOR Ratings">{trend.map((t, i) => <i key={i} title={`${t.rating} v ${t.opp}`} style={{ height: `${Math.max(8, ((Number(t.rating) - 3) / 7) * 100)}%` }} />)}</div><div style={{ fontSize: 11, color: "var(--mute)", marginTop: 4 }}>Last {trend.length} SKOR Ratings</div></>}
   </W>;
@@ -139,9 +141,9 @@ export function PotmWidget({ id }) {
   if (!top && !b.match.motm && !done(b.match)) return null;
   return <section className="sn-w sn-potm" data-widget="potm">
     <h3 className="sn-w-title">Player of the Match</h3>
-    {top && <div className="sn-potm-row">{top.photo ? <img src={top.photo} alt="" width="56" height="56" style={{ width: 56, height: 56, borderRadius: 14, objectFit: "cover" }} loading="lazy" /> : <span className="sn-avatar" style={{ width: 56, height: 56 }}>{top.name?.[0]}</span>}<div><strong style={{ fontSize: 18 }}>{top.name}</strong><div style={{ color: "var(--mute)", fontSize: 13 }}>{top.team} · highest SKOR Rating</div></div><span className="sn-potm-rt">{Number(top.rating).toFixed(1)}</span></div>}
+    {top && <div className="sn-potm-row">{top.photo ? <img src={top.photo} alt="" width="56" height="56" style={{ width: 56, height: 56, borderRadius: 14, objectFit: "cover" }} loading="lazy" /> : <span className="sn-avatar" style={{ width: 56, height: 56 }}>{top.name?.[0]}</span>}<div><strong style={{ fontSize: 18 }}><PName href={top.href}>{top.name}</PName></strong><div style={{ color: "var(--mute)", fontSize: 13 }}>{top.team} · highest SKOR Rating</div></div><span className="sn-potm-rt">{Number(top.rating).toFixed(1)}</span></div>}
     {b.match.motm && (!top || b.match.motm !== top.name) && <p style={{ marginTop: 10, color: "var(--soft)" }}>Official pick: <strong style={{ color: "var(--text)" }}>{b.match.motm}</strong></p>}
-    {b.ratings?.length > 1 && <p style={{ marginTop: 8, fontSize: 13, color: "var(--mute)" }}>Next best: {b.ratings.slice(1).map((r) => `${r.name} ${Number(r.rating).toFixed(1)}`).join(" · ")}</p>}
+    {b.ratings?.length > 1 && <p style={{ marginTop: 8, fontSize: 13, color: "var(--mute)" }}>Next best: {b.ratings.slice(1).map((r, i) => <React.Fragment key={r.tp_id || i}>{i > 0 && " · "}<PName href={r.href}>{r.name}</PName> {Number(r.rating).toFixed(1)}</React.Fragment>)}</p>}
     <div style={{ marginTop: 12 }}><FanMotmVote matchId={id} compact /></div>
     <Foot to={`${NEWS}/how-skor-ratings-work`} label="How SKOR Ratings work" widget="potm" />
   </section>;
@@ -152,7 +154,7 @@ export function TeamOfWeekPitch({ data }) {
   const players = data?.players || [];
   if (players.length < 3) return null;
   const rows = ["GOALKEEPER", "DEFENDER", "MIDFIELDER", "FORWARD"].map((g) => players.filter((p) => p.slot === g)).filter((r) => r.length);
-  return <div className="sn-pitch" aria-label={`Team of the Week, ${data.formation}`}>{rows.map((r, i) => <div key={i} className="sn-pitch-row">{r.map((p) => <div key={p.tp_id} className="sn-pitch-p" title={`${p.name} · ${p.team} · ${SHAPES[p.slot]}`}><span className="face">{p.photo ? <img src={p.photo} alt="" loading="lazy" /> : (p.name || "?")[0]}</span><span className="nm">{p.name}</span><span className="rt">{Number(p.rating).toFixed(1)}</span></div>)}</div>)}</div>;
+  return <div className="sn-pitch" aria-label={`Team of the Week, ${data.formation}`}>{rows.map((r, i) => <div key={i} className="sn-pitch-row">{r.map((p) => { const inner = <><span className="face">{p.photo ? <img src={p.photo} alt="" loading="lazy" /> : (p.name || "?")[0]}</span><span className="nm">{p.name}</span><span className="rt">{Number(p.rating).toFixed(1)}</span></>; return p.href ? <Link key={p.tp_id} to={p.href} className="sn-pitch-p" title={`${p.name} · ${p.team} · ${SHAPES[p.slot]}`}>{inner}</Link> : <div key={p.tp_id} className="sn-pitch-p" title={`${p.name} · ${p.team} · ${SHAPES[p.slot]}`}>{inner}</div>; })}</div>)}</div>;
 }
 export function TeamOfWeekWidget({ competition, from, to }) {
   const { data } = useQuery({ queryKey: ["news-totw", competition, from, to], enabled: !!(competition && from && to), staleTime: 600000, queryFn: () => rpc("news_totw_build", { p_competition_id: competition, p_from: from, p_to: to }) });

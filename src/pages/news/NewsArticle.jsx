@@ -11,7 +11,7 @@ import ReportEmbed from "@/components/reports/ReportEmbed";
 import NewsletterSignup from "@/components/marketing/NewsletterSignup";
 import { HOUSE_AUTHOR, PUBLISHER_LOGO, SITE, altOf, authorName, authorSlugOf, fetchLiveUpdates, fmtDate, fmtTime, getMyNewsroomRole, imageOf, isLive, isMatchReport, publishedAt, readingTime, timeAgo, wordCount } from "@/lib/newsroom";
 import { NEWS, NEWS_URL, fetchNewsPool, newsHref, sectionHref, sectionSlugFor, sectionLabelFor, competitionHref, tagHref, authorHref, displayName, readNext, matchHref, clampText, plain, responsiveImage } from "@/lib/news";
-import { NewsShell, NewsCard, ShareBar, WhatsAppJoin, NewsLoading, NewsNotFound } from "@/components/news/NewsChrome";
+import { NewsShell, NewsCard, ShareBar, WhatsAppJoin, NewsLoading, NewsNotFound, MatchVisual, useMatchMini, coverIsLogo as isLogoCover } from "@/components/news/NewsChrome";
 import NewsAdSlot from "@/components/news/NewsAdSlot";
 import { SHORTCODE_RE, parseAttrs, Widget, MatchCardWidget, PlayerCardWidget, PotmWidget, useMatchBundle } from "@/components/news/NewsWidgets";
 
@@ -39,7 +39,18 @@ export function storyBlocks(html) {
       continue;
     }
     const tag = node.nodeType === 1 ? node.tagName.toLowerCase() : "p";
+    // "Source: ..." lines are shown in their own Sources box under the story, not in the body.
+    if (/^\s*(sources?|credits?)\s*:/i.test(text) && text.length < 600) { out.push({ type: "source", html: outer, text: text.trim() }); continue; }
     out.push({ type: tag === "p" ? "p" : /^h[2-4]$/.test(tag) ? "h" : "other", html: outer });
+  }
+  // A closing all-italic note about where the story comes from ("This report is based on interviews with ...")
+  // also moves to the Sources box. Only the last two paragraphs are checked, so italics inside the story stay put.
+  for (let k = out.length - 1, seen = 0; k >= 0 && seen < 2; k--) {
+    const blk = out[k]; if (blk.type === "widget") continue; if (blk.type !== "p") break; seen++;
+    const box2 = document.createElement("div"); box2.innerHTML = blk.html; const el = box2.firstElementChild;
+    const txt = (el?.textContent || "").trim();
+    const italic = el && el.children.length === 1 && /^(EM|I)$/.test(el.children[0].tagName) && el.children[0].textContent.trim() === txt;
+    if (italic && txt.length < 600 && /\b(based on|sources?|interviews?|according to|records|reporting by|additional reporting)\b/i.test(txt)) out[k] = { type: "source", html: blk.html, text: txt };
   }
   return out;
 }
@@ -137,6 +148,7 @@ export default function NewsArticle({ preview = false, slugOverride = null }) {
   const { data: competition } = useQuery({ queryKey: ["news-comp", post?.competition_id], enabled: !!post?.competition_id, staleTime: 600000, queryFn: async () => (await supabase.from("competitions").select("id,name,display_name,slug,logo_url").eq("id", post.competition_id).maybeSingle()).data || null });
   const { data: pool = [] } = useQuery({ queryKey: ["news-pool"], staleTime: 60000, enabled: !!post, queryFn: () => fetchNewsPool(400) });
   const { data: bundle } = useMatchBundle(post?.match_id);
+  const { data: mini } = useMatchMini(post?.match_id);
   useScrollDepth(post?.id);
 
   useEffect(() => {
@@ -170,7 +182,9 @@ export default function NewsArticle({ preview = false, slugOverride = null }) {
   });
 
   const words = post ? wordCount(post.content) : 0;
-  const blocks = useMemo(() => (post?.content ? storyBlocks(sanitizeHtml(post.content, { scrollTables: true })) : []), [post?.content]);
+  const allBlocks = useMemo(() => (post?.content ? storyBlocks(sanitizeHtml(post.content, { scrollTables: true })) : []), [post?.content]);
+  const blocks = useMemo(() => allBlocks.filter((b) => b.type !== "source"), [allBlocks]);
+  const sources = allBlocks.filter((b) => b.type === "source").map((b) => b.text.replace(/^\s*(sources?|credits?)\s*:\s*/i, ""));
   const plan = useMemo(() => planInserts(blocks, words), [blocks, words]);
   const next = post ? readNext(post, pool) : null;
 
@@ -183,7 +197,7 @@ export default function NewsArticle({ preview = false, slugOverride = null }) {
   const compName = competition ? displayName(competition.name, competition.display_name) : null;
   const latest = pool.filter((p) => p.id !== post.id).slice(0, 6);
   const more = competition ? pool.filter((p) => p.id !== post.id && p.competition_id === competition.id).slice(0, 6) : [];
-  const coverIsLogo = report || /logo|crest|badge/i.test(cover);
+  const coverIsLogo = isLogoCover(post, cover);
   const hasPotmCode = blocks.some((b) => b.type === "widget" && b.name === "potm");
   const featuredPlayer = bundle?.ratings?.[0]?.tp_id;
   const adCtx = { competitionId: post.competition_id || null, tournamentId: post.tournament_id || null, matchId: post.match_id || null };
@@ -196,7 +210,7 @@ export default function NewsArticle({ preview = false, slugOverride = null }) {
   });
 
   return <NewsShell active={sectionHref(secSlug)} anchorAd={false}>
-    <div className="sn-wrap"><div className="sn-article-grid">
+    <div className="sn-wrap is-wide"><div className="sn-article-grid">
       <aside className="sn-rail" aria-label="Match and latest stories"><div className="sn-rail-inner">
         {post.match_id && <MatchCardWidget id={post.match_id} compact />}
         {featuredPlayer && <PlayerCardWidget id={featuredPlayer} />}
@@ -215,19 +229,20 @@ export default function NewsArticle({ preview = false, slugOverride = null }) {
           <span className="sn-updated"><time dateTime={publishedAt(post)}>{fmtDate(publishedAt(post), { day: "numeric", month: "short", year: "numeric" })}, {fmtTime(publishedAt(post))}</time>{updated && <> · Updated <time dateTime={post.updated_at}>{fmtDate(post.updated_at, { day: "numeric", month: "short" })}, {fmtTime(post.updated_at)}</time></>} · {readingTime(post)} min read</span>
           <div style={{ marginLeft: "auto" }}><ShareBar post={post} url={url} path={path} /></div>
         </div>
-        {report && post.match_id && bundle?.match ? <div style={{ marginTop: 20 }}><MatchCardWidget id={post.match_id} /></div>
-          : cover ? <figure className={`sn-hero-fig ${coverIsLogo ? "is-logo" : ""}`}><img {...responsiveImage(cover, "(max-width: 700px) 100vw, 640px")} alt={altOf(post)} width="1024" height="576" loading="eager" fetchPriority="high" decoding="async" />{(post.cover_image_alt || post.cover_image_credit) && !coverIsLogo && <figcaption>{post.cover_image_alt}{post.cover_image_credit ? ` · Photo: ${post.cover_image_credit}` : ""}</figcaption>}</figure> : null}
+        {post.match_id && mini && (report || coverIsLogo) ? <figure className="sn-hero-fig is-match"><MatchVisual m={mini} size="hero" /></figure>
+          : cover ? <figure className={`sn-hero-fig ${coverIsLogo ? "is-logo" : ""}`}><div className="sn-hero-frame" style={{ "--sn-bg": `url("${String(cover).replace(/"/g, "%22")}")` }}><img {...responsiveImage(cover, "(max-width: 800px) 100vw, 760px")} alt={altOf(post)} width="1024" height="576" loading="eager" fetchPriority="high" decoding="async" /></div>{(post.cover_image_alt || post.cover_image_credit) && !coverIsLogo && <figcaption>{post.cover_image_alt}{post.cover_image_credit ? <span> · Photo: {post.cover_image_credit}</span> : ""}</figcaption>}</figure> : null}
         {post.correction_note && <aside className="sn-correction"><strong>Correction{post.corrected_at ? ` · ${fmtDate(post.corrected_at)}` : ""}:</strong> {post.correction_note}</aside>}
         {post.youtube_video_id && <div style={{ aspectRatio: "16/9", marginTop: 20, borderRadius: 16, overflow: "hidden" }}><iframe title={`${post.title} video`} src={`https://www.youtube-nocookie.com/embed/${post.youtube_video_id}?rel=0`} style={{ width: "100%", height: "100%", border: 0 }} loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div>}
         {post.is_live_blog && <LiveBlog post={post} />}
         <div className="sn-body">{body}</div>
+        {(sources.length > 0 || (post.source_name && post.source_type && post.source_type !== "skor_original" && post.source_type !== "verified_match_news")) && <aside className="sn-sources" aria-label="Sources"><h2>Sources</h2><ul>{sources.map((t, i) => <li key={i}>{t}</li>)}{post.source_name && post.source_type !== "skor_original" && post.source_type !== "verified_match_news" && <li>{post.source_url ? <a href={post.source_url} target="_blank" rel="noopener noreferrer">{post.source_name}</a> : post.source_name}</li>}</ul></aside>}
         {post.report_id && <ReportEmbed reportId={post.report_id} />}
         {post.match_id && !hasPotmCode && <PotmWidget id={post.match_id} />}
         <NewsAdSlot slot="article_end" {...adCtx} />
         {tags.length > 0 && <nav className="sn-tags" aria-label="Tags">{tags.map((t) => <Link key={t} to={tagHref(t)}>{t}</Link>)}</nav>}
         <WhatsAppJoin />
         <p className="sn-edlinks"><Link to="/editorial-policy">Editorial standards</Link> · <Link to="/editorial-policy#corrections">Corrections</Link> · <Link to="/report-error">Report an error</Link>{post.match_id ? <> · <Link to={`${NEWS}/how-skor-ratings-work`}>How SKOR Ratings work</Link></> : null}</p>
-        {author && !author.is_house && <div className="sn-profile"><Link to={authorHref(author.slug)}>{author.photo_url ? <img src={author.photo_url} alt="" style={{ objectFit: "cover", padding: 0 }} /> : <span className="sn-avatar" style={{ width: 56, height: 56 }}>{author.display_name[0]}</span>}</Link><div><Link to={authorHref(author.slug)}><strong>{author.display_name}</strong></Link>{author.bio && <p style={{ margin: "4px 0 0", fontSize: 14, color: "var(--soft)" }}>{author.bio}</p>}</div></div>}
+        {author && !author.is_house && <div className="sn-profile sn-authorbox"><Link to={authorHref(author.slug)} className="sn-authorbox-pic">{author.photo_url ? <img src={author.photo_url} alt={author.display_name} width="72" height="72" loading="lazy" /> : <span className="sn-avatar">{author.display_name[0]}</span>}</Link><div><Link to={authorHref(author.slug)}><strong>{author.display_name}</strong></Link>{author.bio && <p style={{ margin: "4px 0 0", fontSize: 14, color: "var(--soft)" }}>{author.bio}</p>}</div></div>}
         <div className="sn-panel" style={{ marginTop: 20 }}><h3>The SKOR News briefing</h3><NewsletterSignup source="news_article" /></div>
       </article>
 
@@ -236,6 +251,5 @@ export default function NewsArticle({ preview = false, slugOverride = null }) {
 
     {more.length > 0 && <section className="sn-block" style={{ marginTop: 0 }}><div className="sn-block-head"><h2>More from {compName}</h2><Link to={competitionHref(competition)} className="sn-see">See all →</Link></div><div className="sn-grid is-3">{more.map((p) => <NewsCard key={p.id} post={p} />)}</div></section>}
     </div>
-    <div className="sn-mobile-share"><Link to={NEWS} style={{ fontSize: 13, fontWeight: 800 }}>SKOR News</Link><ShareBar post={post} url={url} path={path} /></div>
   </NewsShell>;
 }

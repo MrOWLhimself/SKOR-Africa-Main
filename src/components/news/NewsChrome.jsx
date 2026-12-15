@@ -8,7 +8,7 @@ import { trackedWhatsAppUrl } from "@/lib/growthMeasurement";
 import { trackCustomEvent } from "@/components/analytics/AnalyticsTracker";
 import { socialMetadata } from "@/lib/socialMetadata";
 import { authorName, fmtDate, imageOf, altOf, publishedAt, readingTime, timeAgo } from "@/lib/newsroom";
-import { NEWS, NEWS_SECTIONS, newsHref, sectionLabelFor, isMagazine, matchHref, fetchMatchSlugs, matchStatusText, isLiveMatch, isDoneMatch, responsiveImage } from "@/lib/news";
+import { NEWS, NEWS_SECTIONS, newsHref, sectionLabelFor, isMagazine, matchHref, fetchMatchSlugs, matchStatusText, isLiveMatch, isDoneMatch, responsiveImage, displayName, rpc } from "@/lib/news";
 import NewsAdSlot from "@/components/news/NewsAdSlot";
 import "@/components/news/news.css";
 
@@ -97,13 +97,55 @@ export function NewsShell({ active, children, anchorAd = true, noAds = false }) 
   </div>;
 }
 
+// Match data for report cards, batched: every card that mounts in the same tick shares one request.
+let pendingIds = new Set(), pendingWaiters = [], batchTimer = null;
+const miniCache = new Map();
+function loadMatchMini(id) {
+  if (miniCache.has(id)) return Promise.resolve(miniCache.get(id));
+  return new Promise((resolve) => {
+    pendingIds.add(id); pendingWaiters.push([id, resolve]);
+    if (batchTimer) return;
+    batchTimer = setTimeout(async () => {
+      const ids = [...pendingIds], waiters = pendingWaiters; pendingIds = new Set(); pendingWaiters = []; batchTimer = null;
+      let data = {};
+      for (let i = 0; i < ids.length; i += 60) { try { Object.assign(data, (await rpc("news_match_minis", { p_ids: ids.slice(i, i + 60) })) || {}); } catch { /* card falls back */ } }
+      for (const x of ids) miniCache.set(x, data[x] || null);
+      for (const [x, done] of waiters) done(miniCache.get(x));
+    }, 0);
+  });
+}
+export const useMatchMini = (id) => useQuery({ queryKey: ["news-match-mini", id], enabled: !!id, staleTime: 300000, queryFn: () => loadMatchMini(id) });
+
+const Badge = ({ src, name }) => src ? <span className="sn-mv-crest"><img src={src} alt="" loading="lazy" /></span> : <span className="sn-mv-crest is-blank">{String(name || "?").trim().slice(0, 2).toUpperCase()}</span>;
+// The visual for a match report: both crests, the score, the round and the best-rated player when a photo exists.
+export function MatchVisual({ m, size = "card" }) {
+  if (!m?.home || !m?.away) return null;
+  const finished = isDoneMatch(m);
+  const score = finished && m.home_score != null && m.away_score != null ? `${m.home_score}–${m.away_score}` : "vs";
+  return <div className={`sn-mv ${size === "hero" ? "is-hero" : ""}`} role="img" aria-label={`${m.home} ${score} ${m.away}`}>
+    <div className="sn-mv-top">{[displayName(m.competition), m.round].filter(Boolean).join(" · ")}</div>
+    <div className="sn-mv-row">
+      <div className="sn-mv-team"><Badge src={m.home_logo} name={m.home} /><span>{displayName(m.home)}</span></div>
+      <div className="sn-mv-mid"><strong>{score}</strong><em>{finished ? "Full time" : matchStatusText({ ...m, match_date: m.date, match_time: m.time })}</em></div>
+      <div className="sn-mv-team"><Badge src={m.away_logo} name={m.away} /><span>{displayName(m.away)}</span></div>
+    </div>
+    {m.star?.photo && <div className="sn-mv-star"><img src={m.star.photo} alt="" loading="lazy" /><span>{m.star.name}</span><b>{Number(m.star.rating).toFixed(1)}</b></div>}
+  </div>;
+}
+
+const isReportPost = (post) => post.source_type === "verified_match_news" || /match report/i.test(`${post.newsroom_section || ""} ${post.category || ""}`);
+export const coverIsLogo = (post, url = imageOf(post)) => !url || /logo|crest|badge/i.test(url) || (isReportPost(post) && !/cover|photo|match|news/i.test(url));
+
 function CardImage({ post, eager = false, sizes }) {
   const [failed, setFailed] = useState(false);
   const url = imageOf(post);
-  const logoish = /logo|crest|badge/i.test(url) || (post.source_type === "verified_match_news" && !/cover|photo|match/i.test(url));
+  const wantsMatch = !!post.match_id && isReportPost(post) && coverIsLogo(post, url);
+  const { data: mini } = useMatchMini(wantsMatch ? post.match_id : null);
+  if (wantsMatch && mini) return <div className="sn-card-media is-match"><MatchVisual m={mini} /></div>;
   if (!url || failed) return <div className="sn-card-media"><div className="sn-card-fallback"><strong>SKOR NEWS</strong><span className="sn-kicker" style={{ color: "var(--soft)" }}>{sectionLabelFor(post)}</span></div></div>;
+  const logoish = coverIsLogo(post, url);
   const img = responsiveImage(url, sizes);
-  return <div className={`sn-card-media ${logoish ? "is-logo" : ""}`}><img {...img} alt={altOf(post)} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} decoding="async" width="768" height="432" onError={() => setFailed(true)} /></div>;
+  return <div className={`sn-card-media ${logoish ? "is-logo" : ""}`} style={logoish ? undefined : { "--sn-bg": `url("${String(img.src).replace(/"/g, "%22")}")` }}><img {...img} alt={altOf(post)} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} decoding="async" width="768" height="432" onError={() => setFailed(true)} /></div>;
 }
 
 // The one story card used across SKOR News. variant: default | hero | row
