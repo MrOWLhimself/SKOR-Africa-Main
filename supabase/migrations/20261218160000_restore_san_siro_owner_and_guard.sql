@@ -4,7 +4,7 @@
 -- The approved transfer (20261217200000, audit OWNERSHIP_TRANSFERRED) was undone at 2026-12-15 14:47
 -- when the SKOR admin account edited the competition: the web client's update() filled a missing
 -- created_by with the editor's id. The client is fixed in v370; this guard protects until then and after.
--- Re-applied with the platform owner's approval on 2026-12-15.
+-- Re-applied with the platform owner's approval on 2026-12-15. Applied after a rolled-back test (admin edit kept the owner; service-role assign still worked).
 --
 -- Guard: on tournaments, competitions and seasons, an update made by a signed-in user cannot set
 -- created_by to that same user (the "editor becomes owner" bug). Service-role tools (admin assign
