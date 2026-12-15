@@ -26,6 +26,13 @@ export default function RatingsExplainer() {
         <p>Every player who takes part starts at <strong>{model?.baseline ?? 6}.0</strong>. The rating then goes up or down with what they did: scoring, setting up goals, keeping a clean sheet, making saves, or picking up cards. Ratings stay between {model?.min ?? 1} and {model?.max ?? 10}.</p>
         <h2>What moves a rating</h2>
         {rules.length ? <table className="sn-table" style={{ fontSize: 15 }}><thead><tr><th>Action</th><th>Who</th><th className="num">Change</th></tr></thead><tbody>{rules.map((r) => <tr key={`${r.code}${r.position || ""}`}><td>{r.label || r.code}</td><td>{r.position ? String(r.position).toLowerCase().replace(/^./, (c) => c.toUpperCase()) : "Everyone"}</td><td className="num" style={{ color: Number(r.weight) > 0 ? "var(--lime)" : "#ff8a8a", fontWeight: 800 }}>{Number(r.weight) > 0 ? "+" : ""}{Number(r.weight).toFixed(2)}</td></tr>)}</tbody></table> : <p>The rule list loads from the live rating model.</p>}
+        <h2 id="coverage">Basic and Advanced data</h2>
+        <p>Not every match is logged in the same detail. Some matches only record goals, assists and cards. We call that <strong>Basic</strong> data. Others also record shots, saves, tackles, passes and more. We call that <strong>Advanced</strong> data.</p>
+        <p>When a match has only Basic data, its ratings use less information, and you will see a small <strong>Basic</strong> badge next to them. Advanced actions can only move a rating a limited amount, so a player is never rated far higher just because their match was logged in more detail.</p>
+        <h2 id="minutes">Estimated minutes</h2>
+        <p>If no lineup was recorded for a match, we do not know exactly who played or for how long. Minutes are then estimated from the match record, and the rating shows an <strong>est.</strong> badge.</p>
+        <h2 id="confidence">Rating confidence</h2>
+        <p>Each rating carries a confidence level of High, Medium or Low. It depends on how complete the match record is: whether there was a lineup, how much was logged, and whether the result has been verified.</p>
         <h2>Why some players have no rating</h2>
         <p>A rating needs a confirmed lineup and a verified match record. If a match was entered without lineups, or the result is still being checked, ratings appear once the record is complete.</p>
         <h2>Player of the Match and Team of the Week</h2>

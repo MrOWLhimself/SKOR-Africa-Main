@@ -3,7 +3,7 @@
 export const ORGANIZER_AREAS = [
   { id: 'today', label: 'Today', hint: 'What needs you now', tabs: ['overview'] },
   { id: 'teams', label: 'Teams', hint: 'Registrations, squads, payments, transfers', tabs: ['people', 'registrations', 'payments', 'transfers', 'seasons'] },
-  { id: 'matches', label: 'Matches', hint: 'Fixtures, match day, referees, discipline', tabs: ['fixtures', 'matchday', 'referees', 'discipline'] },
+  { id: 'matches', label: 'Matches', hint: 'Fixtures, match day, referees, discipline', tabs: ['fixtures', 'matchday', 'match-data', 'referees', 'discipline'] },
   { id: 'publicity', label: 'Publicity', hint: 'Share cards, media, team of the week, polls, sponsors', tabs: ['cards', 'media', 'totw', 'polls', 'campaigns'] },
   { id: 'awards', label: 'Awards', hint: 'Standings, award winners, certificates, history', tabs: ['standings', 'certificates', 'hof', 'history'] },
   { id: 'settings', label: 'Settings', hint: 'Competition details, staff, analytics', tabs: ['site-settings', 'analytics'] },

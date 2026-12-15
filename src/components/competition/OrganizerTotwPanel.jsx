@@ -107,11 +107,12 @@ export default function OrganizerTotwPanel({ tournamentId }) {
   const key = ["totw-admin", tournamentId];
   const { data, isLoading, error } = useQuery({ queryKey: key, queryFn: () => getTotwAdmin(tournamentId), enabled: !!tournamentId, refetchInterval: 60000 });
   const [roundId, setRoundId] = useState(null);
-  const { data: side } = useQuery({ queryKey: ["tournament-side", tournamentId], enabled: !!tournamentId, staleTime: 300000,
-    queryFn: async () => { const { data: t } = await supabase.from("tournaments").select("players_on_field").eq("id", tournamentId).maybeSingle(); return Number(t?.players_on_field) || 11; } });
-  const formations = formationsFor(side || 11);
+  const { data: side } = useQuery({ queryKey: ["tournament-side-totw", tournamentId], enabled: !!tournamentId, staleTime: 300000,
+    queryFn: async () => { const { data: t } = await supabase.from("tournaments").select("players_on_field, totw_formation").eq("id", tournamentId).maybeSingle(); return { n: Number(t?.players_on_field) || 11, saved: t?.totw_formation || null }; } });
+  const formations = formationsFor(side?.n || 11);
   const [picked, setFormation] = useState(null);
-  const formation = picked && formations.includes(picked) ? picked : formations[0];
+  // Default to the formation saved in Match data settings.
+  const formation = picked && formations.includes(picked) ? picked : (side?.saved && formations.includes(side.saved) ? side.saved : formations[0]);
   const [busy, setBusy] = useState(null);
   if (!tournamentId) return <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">Choose a season with a tournament to run Team of the Week.</p>;
   if (roundId) return <RoundDetail roundId={roundId} tournamentId={tournamentId} onBack={() => setRoundId(null)} />;

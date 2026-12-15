@@ -63,8 +63,8 @@ export function slotTeamOfWeek(totw, tournament, sponsor) {
   if (!totw?.players?.length) return null;
   const comp = tournament?.name || "Competition";
   const star = [...totw.players].sort((a, b) => Number(b.score) - Number(a.score))[0];
-  const period = `${new Date(`${totw.start}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} – ${new Date(`${totw.end}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
-  return { key: `totw-${totw.end}`, kind: "team_of_week", title: `Team of the week · ${period}`,
+  const period = totw.label || `${new Date(`${totw.start}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} – ${new Date(`${totw.end}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
+  return { key: `totw-${totw.round_no ?? totw.end}`, kind: "team_of_week", title: `Team of the week · ${period}`,
     caption: `Team of the week in ${comp} (${period}). ${star ? `Star man: ${star.name}.` : ""} Did your favourite make it?\n#TeamOfTheWeek #SKORAfrica`,
     teamIds: [...new Set(totw.players.map((p) => p.team_id))], playerIds: totw.players.map((p) => p.player_id),
     render: (format) => Cards.renderTeamOfWeekCard({ competition: comp, logo: tournament?.logo, players: totw.players, period, star: star?.player_id, format, sponsor, qr: competitionUrl(tournament) }) };

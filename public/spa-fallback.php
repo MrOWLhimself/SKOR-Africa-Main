@@ -7,7 +7,7 @@ declare(strict_types=1);
 // Keep KNOWN in step with the top-level routes in src/App.jsx (tests/unit/spaFallback.test.mjs checks it).
 const KNOWN = [
   'about', 'account-security', 'admin', 'advanced-features', 'ambassadors', 'analyst', 'analyst-dashboard', 'analytics', 'association', 'athlete', 
-  'athletes', 'athletics', 'auth', 'author', 'awards', 'babcock', 'ballers', 'basketball', 'blog', 'book-demo', 'brand-console', 'campus-reps', 'card', 
+  'athletes', 'athletics', 'auth', 'author', 'awards', 'babcock', 'ballers', 'basketball', 'blog', 'book-demo', 'brand-console', 'campus-reps', 'card', 'cast', 
   'case-studies', 'certificate', 'certificates', 'check-in', 'checkin', 'checkin-poster', 'claim', 'club', 'club-analysis', 'club-embed', 
   'club-manager-dashboard', 'club-os', 'club-pricing', 'club-pro', 'clubs', 'coach', 'coaches', 'community-guidelines', 'compare', 'competition', 
   'competition-automation', 'competition-flow', 'competition-intelligence', 'competition-operations', 'competitions', 'confirm-official', 'contact', 

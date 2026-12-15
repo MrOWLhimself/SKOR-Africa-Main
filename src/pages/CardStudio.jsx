@@ -383,21 +383,37 @@ function TeamsTab({ pack, extras, tpl, ...shared }) {
 function TeamOfWeekTab({ pack, extras, format, tournamentId, channels, onSent }) {
   const dates = pack?.result_dates || [];
   const [end, setEnd] = useState(""); const [days, setDays] = useState(7);
-  const { data: totw, isLoading } = useQuery({ queryKey: ["totw", tournamentId, end, days], enabled: !!tournamentId,
+  // Official rounds (the same XI fans see on the Team of the Week page) come first; the rolling window stays as a fallback.
+  const [roundNo, setRoundNo] = useState(null);
+  const { data: official, isLoading: loadingOfficial } = useQuery({ queryKey: ["totw-official", tournamentId, roundNo], enabled: !!tournamentId,
+    queryFn: async () => { const { data, error } = await supabase.rpc("skor_totw_public", { p_tournament_id: tournamentId, p_round_no: roundNo, p_session: "card-studio" }); if (error) throw error; return data; } });
+  const publishedRounds = (official?.rounds || []).filter((r) => r.status === "published");
+  const useOfficial = roundNo !== -1 && publishedRounds.length > 0;
+  const officialTotw = useMemo(() => {
+    if (!useOfficial || !official?.final?.length) return null;
+    return { label: official.round?.label, round_no: official.round?.round_no,
+      players: official.final.map((p) => ({ player_id: p.id, name: p.name, team: p.team, team_id: p.team_id, team_logo: p.team_logo, photo: p.photo_url, position: p.slot,
+        score: Number(p.detail?.rating ?? p.stats_score ?? 0) })) };
+  }, [useOfficial, official]);
+  useEffect(() => { if (roundNo == null && official?.round && official.round.status !== "published" && publishedRounds[0]) setRoundNo(publishedRounds[0].round_no); }, [official, roundNo, publishedRounds]);
+  const { data: rolling, isLoading: loadingRolling } = useQuery({ queryKey: ["totw", tournamentId, end, days], enabled: !!tournamentId && !useOfficial,
     queryFn: async () => { const { data, error } = await supabase.rpc("skor_team_of_week", { p_tournament_id: tournamentId, p_end: end || null, p_days: days }); if (error) throw error; return data; } });
+  const totw = useOfficial ? officialTotw : rolling;
+  const isLoading = useOfficial ? loadingOfficial : loadingRolling;
   const slot = useMemo(() => slotTeamOfWeek(totw, { ...(pack?.tournament || {}), competition_slug: extras?.competition_slug }, extras?.sponsor || null), [totw, pack, extras]);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <label className="flex items-center gap-2">Week ending<select value={end || dates[0] || ""} onChange={(e) => setEnd(e.target.value)} className="rounded-lg border border-border bg-card px-2 py-1.5">{dates.map((d) => <option key={d} value={d}>{niceDate(d)}</option>)}</select></label>
-        <label className="flex items-center gap-2">Window<select value={days} onChange={(e) => setDays(Number(e.target.value))} className="rounded-lg border border-border bg-card px-2 py-1.5"><option value={7}>7 days</option><option value={14}>14 days</option><option value={3}>3 days</option></select></label>
+        {publishedRounds.length > 0 && <label className="flex items-center gap-2">Round<select value={useOfficial ? String(official?.round?.round_no ?? "") : "-1"} onChange={(e) => setRoundNo(Number(e.target.value))} className="rounded-lg border border-border bg-card px-2 py-1.5">{publishedRounds.map((r) => <option key={r.round_no} value={r.round_no}>{r.label}</option>)}<option value="-1">Custom date window</option></select></label>}
+        {!useOfficial && <label className="flex items-center gap-2">Week ending<select value={end || dates[0] || ""} onChange={(e) => setEnd(e.target.value)} className="rounded-lg border border-border bg-card px-2 py-1.5">{dates.map((d) => <option key={d} value={d}>{niceDate(d)}</option>)}</select></label>}
+        {!useOfficial && <label className="flex items-center gap-2">Window<select value={days} onChange={(e) => setDays(Number(e.target.value))} className="rounded-lg border border-border bg-card px-2 py-1.5"><option value={7}>7 days</option><option value={14}>14 days</option><option value={3}>3 days</option></select></label>}
       </div>
       {isLoading ? <Loader2 className="h-6 w-6 animate-spin text-primary" /> : !slot ? <p className="rounded-2xl border border-border bg-card p-8 text-center text-muted-foreground">No player records in this window yet.</p> : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,320px)_1fr]">
           <SlotGrid slots={[slot]} format={format} tournamentId={tournamentId} channels={channels} onSent={onSent} />
           <div className="rounded-2xl border border-border bg-card p-4 text-sm">
             <p className="font-bold">How the XI is picked</p>
-            <p className="mt-1 text-muted-foreground">Best players by match rating where it is recorded, otherwise by goals, assists, clean sheets and player of the match, placed in a 4-3-3 by registered position. Players with no position fill the gaps.</p>
+            <p className="mt-1 text-muted-foreground">{useOfficial ? "The official Team of the Week for this round, the same XI shown on the competition page." : "Best players by match rating where it is recorded, otherwise by goals, assists, clean sheets and player of the match, placed in a 4-3-3 by registered position. Players with no position fill the gaps."}</p>
             <ol className="mt-3 space-y-1">{(totw?.players || []).map((p, i) => <li key={p.player_id} className="flex justify-between gap-2"><span>{i + 1}. {p.name} <span className="text-muted-foreground">· {p.team} · {p.position}</span></span><b className="text-primary">{p.score}</b></li>)}</ol>
           </div>
         </div>

@@ -1,7 +1,7 @@
 {
   "name": "skor-africa",
   "private": true,
-  "version": "74.6.368",
+  "version": "74.6.369",
   "type": "module",
   "scripts": {
     "dev": "vite",
