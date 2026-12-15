@@ -236,7 +236,9 @@ export default function TournamentRegister() {
     </div>
   );
 
-  const isFull = teams.length >= tournament.max_teams;
+  // A missing team limit means "no limit", not "full" (0 >= null is true in JS).
+  const maxTeams = Number(tournament.max_teams || season?.max_teams) || null;
+  const isFull = maxTeams ? teams.length >= maxTeams : false;
   const isOpen = tournament.status === "Open" || tournament.status === "Draft";
   const fee = tournament.registration_fee || 0;
   const teamJoinLink = createdTeam ? `${window.location.origin}/join/team?team=${createdTeam.id}` : "";
@@ -296,7 +298,7 @@ export default function TournamentRegister() {
               )}
               <div className="flex items-center gap-2 text-white/50 text-xs">
                 <Users className="w-3.5 h-3.5 shrink-0" />
-                <span>{teams.length}/{tournament.max_teams} teams registered</span>
+                <span>{maxTeams ? `${teams.length}/${maxTeams}` : teams.length} teams registered</span>
                 {fee > 0 && <span className="text-primary font-semibold">· Fee: {formatCurrency(fee, tournament?.currency_code || competition?.currency_code, tournament?.locale || competition?.locale || "en")}</span>}
               </div>
             </div>
@@ -373,7 +375,7 @@ export default function TournamentRegister() {
               </div>
             ) : isFull ? (
               <div className="text-center py-8 rounded-2xl bg-card border border-border/50">
-                <p className="text-muted-foreground">This tournament is full ({tournament.max_teams} teams).</p>
+                <p className="text-muted-foreground">This tournament is full ({maxTeams} teams).</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -383,7 +385,7 @@ export default function TournamentRegister() {
                     <span className="font-semibold text-green-400 uppercase tracking-wider text-xs">Registration Open</span>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    {teams.length} of {tournament.max_teams} slots remaining
+                    {maxTeams ? `${Math.max(maxTeams - teams.length, 0)} of ${maxTeams} places left` : `${teams.length} teams registered so far`}
                     {fee > 0 && <span className="block mt-0.5">Registration fee: <strong className="text-foreground">{formatCurrency(fee, tournament?.currency_code || competition?.currency_code, tournament?.locale || competition?.locale || "en")}</strong> per team</span>}
                   </p>
                   <Button
