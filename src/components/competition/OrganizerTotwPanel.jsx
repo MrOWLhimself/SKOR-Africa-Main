@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { generateTotw, getTotwAdmin, getTotwRound, publishTotw, setTotwAuto, totwUrl, updateTotw } from "@/lib/teamOfWeek";
 import { SLOT_NAMES, formationSlots, formationsFor, statLine } from "@/lib/teamOfWeekRules";
 import { supabase } from "@/lib/supabase";
+import { useFormatRules } from "@/lib/footballFormats";
 
 const STATUS = { draft: "Draft", voting: "Fan vote open", published: "Published" };
 const chip = (on, label, tone = "bg-primary/15 text-primary") => on ? <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${tone}`}>{label}</span> : null;
@@ -109,7 +110,8 @@ export default function OrganizerTotwPanel({ tournamentId }) {
   const [roundId, setRoundId] = useState(null);
   const { data: side } = useQuery({ queryKey: ["tournament-side-totw", tournamentId], enabled: !!tournamentId, staleTime: 300000,
     queryFn: async () => { const { data: t } = await supabase.from("tournaments").select("players_on_field, totw_formation").eq("id", tournamentId).maybeSingle(); return { n: Number(t?.players_on_field) || 11, saved: t?.totw_formation || null }; } });
-  const formations = formationsFor(side?.n || 11);
+  const { data: fmtRules } = useFormatRules(tournamentId);
+  const formations = formationsFor(fmtRules?.players_on_field || side?.n || 11, fmtRules?.formations);
   const [picked, setFormation] = useState(null);
   // Default to the formation saved in Match data settings.
   const formation = picked && formations.includes(picked) ? picked : (side?.saved && formations.includes(side.saved) ? side.saved : formations[0]);

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { setGoalAssist } from "@/lib/matchDesk";
 import { formationsFor } from "@/lib/teamOfWeekRules";
+import { useFormatRules } from "@/lib/footballFormats";
 import AssistStep from "@/components/matchdesk/AssistStep";
 import LateLineupSheet from "@/components/matchdesk/LateLineupSheet";
 
@@ -28,6 +29,7 @@ function Settings({ tournamentId }) {
   const qc = useQueryClient();
   const key = ["match-data-settings", tournamentId];
   const { data, isLoading, error } = useQuery({ queryKey: key, queryFn: () => rpc("skor_competition_data_settings", { p_tournament_id: tournamentId }) });
+  const { data: fmtRules } = useFormatRules(tournamentId);
   const [saving, setSaving] = useState(false);
   if (isLoading) return <Loader2 className="h-5 w-5 animate-spin text-primary" />;
   if (error) return <p className="text-sm text-muted-foreground">{error.message}</p>;
@@ -37,7 +39,7 @@ function Settings({ tournamentId }) {
     catch (e) { toast.error(e.message); } finally { setSaving(false); }
   };
   const cov = data.assist_coverage || {};
-  const formations = formationsFor(data.players_on_field);
+  const formations = formationsFor(fmtRules?.players_on_field || data.players_on_field, fmtRules?.formations);
   const Toggle = ({ k, label, hint }) => (
     <label className="flex items-start gap-3 rounded-xl border border-border p-3">
       <input type="checkbox" className="mt-1 h-5 w-5" checked={!!data[k]} disabled={saving} onChange={(e) => save({ [k]: e.target.checked })} />

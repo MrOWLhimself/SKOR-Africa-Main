@@ -5,6 +5,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, CircleDot, GitBranch, Layers3, ListOrdered, ShieldCheck, Trophy } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/AuthContext";
+import FootballFormatPicker from "@/components/competition/FootballFormatPicker";
+import { mergeFormat, formatLabel, saveCompetitionFormat } from "@/lib/footballFormats";
 
 const formatOptions = [
   { key: "league", name: "League", desc: "One table. Teams play through a league schedule.", icon: ListOrdered },
@@ -20,10 +22,10 @@ const TEMPLATES = [
   { key: "university", icon: "🎓", name: "University games", desc: "Faculty / department groups, then knockout. 2 × 30 min.",
     form: { format: "group_knockout", groupCount: "4", qualifyPerGroup: "2", legs: "1", thirdPlace: true },
     rules: { players: 11, half_minutes: 30, periods: 2, win: 3, draw: 1, loss: 0, yellow_ban_after: 2, reset_yellows_before_ko: true, ko_draw: "penalties" } },
-  { key: "interhostel", icon: "🏠", name: "Inter-hostel 8-a-side", desc: "7 players + keeper. Groups, then knockout. 2 × 25 min.",
+  { key: "interhostel", fmt: "8s", icon: "🏠", name: "Inter-hostel 8-a-side", desc: "7 players + keeper. Groups, then knockout. 2 × 25 min.",
     form: { format: "group_knockout", groupCount: "2", qualifyPerGroup: "2", legs: "1", thirdPlace: false },
     rules: { players: 8, half_minutes: 25, periods: 2, win: 3, draw: 1, loss: 0, yellow_ban_after: 2, reset_yellows_before_ko: true, ko_draw: "penalties" } },
-  { key: "fiveaside", icon: "⚡", name: "5-a-side tournament", desc: "4 players + keeper. Short games. 2 × 15 min.",
+  { key: "fiveaside", fmt: "5s", icon: "⚡", name: "5-a-side tournament", desc: "4 players + keeper. Short games. 2 × 15 min.",
     form: { format: "group_knockout", groupCount: "2", qualifyPerGroup: "2", legs: "1", thirdPlace: false },
     rules: { players: 5, half_minutes: 15, periods: 2, win: 3, draw: 1, loss: 0, yellow_ban_after: 2, reset_yellows_before_ko: true, ko_draw: "penalties" } },
   { key: "community", icon: "🏘️", name: "Community league", desc: "Everyone plays everyone. 2 × 45 min.",
@@ -56,7 +58,19 @@ export default function CompetitionWizard() {
   const [msg, setMsg] = useState("");
   const [template, setTemplate] = useState("");
   const [matchRules, setMatchRules] = useState(DEFAULT_RULES);
-  const pickTemplate = (t) => { setTemplate(t.key); setForm((f) => ({ ...f, ...t.form })); setMatchRules(t.rules); };
+  const [fmt, setFmt] = useState({ code: "11s", overrides: {} });
+  // Choosing a football format fills in the match rules (players, timing).
+  const chooseFormat = (next) => {
+    setFmt(next);
+    const r = mergeFormat(next.code, next.overrides);
+    setMatchRules((m) => ({ ...m, players: r.players_on_field, ...(next.code !== fmt.code && r.period_minutes ? { half_minutes: r.period_minutes, periods: r.periods || 2 } : {}) }));
+  };
+  const pickTemplate = (t) => {
+    setTemplate(t.key); setForm((f) => ({ ...f, ...t.form }));
+    const code = t.fmt || (Number(t.rules.players) === 11 ? "11s" : fmt.code);
+    setFmt({ code, overrides: {} });
+    setMatchRules({ ...t.rules, players: mergeFormat(code, {}).players_on_field });
+  };
 
   const { data: institution } = useQuery({
     queryKey: ["competition-institution-context", institutionSlug], enabled: !!institutionSlug,
@@ -75,6 +89,8 @@ export default function CompetitionWizard() {
   });
   const { data: sports = [] } = useQuery({ queryKey: ["wizard-sports"], queryFn: async () => { const { data, error } = await supabase.rpc("get_sport_engine_catalog"); if (error) throw error; return data || []; } });
   const selected = useMemo(() => sports.find((s) => s.id === form.sport), [sports, form.sport]);
+  const isFootball = ["football", "soccer"].includes(String(selected?.name || selected?.slug || "").trim().toLowerCase());
+  const fmtRules = mergeFormat(fmt.code, fmt.overrides);
   const { data: rules = [] } = useQuery({
     queryKey: ["wizard-rules", form.sport], enabled: !!form.sport,
     queryFn: async () => { const { data, error } = await supabase.from("sport_rule_profiles").select("*").eq("platform_sport_id", form.sport).eq("status", "active").order("profile_type"); if (error) throw error; return data || []; },
@@ -129,6 +145,12 @@ export default function CompetitionWizard() {
       if (rulesError) {
         await supabase.from("tournaments").update({ players_on_field: Number(matchRules.players) === 11 ? null : Number(matchRules.players), period_duration_minutes: Number(matchRules.half_minutes), regulation_periods: Number(matchRules.periods), victory_points: Number(matchRules.win), draw_points: Number(matchRules.draw), defeat_points: Number(matchRules.loss) }).eq("id", data.tournament_id);
       }
+      if (isFootball) {
+        try {
+          await saveCompetitionFormat(data.tournament_id, fmt.code, fmt.overrides);
+          if (fmtRules.halftime_minutes != null) await supabase.from("tournaments").update({ halftime_interval_minutes: Number(fmtRules.halftime_minutes) }).eq("id", data.tournament_id);
+        } catch (e) { console.warn("[SKOR] could not save football format", e); }
+      }
       qc.invalidateQueries();
       setMsg("Competition created. Opening your workspace…");
       setTimeout(() => nav(`/organizer/competition?id=${data.competition_id}&welcome=1`), 500);
@@ -151,6 +173,7 @@ export default function CompetitionWizard() {
           <div><h2 className="text-2xl font-black">Competition details</h2><p className="text-sm text-muted-foreground">Give SKOR the identity and basic calendar. You can change these later.</p></div>
           {institutionSlug && <div className="rounded-xl border border-primary/20 bg-primary/[.04] p-4 space-y-3"><div><p className="text-[10px] font-black uppercase tracking-widest text-primary">Institution competition</p><p className="font-black">{institution?.profile?.sport_organizations?.name || institutionSlug.toUpperCase()}</p><p className="text-xs text-muted-foreground">{institution?.session?.name || "No current academic session"}</p></div><select className="w-full rounded-xl border border-border bg-background p-3" value={form.ownerOfficeId} onChange={(e)=>{const office=institution?.offices?.find((x)=>x.id===e.target.value);setForm({...form,ownerOfficeId:e.target.value,ownerUnitId:office?.unit_id||""})}}><option value="">Select authorised owner office</option>{institution?.offices?.map((o)=><option key={o.id} value={o.id}>{o.title}</option>)}</select></div>}
           <div className="grid sm:grid-cols-2 gap-4"><Field label="Competition name"><input className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.name} onChange={(e)=>setForm({...form,name:e.target.value})} placeholder="e.g. Ijebu Premier League"/></Field><Field label="Sport"><select className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.sport} onChange={(e)=>setForm({...form,sport:e.target.value,rule:""})}><option value="">Select sport</option>{sports.filter((s)=>s.is_competition_sport!==false).map((s)=><option key={s.id} value={s.id}>{s.name}</option>)}</select></Field></div>
+          {isFootball && <div className="rounded-2xl border border-border p-4"><p className="font-black">Football format</p><p className="mb-3 text-xs text-muted-foreground">Sets players on the pitch, squad size, substitutions and match length. Choose Customise to change any rule.</p><FootballFormatPicker value={fmt} onChange={chooseFormat}/></div>}
           <div className="grid sm:grid-cols-2 gap-4"><Field label="Start date"><input type="date" className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.start} onChange={(e)=>setForm({...form,start:e.target.value})}/></Field><Field label="End date"><input type="date" className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.end} onChange={(e)=>setForm({...form,end:e.target.value})}/></Field></div>
           <div className="grid sm:grid-cols-3 gap-4"><Field label="City"><input className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.city} onChange={(e)=>setForm({...form,city:e.target.value})}/></Field><Field label="State / region"><input className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.state} onChange={(e)=>setForm({...form,state:e.target.value})}/></Field><Field label="Maximum teams / participants"><input type="number" min="2" className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.max} onChange={(e)=>setForm({...form,max:e.target.value})} placeholder="Optional"/></Field></div>
           <Field label="Organiser WhatsApp number *"><input type="tel" required className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.organizer_whatsapp || ""} onChange={e=>setForm({...form,organizer_whatsapp:e.target.value})} placeholder="+2348012345678"/><span className="text-xs text-muted-foreground">Include the country code so we can contact you about this competition.</span></Field>
@@ -171,7 +194,7 @@ export default function CompetitionWizard() {
           <div className="rounded-2xl border border-border p-4">
             <p className="font-black">Match rules</p><p className="text-xs text-muted-foreground">Used for the match clock, full time, the table and suspensions. You can change them later in Tournament Settings.</p>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <Field label="Players on the pitch"><select className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={matchRules.players} onChange={(e)=>setMatchRules({...matchRules,players:Number(e.target.value)})}><option value={11}>11-a-side</option><option value={10}>10-a-side (9 + keeper)</option><option value={9}>9-a-side (8 + keeper)</option><option value={8}>8-a-side (7 + keeper)</option><option value={7}>7-a-side (6 + keeper)</option><option value={6}>6-a-side (5 + keeper)</option><option value={5}>5-a-side (4 + keeper)</option></select></Field>
+              {isFootball ? <div className="rounded-xl bg-muted/30 p-3 text-xs"><p className="text-muted-foreground">Format</p><p className="mt-1 font-black">{formatLabel(fmtRules)}</p><button type="button" onClick={()=>setStep(1)} className="mt-1 text-primary underline">Change</button></div> : <Field label="Players on the pitch"><select className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={matchRules.players} onChange={(e)=>setMatchRules({...matchRules,players:Number(e.target.value)})}><option value={11}>11-a-side</option><option value={10}>10-a-side (9 + keeper)</option><option value={9}>9-a-side (8 + keeper)</option><option value={8}>8-a-side (7 + keeper)</option><option value={7}>7-a-side (6 + keeper)</option><option value={6}>6-a-side (5 + keeper)</option><option value={5}>5-a-side (4 + keeper)</option></select></Field>}
               <Field label="Minutes per half"><input type="number" min="5" max="60" className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={matchRules.half_minutes} onChange={(e)=>setMatchRules({...matchRules,half_minutes:e.target.value})}/></Field>
               <div className="rounded-xl bg-muted/30 p-3 text-xs"><p className="text-muted-foreground">Full time at</p><p className="mt-1 text-lg font-black">{Number(matchRules.half_minutes||0)*Number(matchRules.periods||2)}'</p></div>
               <Field label="Ban after yellow cards"><input type="number" min="1" max="10" className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={matchRules.yellow_ban_after} onChange={(e)=>setMatchRules({...matchRules,yellow_ban_after:e.target.value})}/></Field>

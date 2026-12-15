@@ -4,7 +4,13 @@ export const FORMATIONS = ['4-3-3', '4-4-2', '3-5-2', '3-4-3', '4-2-3-1', '5-3-2
 /** Formations for a team size (players on the field incl. the keeper). The first is the default. */
 const BY_SIDE = { 4: ['2-1', '1-2', '1-1-1'], 5: ['2-1-1', '1-2-1', '2-2', '1-1-2'], 6: ['2-2-1', '2-1-2', '1-3-1', '3-1-1'], 7: ['2-3-1', '3-2-1', '2-2-2', '3-1-2', '1-3-2'],
   8: ['3-3-1', '3-2-2', '2-3-2', '3-1-3'], 9: ['3-3-2', '3-4-1', '4-3-1', '3-2-3'], 10: ['3-4-2', '4-3-2', '4-4-1', '3-3-3'] };
-export const formationsFor = (side) => BY_SIDE[Number(side)] || FORMATIONS;
+/** Formations for a team size. When the competition's football format lists shapes, those win
+ *  (only shapes whose outfield players add up to side - 1). */
+export const formationsFor = (side, formatShapes = null) => {
+  const n = Number(side) || 11;
+  const fromFormat = (Array.isArray(formatShapes) ? formatShapes : []).filter((f) => /^[1-6](-[1-6]){1,3}$/.test(f) && f.split('-').reduce((a, x) => a + Number(x), 0) === n - 1);
+  return fromFormat.length ? fromFormat : (BY_SIDE[n] || FORMATIONS);
+};
 export const SLOT_NAMES = { GK: 'Goalkeeper', DEF: 'Defenders', MID: 'Midfielders', FWD: 'Forwards' };
 
 /** '4-2-3-1' -> { GK: 1, DEF: 4, MID: 5, FWD: 1 }; null when invalid. Mirrors private.totw_slots. */

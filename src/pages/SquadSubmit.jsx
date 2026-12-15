@@ -47,6 +47,9 @@ export default function SquadSubmit() {
     let tid = tournamentId;
     if (!tid && matchId) { const { data: m } = await skor.supabase.from('matches').select('tournament_id').eq('id', matchId).maybeSingle(); tid = m?.tournament_id; }
     if (!tid) return lineupRulesForSport('football', 11);
+    // Football: the competition's format (private.format_rules_for_tournament) is the single source of truth.
+    const { data: fmt } = await skor.supabase.rpc('skor_format_rules', { p_tournament: tid });
+    if (fmt?.side) return { side: fmt.side, min: fmt.min, max: fmt.max, squad: fmt.squad, keeper: fmt.keeper, format: fmt };
     const { data } = await skor.supabase.from('tournaments').select('players_on_field,sport').eq('id', tid).maybeSingle();
     return lineupRulesForSport(data?.sport || 'football', data?.players_on_field);
   } });
