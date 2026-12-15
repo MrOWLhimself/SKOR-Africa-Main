@@ -29,7 +29,7 @@ export function sectionOf(p = {}) {
 export const isMatchReport = (p) => sectionOf(p) === "Match Reports";
 export const imageOf = (p) => p?.cover_image || p?.cover_image_url || "";
 export const altOf = (p) => p?.cover_image_alt || p?.title || "";
-export const hrefOf = (p) => `/blog/${p?.slug || p?.id}`;
+export const hrefOf = (p) => `/news/${p?.slug || p?.id}`;
 export const publishedAt = (p) => p?.published_at || p?.created_at;
 export const authorName = (p) => {
   const a = String(p?.author || p?.author_name || "").trim();

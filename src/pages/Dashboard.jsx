@@ -442,7 +442,7 @@ export default function Dashboard() {
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <Link to="/graphics" className="rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/10 to-transparent p-4 flex items-center gap-3"><Paintbrush className="h-5 w-5 text-primary"/><div><p className="text-sm font-black">Create match art</p><p className="text-[11px] text-muted-foreground">Fixtures, results, stats and social cards</p></div></Link>
-          <Link to="/newsroom" className="rounded-2xl border border-border/60 bg-card/60 p-4 flex items-center gap-3"><Newspaper className="h-5 w-5 text-blue-400"/><div><p className="text-sm font-black">Newsroom feed</p><p className="text-[11px] text-muted-foreground">Track competition stories and platform updates</p></div></Link>
+          <Link to="/news" className="rounded-2xl border border-border/60 bg-card/60 p-4 flex items-center gap-3"><Newspaper className="h-5 w-5 text-blue-400"/><div><p className="text-sm font-black">Newsroom feed</p><p className="text-[11px] text-muted-foreground">Track competition stories and platform updates</p></div></Link>
           <button onClick={()=>setShowCreateEvent(true)} className="rounded-2xl border border-border/60 bg-card/60 p-4 flex items-center gap-3 text-left"><CalendarDays className="h-5 w-5 text-orange-400"/><div><p className="text-sm font-black">Start a competition</p><p className="text-[11px] text-muted-foreground">Launch the next tournament or event</p></div></button>
         </div>
       </div>

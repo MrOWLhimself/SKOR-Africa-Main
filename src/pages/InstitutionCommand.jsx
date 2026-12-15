@@ -246,7 +246,7 @@ export default function InstitutionCommand() {
           )}{" "}
           {tab === "history" && <HistoryPanel data={state.phase3} />} {" "}
           {tab === "commercial" && <EcosystemPanel title="Institution sponsorship" text="Create sponsor inventory, manage bookings, record delivery and produce sponsor reports using SKOR’s existing commercial engine." links={[["Open Sponsor Command Centre","/sponsor-command"],["Public records",`/${institutionSlug}/records`]]} />} {" "}
-          {tab === "social" && <EcosystemPanel title="Media and social" text="Institution stories stay inside the canonical SKOR Newsroom. Connected social publishing uses the existing social account and OAuth infrastructure where the provider integration is available." links={[["Open Newsroom","/newsroom"],["View institution news",`/${institutionSlug}/news`]]} />} {" "}
+          {tab === "social" && <EcosystemPanel title="Media and social" text="Institution stories stay inside the canonical SKOR Newsroom. Connected social publishing uses the existing social account and OAuth infrastructure where the provider integration is available." links={[["Open Newsroom","/news"],["View institution news",`/${institutionSlug}/news`]]} />} {" "}
           {tab === "reports" && <EcosystemPanel title="Academic-session reporting" text="Generate the current institution sports report from competitions, teams, leadership, verified records and newsroom history. Previous sessions remain in the archive rather than being overwritten." links={[["Open annual sports report",`/${institutionSlug}/annual-report`],["Open sports archive",`/${institutionSlug}/history`]]} />}{" "}
           {tab === "reconciliation" && (
             <ListPanel

@@ -113,7 +113,7 @@ export default function OrganizerReports({ competitions = [] }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
-        <div><h2 className="font-heading text-2xl">Competition reports</h2><p className="text-sm text-muted-foreground">Upload technical reports, season reviews and awards reports. Fans read them on your competition page and in <Link to="/reports" className="text-primary underline">SKOR Reports</Link>, and can download the PDF.</p></div>
+        <div><h2 className="font-heading text-2xl">Competition reports</h2><p className="text-sm text-muted-foreground">Upload technical reports, season reviews and awards reports. Fans read them on your competition page and in <Link to="/news/reports" className="text-primary underline">SKOR Reports</Link>, and can download the PDF.</p></div>
         {form === null && <Button type="button" onClick={() => setForm("new")} className="gap-2"><FileUp className="h-4 w-4" />Publish a report</Button>}
       </div>
       {form !== null && <ReportForm competitions={competitions} report={form === "new" ? null : form} onClose={() => setForm(null)} onSaved={() => { setForm(null); refresh(); }} />}
@@ -131,7 +131,7 @@ export default function OrganizerReports({ competitions = [] }) {
                 </div>
                 <span className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${r.status === "published" ? "bg-primary/15 text-primary" : "bg-amber-400/15 text-amber-400"}`}>{r.status}</span>
                 <div className="flex items-center">
-                  <Link to={`/reports/${r.slug}`} className="grid h-10 w-10 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground" aria-label={`Open ${r.title}`}><ExternalLink className="h-4 w-4" /></Link>
+                  <Link to={`/news/reports/${r.slug}`} className="grid h-10 w-10 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground" aria-label={`Open ${r.title}`}><ExternalLink className="h-4 w-4" /></Link>
                   <button type="button" onClick={() => setForm(r)} className="grid h-10 w-10 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground" aria-label={`Edit ${r.title}`}><Pencil className="h-4 w-4" /></button>
                   <button type="button" onClick={() => remove(r)} className="grid h-10 w-10 place-items-center rounded-lg text-muted-foreground hover:bg-red-500/10 hover:text-red-400" aria-label={`Delete ${r.title}`}><Trash2 className="h-4 w-4" /></button>
                 </div>

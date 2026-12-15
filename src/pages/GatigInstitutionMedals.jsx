@@ -594,7 +594,7 @@ export default function GatigInstitutionMedals({ overrideSlug }) {
                 {news.map((n) => (
                   <Link
                     key={n.id}
-                    to={`/newsroom/${n.slug}`}
+                    to={`/news/${n.slug}`}
                     className="block p-4 font-black hover:text-[#BFFE00]"
                   >
                     {n.title}

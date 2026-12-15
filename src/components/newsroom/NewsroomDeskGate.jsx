@@ -17,7 +17,7 @@ export default function NewsroomDeskGate({ children }) {
       <Newspaper className="mx-auto h-10 w-10 text-muted-foreground" />
       <h1 className="mt-4 text-2xl font-black">Newsroom desk</h1>
       <p className="mt-2 text-muted-foreground">Your account is not on the newsroom team. Ask a SKOR publisher to add you as a writer or editor.</p>
-      <Link to="/newsroom" className="mt-6 inline-block font-bold text-primary">Read the Newsroom</Link>
+      <Link to="/news" className="mt-6 inline-block font-bold text-primary">Read the Newsroom</Link>
     </div>;
   }
   return <DeskContext.Provider value={data}>{children}</DeskContext.Provider>;

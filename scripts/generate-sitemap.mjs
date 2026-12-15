@@ -40,7 +40,7 @@ async function addDynamic(endpoint, makeUrl) {
 
 await addDynamic(
   "blog_posts?select=slug,updated_at,published_at&status=in.(Published,published)&limit=5000",
-  (r) => (r.slug ? `${SITE_URL}/blog/${esc(r.slug)}` : null),
+  (r) => (r.slug ? `${SITE_URL}/news/${esc(r.slug)}` : null),
 );
 await addDynamic(
   "competitions?select=slug,updated_at&is_public=eq.true&limit=5000",

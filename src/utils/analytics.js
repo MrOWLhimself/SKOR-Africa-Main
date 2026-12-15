@@ -164,7 +164,7 @@ export function getEntityFromPath(pathname, search) {
   if (pathname.startsWith("/matches/")) return { entity_type: "match", entity_id: pathname.split("/")[2] || "" };
   if (pathname.startsWith("/match-day") || pathname.startsWith("/matchday") || pathname.startsWith("/match-event") || pathname.startsWith("/match-centre")) return { entity_type: "match", entity_id: params.get("match") || params.get("id") || "" };
   if (pathname.startsWith("/player")) return { entity_type: "player", entity_id: id };
-  if (pathname.startsWith("/blog/") || pathname.startsWith("/newsroom/")) return { entity_type: "blog", entity_id: pathname.split("/").pop() || id };
+  if (/^\/(blog|newsroom|news)\/[^/]+$/.test(pathname)) return { entity_type: "blog", entity_id: pathname.split("/").pop() || id };
   if (pathname.startsWith("/clubs")) return { entity_type: "club", entity_id: id };
   return { entity_type: "", entity_id: "" };
 }

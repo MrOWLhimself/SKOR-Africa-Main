@@ -18,7 +18,7 @@ export default async function handler(req) {
       { loc: `${baseUrl}/discover`, changefreq: 'daily', priority: '0.9' },
       { loc: `${baseUrl}/scout`, changefreq: 'daily', priority: '0.8' },
       { loc: `${baseUrl}/pricing`, changefreq: 'weekly', priority: '0.7' },
-      { loc: `${baseUrl}/blog`, changefreq: 'weekly', priority: '0.7' },
+      { loc: `${baseUrl}/news`, changefreq: 'weekly', priority: '0.7' },
       { loc: `${baseUrl}/terms`, changefreq: 'monthly', priority: '0.5' },
       { loc: `${baseUrl}/privacy`, changefreq: 'monthly', priority: '0.5' },
     ];

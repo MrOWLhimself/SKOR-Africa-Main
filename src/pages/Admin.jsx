@@ -136,6 +136,13 @@ export default function Admin() {
                 Open Portal →
               </a>
             </div>
+            <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 flex items-center justify-between">
+              <div>
+                <p className="font-bold text-sm">SKOR News ads</p>
+                <p className="text-xs text-muted-foreground mt-0.5">AdSense units per slot, ads.txt, the delivery report and CSV export</p>
+              </div>
+              <Link to="/admin/ads" className="shrink-0 text-xs font-bold text-primary border border-primary/40 rounded-lg px-3 py-1.5 hover:bg-primary/10 transition-colors">Open ads manager →</Link>
+            </div>
             <AdminCommercialAdsConsole />
             <AdminSponsorDashboard />
           </div>

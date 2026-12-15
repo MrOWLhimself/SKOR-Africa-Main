@@ -527,7 +527,7 @@ export default function InstitutionPublic() {
               {news.map((x) => (
                 <Link
                   key={x.id}
-                  to={`/blog/${x.slug}`}
+                  to={`/news/${x.slug}`}
                   className="flex min-h-56 items-end rounded-[2rem] bg-[#07110D] p-6 text-2xl font-black text-white"
                 >
                   {x.title}
@@ -889,7 +889,7 @@ function InstitutionSectionPage({
             {news.map((story) => (
               <Link
                 key={story.id}
-                to={story.public_path || `/blog/${story.slug}`}
+                to={story.public_path || `/news/${story.slug}`}
                 className="overflow-hidden rounded-[2rem] bg-white"
               >
                 {story.cover_image_url && (

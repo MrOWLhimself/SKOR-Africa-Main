@@ -188,7 +188,7 @@ export default function NewsroomArticleEditor({ value, onChange, readOnly }) {
               <Input value={fields.text} onChange={(event) => setFields({ ...fields, text: event.target.value })} />
             </label>
             <label className="block space-y-1">Web address
-              <Input required value={fields.url} placeholder="/newsroom or https://example.com"
+              <Input required value={fields.url} placeholder="/news or https://example.com"
                 onChange={(event) => setFields({ ...fields, url: event.target.value })} />
             </label>
           </>}

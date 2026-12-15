@@ -12,7 +12,7 @@ header('Vary: User-Agent');
 $path = isset($_GET['path']) ? (string) $_GET['path'] : '/';
 if ($path === '' || $path[0] !== '/') $path = '/' . $path;
 $path = parse_url($path, PHP_URL_PATH) ?: '/';
-$staticPaths = ['/', '/demo', '/case-studies', '/widgets', '/developers', '/pricing', '/discover', '/competitions', '/newsroom', '/media', '/players', '/clubs', '/trials', '/match-centre', '/rankings', '/compare', '/predict', '/fan-zone', '/partnerships', '/referees', '/coaches', '/records', '/hall-of-fame', '/scout', '/how-it-works', '/about', '/contact', '/help', '/privacy', '/terms', '/copyright', '/community-guidelines', '/gatig', '/nuga28', '/eko2026', '/npfl', '/slplu'];
+$staticPaths = ['/', '/demo', '/case-studies', '/widgets', '/developers', '/pricing', '/discover', '/competitions', '/news', '/news/magazine', '/news/archive', '/news/reports', '/news/how-skor-ratings-work', '/media', '/players', '/clubs', '/trials', '/match-centre', '/rankings', '/compare', '/predict', '/fan-zone', '/partnerships', '/referees', '/coaches', '/records', '/hall-of-fame', '/scout', '/how-it-works', '/about', '/contact', '/help', '/privacy', '/terms', '/copyright', '/community-guidelines', '/gatig', '/nuga28', '/eko2026', '/npfl', '/slplu'];
 $fallback = [
   'title' => 'SKOR Africa | African Sports Competition Data',
   'description' => 'Follow African competitions, clubs, players, fixtures, results and sports stories on SKOR Africa.',
@@ -221,8 +221,8 @@ if ($entity === 'article' && $news !== null) {
   $sectionSlug = trim(preg_replace('/[^a-z0-9]+/', '-', str_replace('&', 'and', strtolower($section))), '-');
   $authorSlug = (string) ($news['author_slug'] ?? 'skor-africa-newsroom');
   $author = !empty($news['is_house'])
-    ? ['@type' => 'Organization', 'name' => (string) ($news['author'] ?? 'SKOR Africa Newsroom'), 'url' => 'https://skor.africa/newsroom/author/' . rawurlencode($authorSlug)]
-    : ['@type' => 'Person', 'name' => (string) ($news['author'] ?? ''), 'url' => 'https://skor.africa/newsroom/author/' . rawurlencode($authorSlug)];
+    ? ['@type' => 'Organization', 'name' => (string) ($news['author'] ?? 'SKOR Africa Newsroom'), 'url' => 'https://skor.africa/news/author/' . rawurlencode($authorSlug)]
+    : ['@type' => 'Person', 'name' => (string) ($news['author'] ?? ''), 'url' => 'https://skor.africa/news/author/' . rawurlencode($authorSlug)];
   $articleImage = !empty($news['image']) && strpos((string) $news['image'], 'https://') === 0 ? (string) $news['image'] : $meta['image'];
   $headline = (string) ($content['title'] ?? $meta['title']);
   $article = ['@type' => !empty($news['live']) ? 'LiveBlogPosting' : 'NewsArticle', 'headline' => mb_substr($headline, 0, 110), 'description' => $meta['description'],
@@ -231,10 +231,10 @@ if ($entity === 'article' && $news !== null) {
     'isAccessibleForFree' => true, 'inLanguage' => 'en'];
   if (!empty($news['keywords'])) $article['keywords'] = (string) $news['keywords'];
   $schema = ['@context' => 'https://schema.org', '@graph' => [$article, ['@type' => 'BreadcrumbList', 'itemListElement' => [
-    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Newsroom', 'item' => 'https://skor.africa/newsroom'],
-    ['@type' => 'ListItem', 'position' => 2, 'name' => $section, 'item' => 'https://skor.africa/newsroom/' . $sectionSlug],
+    ['@type' => 'ListItem', 'position' => 1, 'name' => 'SKOR News', 'item' => 'https://skor.africa/news'],
+    ['@type' => 'ListItem', 'position' => 2, 'name' => $section, 'item' => 'https://skor.africa/news/' . $sectionSlug],
     ['@type' => 'ListItem', 'position' => 3, 'name' => $headline, 'item' => $meta['url']]]]]];
-} elseif (strpos($path, '/newsroom') === 0 && is_array($content) && ($content['found'] ?? false)) {
+} elseif ((strpos($path, '/news') === 0 || strpos($path, '/newsroom') === 0) && is_array($content) && ($content['found'] ?? false)) {
   $items = [];
   foreach (($content['sections'][0]['links'] ?? []) as $i => $l) $items[] = ['@type' => 'ListItem', 'position' => $i + 1, 'url' => 'https://skor.africa' . ($l['href'] ?? ''), 'name' => (string) ($l['label'] ?? '')];
   $schema = ['@context' => 'https://schema.org', '@type' => 'CollectionPage', 'name' => (string) ($content['title'] ?? $meta['title']), 'description' => $meta['description'], 'url' => $meta['url'], 'publisher' => $publisher, 'mainEntity' => ['@type' => 'ItemList', 'itemListElement' => array_slice($items, 0, 30)]];
@@ -324,7 +324,7 @@ if ($sportPage !== null) {
           <?php if ($sec['id'] === 'corrections'): ?><p><a style="color:#bffe00" href="/report-error">Report an error</a> · <a style="color:#bffe00" href="/contact">Contact form</a> · <a style="color:#bffe00" href="mailto:<?= e($editorial['email']) ?>"><?= e($editorial['email']) ?></a></p><?php endif; ?>
         </section>
       <?php endforeach; ?>
-      <?php if ($editorialTeam): ?><section id="team" style="margin:32px 0"><h2 style="font-size:24px;margin:0 0 10px">Newsroom team</h2><ul style="line-height:1.8;color:#d7ddd9"><?php foreach ($editorialTeam as $a): ?><li><a style="color:#fff" href="/newsroom/author/<?= e(rawurlencode((string) ($a['slug'] ?? ''))) ?>"><?= e($a['display_name'] ?? '') ?></a>: <?= e(!empty($a['is_house']) ? 'Match reports and data stories built from official match records.' : (($a['bio'] ?? '') ?: 'Reporter, SKOR Africa Newsroom')) ?></li><?php endforeach; ?></ul></section><?php endif; ?>
+      <?php if ($editorialTeam): ?><section id="team" style="margin:32px 0"><h2 style="font-size:24px;margin:0 0 10px">Newsroom team</h2><ul style="line-height:1.8;color:#d7ddd9"><?php foreach ($editorialTeam as $a): ?><li><a style="color:#fff" href="/news/author/<?= e(rawurlencode((string) ($a['slug'] ?? ''))) ?>"><?= e($a['display_name'] ?? '') ?></a>: <?= e(!empty($a['is_house']) ? 'Match reports and data stories built from official match records.' : (($a['bio'] ?? '') ?: 'Reporter, SKOR Africa Newsroom')) ?></li><?php endforeach; ?></ul></section><?php endif; ?>
     <?php endif; ?>
     <?php foreach (($staticCopy[$path] ?? []) as $para): ?><p style="font-size:17px;line-height:1.75;color:#d7ddd9"><?= e($para) ?></p><?php endforeach; ?>
     <?php if (is_array($content) && ($content['found'] ?? false)): ?>
@@ -355,7 +355,7 @@ if ($sportPage !== null) {
     </nav>
     <?php endif; ?>
     <nav aria-label="SKOR Africa public pages" style="display:flex;gap:18px;flex-wrap:wrap;margin-top:36px">
-      <a href="/sports" style="color:#bffe00">Sports</a><a href="/competitions" style="color:#bffe00">Competitions</a><a href="/players" style="color:#bffe00">Players</a><a href="/clubs" style="color:#bffe00">Clubs</a><a href="/coaches" style="color:#bffe00">Coaches</a><a href="/venues" style="color:#bffe00">Venues</a><a href="/compare" style="color:#bffe00">Compare</a><a href="/match-centre" style="color:#bffe00">Match centre</a><a href="/predict" style="color:#bffe00">Predictions</a><a href="/newsroom" style="color:#bffe00">News</a>
+      <a href="/sports" style="color:#bffe00">Sports</a><a href="/competitions" style="color:#bffe00">Competitions</a><a href="/players" style="color:#bffe00">Players</a><a href="/clubs" style="color:#bffe00">Clubs</a><a href="/coaches" style="color:#bffe00">Coaches</a><a href="/venues" style="color:#bffe00">Venues</a><a href="/compare" style="color:#bffe00">Compare</a><a href="/match-centre" style="color:#bffe00">Match centre</a><a href="/predict" style="color:#bffe00">Predictions</a><a href="/news" style="color:#bffe00">News</a>
     </nav>
   </main>
 </body>

@@ -45,6 +45,40 @@ $sourceImage = (string) ($meta['source_image'] ?? '');
 $entity = strtoupper(str_replace('_', ' ', (string) ($meta['entity_type'] ?? 'SPORTS')));
 
 if (!function_exists('imagecreatetruecolor')) { readfile(__DIR__ . '/icon-512.png'); exit; }
+// Match share image (1200x630): crests, team names, score or kick-off, competition and round.
+$card = is_array($meta['match_card'] ?? null) ? $meta['match_card'] : null;
+if ($card) {
+  $font = fontPath();
+  $c = imagecreatetruecolor(1200, 630);
+  $bg = imagecolorallocate($c, 7, 9, 12); $panel = imagecolorallocate($c, 16, 20, 26); $white = imagecolorallocate($c, 243, 245, 241);
+  $muted = imagecolorallocate($c, 150, 156, 150); $lime = imagecolorallocate($c, 191, 254, 0);
+  imagefill($c, 0, 0, $bg);
+  imagefilledrectangle($c, 0, 0, 1200, 10, $lime);
+  imagefilledrectangle($c, 60, 120, 1140, 500, $panel);
+  $center = static function ($img, string $text, int $cx, int $y, int $size, int $color, ?string $font): void {
+    if ($font && function_exists('imagettfbbox')) { $b = imagettfbbox($size, 0, $font, $text); $w = $b[2] - $b[0]; imagettftext($img, $size, 0, (int) ($cx - $w / 2), $y, $color, $font, $text); }
+    else imagestring($img, 5, max(0, $cx - (int) (strlen($text) * 4.5)), max(0, $y - 18), $text, $color);
+  };
+  drawText($c, 'SKOR NEWS', 60, 82, 26, $white, $font);
+  $comp = trim((string) ($card['competition'] ?? '') . (!empty($card['round']) ? '  ·  ' . $card['round'] : ''));
+  if ($comp !== '') $center($c, mb_strtoupper(mb_substr($comp, 0, 60)), 600, 175, 18, $lime, $font);
+  foreach ([['home', 300], ['away', 900]] as [$side, $cx]) {
+    $logo = (string) ($card[$side . '_logo'] ?? '');
+    $bytes = $logo !== '' ? requestBytes($logo) : false; $src = $bytes ? @imagecreatefromstring($bytes) : false;
+    $box = 150; $top = 205;
+    imagefilledrectangle($c, $cx - $box / 2 - 8, $top - 8, $cx + $box / 2 + 8, $top + $box + 8, $white);
+    if ($src) { $sw = imagesx($src); $sh = imagesy($src); $k = min($box / $sw, $box / $sh); $dw = max(1, (int) ($sw * $k)); $dh = max(1, (int) ($sh * $k)); imagecopyresampled($c, $src, (int) ($cx - $dw / 2), (int) ($top + ($box - $dh) / 2), 0, 0, $dw, $dh, $sw, $sh); imagedestroy($src); }
+    else $center($c, mb_strtoupper(mb_substr((string) ($card[$side] ?? '?'), 0, 1)), $cx, $top + 105, 64, $bg, $font);
+    foreach (array_slice(textLines((string) ($card[$side] ?? ''), 20, 2), 0, 2) as $i => $line) $center($c, $line, $cx, 412 + $i * 34, 24, $white, $font);
+  }
+  $hasScore = isset($card['home_score'], $card['away_score']) && $card['home_score'] !== null && $card['away_score'] !== null;
+  $center($c, $hasScore ? $card['home_score'] . ' - ' . $card['away_score'] : 'vs', 600, 330, $hasScore ? 78 : 56, $white, $font);
+  $center($c, (string) ($card['status'] ?? ''), 600, 385, 20, $lime, $font);
+  if (!empty($card['date'])) { $d = strtotime((string) $card['date']); if ($d) $center($c, date('j F Y', $d), 600, 470, 16, $muted, $font); }
+  drawText($c, 'Timeline, lineups, ratings and stats', 60, 580, 16, $muted, $font);
+  drawText($c, 'SKOR.AFRICA', 990, 580, 18, $lime, $font);
+  imagepng($c, null, 6); imagedestroy($c); exit;
+}
 $canvas = imagecreatetruecolor(1200, 630); imagealphablending($canvas, true); imagesavealpha($canvas, true);
 $black = imagecolorallocate($canvas, 6, 10, 8); $white = imagecolorallocate($canvas, 250, 252, 250); $muted = imagecolorallocate($canvas, 180, 187, 181); $green = imagecolorallocate($canvas, 191, 254, 0); $line = imagecolorallocate($canvas, 43, 53, 46);
 imagefill($canvas, 0, 0, $black);

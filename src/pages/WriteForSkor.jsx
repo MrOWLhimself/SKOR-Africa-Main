@@ -13,7 +13,7 @@ export default function WriteForSkor() {
       kind="writer"
       initial={initial}
       formTitle="Apply to write"
-      aside={<p className="text-sm text-white/50">Read our <Link to="/editorial-policy" className="font-bold text-[#BFFE00]">editorial standards</Link> and see the <Link to="/newsroom" className="font-bold text-[#BFFE00]">Newsroom</Link>.</p>}
+      aside={<p className="text-sm text-white/50">Read our <Link to="/editorial-policy" className="font-bold text-[#BFFE00]">editorial standards</Link> and see the <Link to="/news" className="font-bold text-[#BFFE00]">Newsroom</Link>.</p>}
       renderFields={(form, set) => {
         const beats = form.beats ? form.beats.split(", ") : [];
         const toggle = (b) => set("beats", (beats.includes(b) ? beats.filter((x) => x !== b) : [...beats, b]).join(", "));

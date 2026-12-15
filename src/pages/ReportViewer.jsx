@@ -28,7 +28,7 @@ export default function ReportViewer() {
   usePageMeta(report ? {
     title: `${report.title} | ${comp?.name ? comp.name + " | " : ""}SKOR Reports`,
     description: report.summary || `${reportTypeLabel(report.report_type)} for ${comp?.name || "the competition"}. Read it on SKOR Africa or download the PDF.`,
-    canonical: `/reports/${report.slug}`,
+    canonical: `/news/reports/${report.slug}`,
     image: cover || comp?.logo_url,
     robots: report.status === "published" ? undefined : "noindex,nofollow",
     structuredData: {
@@ -61,7 +61,7 @@ export default function ReportViewer() {
         <div className="pointer-events-none absolute -left-32 top-0 h-[380px] w-[380px] rounded-full bg-[#BFFE00]/[.07] blur-[120px]" />
         <div className="relative mx-auto grid max-w-7xl gap-8 px-4 pb-10 pt-8 sm:px-6 lg:grid-cols-[1fr_280px] lg:items-end lg:pt-12">
           <div className="min-w-0">
-            <Link to="/reports" className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[.18em] text-white/45 hover:text-white"><ArrowLeft className="h-3.5 w-3.5" />All reports</Link>
+            <Link to="/news/reports" className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[.18em] text-white/45 hover:text-white"><ArrowLeft className="h-3.5 w-3.5" />All reports</Link>
             <div className="mt-6 flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-[#BFFE00] px-3 py-1 text-[10px] font-black uppercase tracking-[.2em] text-[#07110D]">{reportTypeLabel(report.report_type)}</span>
               {report.season_label && <span className="rounded-full border border-white/15 px-3 py-1 text-[10px] font-black uppercase tracking-[.2em] text-white/60">{report.season_label}</span>}

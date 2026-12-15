@@ -12,10 +12,10 @@ export default function AdminNewsroom() {
   const { data: pageViews = [] } = useQuery({ queryKey: ["newsroom-pageviews"], queryFn: () => skor.entities.PageView.list("-created_date", 10000).catch(() => []) });
   const { data: events = [] } = useQuery({ queryKey: ["newsroom-events"], queryFn: () => skor.entities.AnalyticsEvent.list("-created_at", 10000).catch(() => []) });
 
-  const blogViews = pageViews.filter((v) => (v.page_path || v.page || "").includes("/blog"));
-  const shares = events.filter((e) => e.event_type === "share" && (e.page_path || "").includes("/blog"));
+  const blogViews = pageViews.filter((v) => (v.page_path || v.page || "").includes("/news"));
+  const shares = events.filter((e) => e.event_type === "share" && (e.page_path || "").includes("/news"));
   const byCategory = useMemo(() => posts.reduce((acc, p) => { const key = p.category || "Uncategorized"; acc[key] = (acc[key] || 0) + 1; return acc; }, {}), [posts]);
-  const topPosts = Object.entries(blogViews.reduce((acc, v) => { const key = v.page_path || v.page || "/blog"; acc[key] = (acc[key] || 0) + 1; return acc; }, {})).map(([page, views]) => ({ page, views })).sort((a, b) => b.views - a.views).slice(0, 10);
+  const topPosts = Object.entries(blogViews.reduce((acc, v) => { const key = v.page_path || v.page || "/news"; acc[key] = (acc[key] || 0) + 1; return acc; }, {})).map(([page, views]) => ({ page, views })).sort((a, b) => b.views - a.views).slice(0, 10);
 
   return <div className="space-y-6">
     <div><h2 className="font-heading text-2xl flex items-center gap-2"><Newspaper className="w-6 h-6 text-primary" /> Skôr Newsroom Upgrade</h2><p className="text-sm text-muted-foreground">Control the sports media layer: blog posts, AI reports, article views, shares, and publishing pipeline.</p></div>

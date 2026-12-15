@@ -17,6 +17,7 @@ import {
   Zap, Clock, Tag, Search, Twitter, AlertCircle, CheckCircle2, Maximize2, Minimize2, Send, CalendarClock, Radio
 } from "lucide-react";
 import ImageUploadOrUrl from "@/components/media/ImageUploadOrUrl";
+import { RESERVED } from "@/lib/news";
 import NewsroomArticleEditor from "./NewsroomArticleEditor";
 import { toast } from "sonner";
 
@@ -44,6 +45,7 @@ const EMPTY_POST = {
   is_breaking: false, breaking_until: "", is_live_blog: false, live_blog_ended_at: "", correction_note: "",
   youtube_url: "", youtube_video_id: "",
   is_featured: false, is_trending: false, featured_rank: "", game_id: "",
+  is_pinned: false, pinned_until: "", priority: "normal",
 };
 
 function generateSlug(title) {
@@ -156,6 +158,7 @@ export default function NewsroomPostEditor({ post, onSaved, onCancel }) {
 
   const handleSave = async (requested, { force = false } = {}) => {
     if (!form.title?.trim()) { toast.error("Add a headline before saving."); return; }
+    if (RESERVED.has(generateSlug(form.slug || form.title))) { toast.error(`"${generateSlug(form.slug || form.title)}" is reserved for a SKOR News page. Choose another web address.`); setActiveTab("seo"); return; }
     let nextStatus = requested || normStatus(form.status) || "Draft";
     if (role === "writer" && !["Draft", "Review"].includes(nextStatus)) nextStatus = "Review";
     const goingLive = ["Published", "Scheduled"].includes(nextStatus);
@@ -184,6 +187,7 @@ export default function NewsroomPostEditor({ post, onSaved, onCancel }) {
       is_breaking: Boolean(form.is_breaking), breaking_until: form.is_breaking && form.breaking_until ? new Date(form.breaking_until).toISOString() : null,
       is_live_blog: Boolean(form.is_live_blog), live_blog_ended_at: form.live_blog_ended_at || null,
       correction_note: form.correction_note?.trim() || null,
+      ...(editorRole ? { is_pinned: Boolean(form.is_pinned), pinned_until: form.is_pinned && form.pinned_until ? new Date(form.pinned_until).toISOString() : null, priority: ["low", "normal", "high"].includes(form.priority) ? form.priority : "normal" } : {}),
       ...(form.game_id ? { game_id: form.game_id.trim(), author: form.author || "SKOR Africa", reading_time: calcReadingTime(form.content) } : {}),
     };
 
@@ -270,7 +274,8 @@ Use HTML formatting: <h2> for subheadings, <p> for paragraphs, <strong> for emph
         )}
         <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${
           normStatus(form.status) === "Published" ? "bg-green-500/15 text-green-400 border-green-500/20" : normStatus(form.status) === "Review" ? "bg-yellow-500/15 text-yellow-400 border-yellow-500/20" : "bg-zinc-500/15 text-zinc-400 border-zinc-500/20"
-        }`}>{normStatus(form.status)}</span>
+        }`}>{normStatus(form.status) === "Review" ? "In review" : normStatus(form.status)}</span>
+        {form.review_flag && <span className="text-xs font-bold px-2 py-0.5 rounded-full border bg-amber-500/15 text-amber-300 border-amber-500/30" title="The report generator held this story for an editor">Needs editor: {String(form.review_flag).replace(/_/g, " ")}</span>}
         <button onClick={() => setActiveTab("seo")} className={`text-xs font-semibold ${failing.length ? "text-amber-400" : "text-green-400"}`}>{failing.length ? `${failing.length} checks to fix` : "Ready to publish"}</button>
         {form.is_breaking && <span className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-black text-white">BREAKING</span>}
         <span className="text-xs text-muted-foreground flex items-center gap-1">
@@ -295,7 +300,7 @@ Use HTML formatting: <h2> for subheadings, <p> for paragraphs, <strong> for emph
             <Save className="w-3.5 h-3.5" /> Save draft
           </Button>
           {form.id && (
-            <a href={`/newsroom/preview/${encodeURIComponent(form.id)}`} target="_blank" rel="noreferrer">
+            <a href={`/news/preview/${encodeURIComponent(form.id)}`} target="_blank" rel="noreferrer">
               <Button variant="outline" size="sm" className="gap-1.5"><Eye className="w-3.5 h-3.5" /> Preview</Button>
             </a>
           )}
@@ -367,7 +372,7 @@ Use HTML formatting: <h2> for subheadings, <p> for paragraphs, <strong> for emph
                 <textarea
                   value={form.subtitle || ""}
                   onChange={e => update("subtitle", e.target.value)}
-                  placeholder="Add a subtitle or deck line..."
+                  placeholder="Standfirst: one or two sentences that tell the reader why this story matters..."
                   className="w-full bg-transparent border-none outline-none resize-none text-xl text-muted-foreground placeholder:text-muted-foreground/30 leading-relaxed"
                   rows={2}
                 />
@@ -514,16 +519,16 @@ Use HTML formatting: <h2> for subheadings, <p> for paragraphs, <strong> for emph
                 {/* SEO fields */}
                 <div className="space-y-4">
                   <div>
-                    <Label className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">SEO Title <span className="normal-case font-normal">(60 chars recommended)</span></Label>
-                    <Input value={form.seo_title || ""} onChange={e => update("seo_title", e.target.value)} maxLength={70}
+                    <Label className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">SEO Title <span className="normal-case font-normal">(60 characters max)</span></Label>
+                    <Input value={form.seo_title || ""} onChange={e => update("seo_title", e.target.value)} maxLength={60}
                       className="mt-2 bg-secondary border-border" placeholder="Defaults to article title" />
-                    <p className="text-xs text-muted-foreground/50 mt-1">{(form.seo_title || form.title || "").length}/60</p>
+                    <p className={`text-xs mt-1 ${(form.seo_title || form.title || "").length > 60 ? "text-amber-400" : "text-muted-foreground/50"}`}>{(form.seo_title || form.title || "").length}/60{!form.seo_title && (form.title || "").length > 60 ? " (the headline is longer, so search results will cut it; write a shorter SEO title)" : ""}</p>
                   </div>
                   <div>
-                    <Label className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Meta Description <span className="normal-case font-normal">(160 chars)</span></Label>
-                    <Textarea value={form.seo_description || ""} onChange={e => update("seo_description", e.target.value)} maxLength={165}
+                    <Label className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Meta Description <span className="normal-case font-normal">(155 characters max)</span></Label>
+                    <Textarea value={form.seo_description || ""} onChange={e => update("seo_description", e.target.value)} maxLength={155}
                       className="mt-2 bg-secondary border-border resize-none h-24" placeholder="Defaults to excerpt" />
-                    <p className="text-xs text-muted-foreground/50 mt-1">{(form.seo_description || form.excerpt || "").length}/160</p>
+                    <p className={`text-xs mt-1 ${(form.seo_description || form.excerpt || "").length > 155 ? "text-amber-400" : "text-muted-foreground/50"}`}>{(form.seo_description || form.excerpt || "").length}/155</p>
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Focus Keywords</Label>
@@ -581,7 +586,7 @@ Use HTML formatting: <h2> for subheadings, <p> for paragraphs, <strong> for emph
                     <Select value={normStatus(form.status)} onValueChange={v => update("status", v)}>
                       <SelectTrigger className="mt-2 bg-secondary border-border"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        {STATUSES.filter(s => editorRole || ["Draft", "Review"].includes(s)).map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                        {STATUSES.filter(s => editorRole || ["Draft", "Review"].includes(s)).map(s => <SelectItem key={s} value={s}>{s === "Review" ? "In review" : s}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
@@ -633,6 +638,15 @@ Use HTML formatting: <h2> for subheadings, <p> for paragraphs, <strong> for emph
                     <label className="rounded-lg border border-border p-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.is_featured)} onChange={e=>update("is_featured",e.target.checked)}/> Featured story</label>
                     <label className="rounded-lg border border-border p-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.is_trending)} onChange={e=>update("is_trending",e.target.checked)}/> Trending</label>
                     <div><Input type="number" min="1" value={form.featured_rank ?? ""} onChange={e=>update("featured_rank",e.target.value)} className="bg-secondary border-border" placeholder="Featured rank"/></div>
+                  </div>}
+                  {editorRole && <div className="rounded-xl border border-border p-4 space-y-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">SKOR News hub placement</p>
+                    <div className="grid md:grid-cols-3 gap-3">
+                      <label className="rounded-lg border border-border p-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.is_pinned)} onChange={e=>update("is_pinned",e.target.checked)}/> Pin as hub hero</label>
+                      <div><Label className="text-xs text-muted-foreground">Pinned until (optional)</Label><Input type="datetime-local" disabled={!form.is_pinned} value={form.pinned_until ? String(form.pinned_until).slice(0, 16) : ""} onChange={e=>update("pinned_until",e.target.value)} className="mt-1.5 bg-secondary border-border"/></div>
+                      <div><Label className="text-xs text-muted-foreground">Priority</Label><Select value={form.priority || "normal"} onValueChange={v=>update("priority",v)}><SelectTrigger className="mt-1.5 bg-secondary border-border"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="high">High</SelectItem><SelectItem value="normal">Normal</SelectItem><SelectItem value="low">Low</SelectItem></SelectContent></Select></div>
+                    </div>
+                    <p className="text-xs text-muted-foreground">The hub hero is the pinned story. With nothing pinned, it is the newest high-priority story from the last 72 hours.</p>
                   </div>}
                   <div><Label className="text-xs text-muted-foreground">GATIG / Games ID (optional)</Label><Input value={form.game_id || ""} onChange={e=>update("game_id",e.target.value)} className="mt-1.5 bg-secondary border-border" placeholder="Connect article to a multi-sport Games record"/></div>
                 </div>

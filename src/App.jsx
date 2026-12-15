@@ -66,15 +66,29 @@ function AfterIdle({ children }) {
   return ready ? children : null;
 }
 
-// The old /blog listing now lives at /newsroom (search terms are kept).
-function AuthorToNewsroom() {
+// Old newsroom addresses move to SKOR News (/news). The server sends the same 301s; these cover in-app links.
+function AuthorToNews() {
   const { author } = useParams();
-  return <Navigate to={`/newsroom/author/${encodeURIComponent(author)}`} replace />;
+  return <Navigate to={`/news/author/${encodeURIComponent(author)}`} replace />;
 }
-
-function BlogToNewsroom() {
+function OldNewsroom() {
   const { search } = useLocation();
-  return <Navigate to={`/newsroom${search}`} replace />;
+  const p = new URLSearchParams(search);
+  const edition = p.get("edition");
+  const q = p.get("q");
+  if (edition === "magazine" || edition === "analysis") return <Navigate to={`/news/${edition}`} replace />;
+  return <Navigate to={q ? `/news/search?q=${encodeURIComponent(q)}` : "/news"} replace />;
+}
+function OldNewsroomPath({ prefix = "" }) {
+  const params = useParams();
+  const rest = params["*"] || params.slug || "";
+  const { search } = useLocation();
+  return <Navigate to={`/news${prefix}${rest ? `/${rest}` : ""}${search}`} replace />;
+}
+function ReportsRoute() {
+  const { search } = useLocation();
+  if (new URLSearchParams(search).has("tournament")) return <TournamentReports />;
+  return <Navigate to={`/news/reports${search}`} replace />;
 }
 
 function LegacyCompetitionRedirect() {
@@ -286,7 +300,12 @@ const PlayerIdentityHubV39 = React.lazy(
 const PlayerClaimAdminV39 = React.lazy(
   () => import("@/pages/PlayerClaimAdminV39.jsx"),
 );
-const BlogPost = React.lazy(() => import("@/pages/BlogPost"));
+const NewsHub = React.lazy(() => import("@/pages/news/NewsHub"));
+const NewsSlug = React.lazy(() => import("@/pages/news/NewsSlug"));
+const NewsList = React.lazy(() => import("@/pages/news/NewsList"));
+const NewsArticle = React.lazy(() => import("@/pages/news/NewsArticle"));
+const RatingsExplainer = React.lazy(() => import("@/pages/news/RatingsExplainer"));
+const AdminAds = React.lazy(() => import("@/pages/AdminAds"));
 const PrivacyPolicy = React.lazy(() => import("@/pages/PrivacyPolicy"));
 const TermsAndConditions = React.lazy(
   () => import("@/pages/TermsAndConditions"),
@@ -476,8 +495,6 @@ const IdentityCommandCenter = React.lazy(
 const FootballCommand = React.lazy(() => import("@/pages/FootballCommand"));
 const AdminPlayerRepair = React.lazy(() => import("@/pages/AdminPlayerRepair"));
 const FanZone = React.lazy(() => import("@/pages/FanZone"));
-const Newsroom = React.lazy(() => import("@/pages/Newsroom"));
-const NewsroomArchive = React.lazy(() => import("@/pages/NewsroomArchive"));
 const Players = React.lazy(() => import("@/pages/Players"));
 const Clubs = React.lazy(() => import("@/pages/Clubs"));
 const AppSetupSheet = React.lazy(() => import("@/components/pwa/AppSetupSheet"));
@@ -972,9 +989,9 @@ const AnimatedRoutes = () => {
             <Route path="/player" element={<PlayerRoute />} />
             <Route path="/player/cv" element={<PlayerCV />} />
             <Route path="/player/cv/:slug" element={<PlayerCV />} />
-            <Route path="/blog" element={<BlogToNewsroom />} />
-            <Route path="/blog/:slug" element={<BlogPost />} />
-            <Route path="/newsroom/preview/:slug" element={<BlogPost preview />} />
+            <Route path="/blog" element={<OldNewsroom />} />
+            <Route path="/blog/:slug" element={<OldNewsroomPath />} />
+            <Route path="/newsroom/preview/:slug" element={<OldNewsroomPath prefix="/preview" />} />
             <Route path="/about" element={<About />} />
             <Route path="/platform" element={<PlatformCapabilities />} />
             <Route path="/telegram-app" element={<TelegramMiniAppV41 />} />
@@ -997,8 +1014,8 @@ const AnimatedRoutes = () => {
             <Route path="/copyright" element={<CopyrightPolicy />} />
             <Route path="/fixtures" element={<Navigate to="/match-centre" replace />} />
             <Route path="/explore" element={<Navigate to="/discover" replace />} />
-            <Route path="/reports" element={<ReportsLibrary />} />
-            <Route path="/reports/:slug" element={<ReportViewer />} />
+            <Route path="/reports" element={<ReportsRoute />} />
+            <Route path="/reports/:slug" element={<OldNewsroomPath prefix="/reports" />} />
             <Route path="/match-centre" element={<MatchCentre />} />
             <Route
               path="/match-centre/:matchId"
@@ -1206,14 +1223,23 @@ const AnimatedRoutes = () => {
             <Route path="/rewards" element={<RewardsMarketplace />} />
             <Route path="/pulse" element={<SkorPulse />} />
             <Route path="/brand-console" element={<BrandConsoleV50 />} />
-            <Route path="/news" element={<Navigate to="/newsroom" replace />} />
-            <Route path="/newsroom" element={<Newsroom />} />
-            <Route path="/newsroom/archive" element={<NewsroomArchive />} />
-            <Route path="/newsroom/archive/:month" element={<NewsroomArchive />} />
-            <Route path="/newsroom/competition/:hub" element={<Newsroom />} />
-            <Route path="/newsroom/author/:author" element={<Newsroom />} />
-            <Route path="/author/:author" element={<AuthorToNewsroom />} />
-            <Route path="/newsroom/:section" element={<Newsroom />} />
+            <Route path="/news" element={<NewsHub />} />
+            <Route path="/news/magazine" element={<NewsList kind="magazine" />} />
+            <Route path="/news/archive" element={<NewsList kind="archive" />} />
+            <Route path="/news/search" element={<NewsList kind="search" />} />
+            <Route path="/news/competition/:hub" element={<NewsList kind="competition" />} />
+            <Route path="/news/tag/:tag" element={<NewsList kind="tag" />} />
+            <Route path="/news/author/:author" element={<NewsList kind="author" />} />
+            <Route path="/news/reports" element={<ReportsLibrary />} />
+            <Route path="/news/reports/:slug" element={<ReportViewer />} />
+            <Route path="/news/preview/:slug" element={<NewsArticle preview />} />
+            <Route path="/news/how-skor-ratings-work" element={<RatingsExplainer />} />
+            <Route path="/news/:slug" element={<NewsSlug />} />
+            <Route path="/newsroom" element={<OldNewsroom />} />
+            <Route path="/newsroom/archive/*" element={<Navigate to="/news/archive" replace />} />
+            <Route path="/newsroom/*" element={<OldNewsroomPath />} />
+            <Route path="/author/:author" element={<AuthorToNews />} />
+            <Route path="/admin/ads" element={<ProtectedRoute allowedRoles={["admin", "super_admin"]}><AdminAds /></ProtectedRoute>} />
             <Route path="/media" element={<MediaMarketplace />} />
             <Route
               path="/media/athlete/:skorId"
@@ -1674,7 +1700,6 @@ const AnimatedRoutes = () => {
                   </ProtectedRoute>
                 }
               />
-              <Route path="/reports" element={<TournamentReports />} />
               <Route path="/referee-dashboard" element={<RefereeDashboard />} />
               <Route path="/referee/onboarding" element={<RefereeOnboarding />} />
               <Route path="/referee/match/:matchId" element={<RefereeMatchConsole />} />

@@ -1566,7 +1566,7 @@ function NewsGrid({ items, accent, title }) {
         {items.length ? (
           items.map((item) => (
             <Link
-              to={item.slug ? `/blog/${item.slug}` : "#"}
+              to={item.slug ? `/news/${item.slug}` : "#"}
               key={item.id}
               className="group overflow-hidden rounded-3xl border border-white/10 bg-white/[.035]"
             >

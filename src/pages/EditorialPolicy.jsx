@@ -67,7 +67,7 @@ export default function EditorialPolicy() {
           <h2 className="font-heading text-2xl uppercase tracking-wide text-white">Newsroom team</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {team.map((a) => (
-              <Link key={a.slug} to={`/newsroom/author/${a.slug}`} className="flex gap-4 rounded-xl border border-white/8 bg-white/[0.015] p-4 hover:border-[#BFFE00]/40">
+              <Link key={a.slug} to={`/news/author/${a.slug}`} className="flex gap-4 rounded-xl border border-white/8 bg-white/[0.015] p-4 hover:border-[#BFFE00]/40">
                 {a.photo_url ? <img src={a.photo_url} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" loading="lazy" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#BFFE00]/10 font-black text-[#BFFE00]">{(a.display_name || "S").slice(0, 1)}</span>}
                 <span>
                   <span className="block font-bold text-white">{a.display_name}</span>
@@ -75,7 +75,7 @@ export default function EditorialPolicy() {
                 </span>
               </Link>
             ))}
-            {!team.length && <p className="text-white/50">See every byline on the <Link to="/newsroom" className="text-[#BFFE00]">Newsroom</Link>.</p>}
+            {!team.length && <p className="text-white/50">See every byline on the <Link to="/news" className="text-[#BFFE00]">Newsroom</Link>.</p>}
           </div>
         </article>
       </div>

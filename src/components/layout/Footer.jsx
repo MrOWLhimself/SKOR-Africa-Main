@@ -50,7 +50,7 @@ export default function Footer({hideWaug = false}) {
               <Link to="/players" className={linkClass}>Players</Link>
               <Link to="/clubs" className={linkClass}>Clubs</Link>
               <Link to="/rankings" className={linkClass}>Rankings</Link>
-              <Link to="/newsroom" className={linkClass}>Newsroom</Link>
+              <Link to="/news" className={linkClass}>Newsroom</Link>
               <Link to="/fan-zone" className={linkClass}>Fan Zone</Link>
             </div>
           </div>
@@ -85,7 +85,7 @@ export default function Footer({hideWaug = false}) {
               <Link to="/widgets" className={linkClass}>Widgets for your site</Link>
               <Link to="/developers" className={linkClass}>Developers</Link>
               <Link to="/records" className={linkClass}>Records</Link>
-              <Link to="/reports" className={linkClass}>Competition Reports</Link>
+              <Link to="/news/reports" className={linkClass}>Competition Reports</Link>
               <Link to="/write-for-skor" className={linkClass}>Write for SKOR</Link>
               <Link to="/campus-reps" className={linkClass}>Campus Reps</Link>
               <Link to="/editorial-policy" className={linkClass}>Editorial Standards</Link>

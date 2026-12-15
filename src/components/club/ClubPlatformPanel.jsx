@@ -1290,7 +1290,7 @@ export default function ClubPlatformPanel({
                     {String(n.status).toLowerCase() === "published" && (
                       <Link
                         className="mt-2 inline-block text-xs font-bold text-primary"
-                        to={`/blog/${n.slug}`}
+                        to={`/news/${n.slug}`}
                       >
                         Open story
                       </Link>

@@ -10,7 +10,7 @@ export default function ReportCard({ report, compact = false, hideCompetition = 
   const cover = reportFileUrl(report.cover_path);
   const comp = report.competition;
   return (
-    <Link to={`/reports/${report.slug}`} className="group block min-w-0 focus:outline-none">
+    <Link to={`/news/reports/${report.slug}`} className="group block min-w-0 focus:outline-none">
       <div className="relative overflow-hidden rounded-[18px] border border-white/10 bg-[#0d1512] shadow-[0_24px_60px_-30px_rgba(0,0,0,.9)] transition duration-300 group-hover:-translate-y-1 group-hover:border-[#BFFE00]/40 group-focus-visible:ring-2 group-focus-visible:ring-[#BFFE00]" style={{ aspectRatio: "3 / 4" }}>
         {cover ? (
           <img src={cover} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.03]" />

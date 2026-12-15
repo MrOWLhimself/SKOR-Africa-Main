@@ -13,6 +13,6 @@ test('Games competitions retain normal public and organiser routes',()=>{
 test('Every match route uses the shared centre, including Games links',()=>{
  const matchDay=readFileSync(new URL('../../src/pages/MatchDay.jsx',import.meta.url),'utf8');
  assert.doesNotMatch(matchDay,/WaugMatchCentre/);
- assert.match(matchDay,/return <LegacyMatchDay\/>/);
+ assert.match(matchDay,/return <LegacyMatchDay[ />]/);
  assert.match(matchDay,/!isFootball \? <SharedSportMatchPanel/);
 });

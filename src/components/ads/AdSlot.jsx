@@ -22,6 +22,8 @@ export default function AdSlot({
   adSlotId = "",
   className = "",
   showLabel = true,
+  onResolved = null,
+  height = null,
 }) {
   const adRef = useRef(null);
   const [marketingConsent, setMarketingConsent] = useState(() => Boolean(getConsentPreferences()?.marketing));
@@ -44,7 +46,9 @@ export default function AdSlot({
     },
     staleTime: 5 * 60 * 1000,
   });
-  const clientId = config?.clientId || ENV_CLIENT_ID;
+  // site_settings may hold "pub-123…"; AdSense wants "ca-pub-123…".
+  const rawClient = String(config?.clientId || ENV_CLIENT_ID || "").trim();
+  const clientId = /^pub-\d+$/.test(rawClient) ? `ca-${rawClient}` : rawClient;
   const slotId = adSlotId || config?.placement?.adsense_slot_id || "";
   const enabled = Boolean(config?.enabled && config?.placement?.is_enabled && marketingConsent);
 
@@ -65,6 +69,18 @@ export default function AdSlot({
     } catch (error) { console.warn('[SKOR ad placement]', error); }
   }, [ready, clientId, slotId]);
 
+  useEffect(() => {
+    if (!onResolved || config === undefined) return;
+    if (!ready) { onResolved(false); return; }
+    const node = adRef.current;
+    if (!node) return;
+    // AdSense marks an empty unit data-ad-status="unfilled"; the parent then shows its fallback.
+    const check = () => { const st = node.getAttribute("data-ad-status"); if (st === "unfilled") onResolved(false); else if (st === "filled") onResolved(true); };
+    const mo = new MutationObserver(check); mo.observe(node, { attributes: true, attributeFilter: ["data-ad-status"] });
+    const timer = setTimeout(() => { if (!node.getAttribute("data-ad-status")) onResolved(false); }, 8000);
+    return () => { mo.disconnect(); clearTimeout(timer); };
+  }, [onResolved, ready, config]);
+
   // Loading, failed, disabled and incomplete placements occupy no page space.
   if (!ready) return null;
 
@@ -74,7 +90,7 @@ export default function AdSlot({
       <ins
         ref={adRef}
         className="adsbygoogle"
-        style={{ display: "block", width: sizes.width, height: sizes.height }}
+        style={{ display: "block", width: sizes.width, height: height || sizes.height }}
         data-ad-client={clientId}
         data-ad-slot={slotId}
         data-ad-format="auto"

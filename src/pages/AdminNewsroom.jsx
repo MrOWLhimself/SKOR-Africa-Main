@@ -440,7 +440,7 @@ export default function AdminNewsroom() {
                         {item.post?.title || item.slug}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        /blog/{item.slug}
+                        /news/{item.slug}
                       </p>
                     </td>
                     <td className="px-6 py-3 text-right font-heading text-lg text-primary">
@@ -448,7 +448,7 @@ export default function AdminNewsroom() {
                     </td>
                     <td className="px-6 py-3 text-right">
                       <a
-                        href={`/blog/${item.slug}`}
+                        href={`/news/${item.slug}`}
                         target="_blank"
                         rel="noreferrer"
                         className="text-muted-foreground hover:text-primary transition-colors"
@@ -653,7 +653,7 @@ export default function AdminNewsroom() {
                           {(
 
                             <a
-                              href={`/blog/${post.slug || post.id}`}
+                              href={`/news/${post.slug || post.id}`}
                               target="_blank"
                               rel="noreferrer"
                             >

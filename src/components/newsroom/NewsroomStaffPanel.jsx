@@ -67,7 +67,7 @@ export default function NewsroomStaffPanel() {
     </section>
 
     <section className="space-y-4">
-      <div><h2 className="font-heading text-2xl">Author profiles</h2><p className="text-sm text-muted-foreground">Each author gets a public page at /newsroom/author/… and a byline Google can read.</p></div>
+      <div><h2 className="font-heading text-2xl">Author profiles</h2><p className="text-sm text-muted-foreground">Each author gets a public page at /news/author/… and a byline Google can read.</p></div>
       <form onSubmit={saveAuthor} className="space-y-3 rounded-2xl border border-border bg-card p-4">
         <div className="grid gap-3 sm:grid-cols-2"><Input required value={author.display_name} onChange={(e) => setAuthor({ ...author, display_name: e.target.value })} placeholder="Full name" /><Input value={author.role_title || ""} onChange={(e) => setAuthor({ ...author, role_title: e.target.value })} placeholder="Title, e.g. Campus Football Reporter" /></div>
         <Textarea value={author.bio || ""} onChange={(e) => setAuthor({ ...author, bio: e.target.value })} placeholder="Short bio (shown on stories and the author page)" className="h-24" />
@@ -78,7 +78,7 @@ export default function NewsroomStaffPanel() {
       <div className="divide-y divide-border rounded-2xl border border-border">
         {authors.map((a) => <div key={a.slug} className="flex items-center gap-3 p-4">
           {a.photo_url ? <img src={a.photo_url} alt="" className="h-10 w-10 rounded-full object-cover" /> : <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 font-bold text-primary">{a.display_name[0]}</span>}
-          <div className="min-w-0 flex-1"><p className="truncate font-semibold">{a.display_name}{a.is_house && <span className="ml-2 text-[10px] text-muted-foreground">HOUSE BYLINE</span>}</p><p className="truncate text-xs text-muted-foreground">{a.role_title || "—"} · /newsroom/author/{a.slug}</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate font-semibold">{a.display_name}{a.is_house && <span className="ml-2 text-[10px] text-muted-foreground">HOUSE BYLINE</span>}</p><p className="truncate text-xs text-muted-foreground">{a.role_title || "—"} · /news/author/{a.slug}</p></div>
           <Button size="sm" variant="outline" onClick={() => setAuthor({ ...EMPTY_AUTHOR, ...a, _editing: true })}>Edit</Button>
         </div>)}
       </div>

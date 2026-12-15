@@ -279,9 +279,9 @@ export default function Landing() {
       {news.length > 0 && (
         <section className="lp-section" aria-labelledby="lp-news">
           <div className="lp-wrap">
-            <div className="lp-head"><div><Eyebrow>Stories</Eyebrow><h2 id="lp-news" className="lp-h2">From the pitch.</h2></div><Link to="/newsroom" className="lp-more">All stories <ArrowRight size={16} /></Link></div>
+            <div className="lp-head"><div><Eyebrow>Stories</Eyebrow><h2 id="lp-news" className="lp-h2">From the pitch.</h2></div><Link to="/news" className="lp-more">All stories <ArrowRight size={16} /></Link></div>
             <div className="lp-news">{news.map((p) => (
-              <Link key={p.id} to={`/blog/${encodeURIComponent(p.slug || p.id)}`} className="lp-story">
+              <Link key={p.id} to={`/news/${encodeURIComponent(p.slug || p.id)}`} className="lp-story">
                 <div className="lp-story-art"><SafeImg src={p.cover_image || p.cover_image_url} /></div>
                 <p>{p.category || "News"}</p><h3>{p.title}</h3>
               </Link>

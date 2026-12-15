@@ -10,6 +10,7 @@ import React, { useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { skor } from "@/api/skorClient";
+import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/AuthContext";
 import { Activity, BarChart3, ChevronLeft, ClipboardPenLine, ShieldAlert, UsersRound, FileText, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -43,17 +44,31 @@ import { MatchAnalysisPanel } from "@/components/analysis/AnalysisStats";
 import MatchOfficials from "@/components/referees/MatchOfficials";
 import DeskStationsPanel from "@/components/matchday/DeskStationsPanel";
 
+const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Readable match addresses: /matches/<edition-round-home-vs-away-date>. Old UUID links move to the slug.
 export default function MatchDay(){
   const route=useParams();
   const [searchParams]=useSearchParams();
-  const matchId=searchParams.get('match')||route.matchId;
+  const raw=searchParams.get('match')||route.matchId;
+  const isUuid=UUID_RE.test(raw||'');
+  const slugQuery=useQuery({queryKey:['match-public-slug',raw],enabled:!!raw,staleTime:3600000,retry:1,queryFn:async()=>{
+    if(isUuid){const {data}=await supabase.from('match_public_slugs').select('slug').eq('match_id',raw).eq('is_current',true).maybeSingle();return {match_id:raw,slug:data?.slug||null,current:true};}
+    const {data}=await supabase.rpc('resolve_match_slug',{p_slug:raw});return data||{match_id:raw,slug:null,current:true};}});
+  if(raw&&slugQuery.isLoading)return <main className="p-8" role="status">Loading match...</main>;
+  const resolved=slugQuery.data;
+  const rest=(()=>{const p=new URLSearchParams(searchParams);p.delete('match');const q=p.toString();return q?`?${q}`:'';})();
+  if(resolved?.slug&&route.matchId&&(isUuid||!resolved.current)&&resolved.slug!==raw)return <Navigate replace to={`/matches/${encodeURIComponent(resolved.slug)}${rest}`}/>;
+  return <MatchDayById matchId={resolved?.match_id||raw} slug={resolved?.slug||null}/>;
+}
+
+function MatchDayById({matchId,slug}){
   const query=useQuery({queryKey:['match',matchId],queryFn:async()=>{const rows=await skor.entities.Match.filter({id:matchId});const match=rows[0];if(match&&!match.sport&&match.tournament_id){const tournaments=await skor.entities.Tournament.filter({id:match.tournament_id});return {...match,sport:tournaments[0]?.sport};}return match||null;},enabled:!!matchId,staleTime:15000});
   if(!matchId)return <main className="p-8">No match was selected.</main>;
   if(query.isLoading)return <main className="p-8" role="status">Loading match...</main>;
   if(query.isError||!query.data)return <main className="p-8"><h1 className="text-xl font-bold">Match unavailable</h1><p className="mt-3">This fixture may be awaiting publication.</p><button className="mt-3 min-h-11 underline" onClick={()=>query.refetch()}>Retry</button></main>;
   if (/^(basketball|basketball 3x3|3x3 basketball)$/i.test(String(query.data.sport || "").trim())) return <Navigate replace to={`/basketball/game?id=${encodeURIComponent(matchId)}`} />;
   if (query.data.sport && !sportPublicPresentation(query.data.sport).football) return <SportMatchView match={query.data}/>;
-  return <LegacyMatchDay/>;
+  return <LegacyMatchDay matchIdOverride={matchId} slug={slug}/>;
 }
 
 const TABS = ["EVENTS", "LINEUP", "STATS", "BANTER", "MANAGE"];
@@ -65,11 +80,11 @@ const TAB_META = {
   MANAGE: { label: "Match setup", icon: ClipboardPenLine },
 };
 
-function LegacyMatchDay() {
+function LegacyMatchDay({ matchIdOverride = null, slug = null }) {
   const { user } = useAuth();
   const routeParams = useParams();
   const params = new URLSearchParams(window.location.search);
-  const matchId = params.get("match") || routeParams.matchId;
+  const matchId = matchIdOverride || params.get("match") || routeParams.matchId;
   const tournamentIdParam = params.get("tournament");
   const viewMode = params.get("view");
   const [activeTab, setActiveTab] = useState("EVENTS");
@@ -92,7 +107,7 @@ function LegacyMatchDay() {
   usePageMeta(match ? {
     title: `${match.home_team_name || 'Home'} vs ${match.away_team_name || 'Away'} | SKOR Africa`,
     description: `${match.home_team_name || 'Home'} vs ${match.away_team_name || 'Away'}${match.match_date ? ` on ${match.match_date}` : ''}. Follow the official score, events, lineups and match statistics on SKOR Africa.`,
-    url: `https://skor.africa/matches/${match.id}`,
+    url: `https://skor.africa/matches/${slug || match.id}`,
     type: 'sports_event',
     structuredData: {
       '@context': 'https://schema.org', '@type': 'SportsEvent',

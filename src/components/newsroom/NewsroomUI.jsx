@@ -13,7 +13,7 @@ const isDone = (s) => ["completed", "finished", "ft", "full time", "ended"].incl
 
 export function SectionTag({ post, className = "" }) {
   const s = sectionOf(post);
-  return <Link to={`/newsroom/${sectionSlug(s)}`} onClick={(e) => e.stopPropagation()} className={`text-[10px] font-black uppercase tracking-[.18em] text-[#BFFE00] hover:underline ${className}`}>{s}</Link>;
+  return <Link to={`/news/${sectionSlug(s)}`} onClick={(e) => e.stopPropagation()} className={`text-[10px] font-black uppercase tracking-[.18em] text-[#BFFE00] hover:underline ${className}`}>{s}</Link>;
 }
 
 export function Flags({ post }) {

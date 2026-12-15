@@ -36,7 +36,7 @@ const markExposure = (campaign, session) => {
   } catch { /* storage can be unavailable */ }
 };
 
-export default function CommercialSponsorSlot({ placementKey, competitionId = null, seasonId = null, tournamentId = null, stageId = null, matchId = null, clubId = null, profileId = null, institutionId = null, institutionSlug = null, unitId = null, gameId = null, sportSlug = null, awardEditionId = null, className = "" }) {
+export default function CommercialSponsorSlot({ placementKey, competitionId = null, seasonId = null, tournamentId = null, stageId = null, matchId = null, clubId = null, profileId = null, institutionId = null, institutionSlug = null, unitId = null, gameId = null, sportSlug = null, awardEditionId = null, className = "", onResolved = null }) {
   const rootRef = useRef(null);
   const gateRef = useRef(null);
   const [nearViewport, setNearViewport] = useState(false);
@@ -51,7 +51,7 @@ export default function CommercialSponsorSlot({ placementKey, competitionId = nu
 
   const session = useMemo(getSession, []);
 
-  const { data: delivery } = useQuery({
+  const { data: delivery, isFetched, isError } = useQuery({
     queryKey: ["commercial-slot-v2", placementKey, competitionId, seasonId, tournamentId, stageId, matchId, clubId, profileId, institutionId, institutionSlug, unitId, gameId, sportSlug, awardEditionId],
     enabled: !!placementKey && nearViewport,
     staleTime: 60_000,
@@ -101,6 +101,13 @@ export default function CommercialSponsorSlot({ placementKey, competitionId = nu
       return selected ? { placement, assignment: selected, campaign: selected.commercial_campaigns, creative: selected.commercial_creatives, sponsor: selected.commercial_campaigns?.commercial_sponsors } : null;
     },
   });
+
+  // Lets a parent fall back to another ad source once this placement has nothing to show.
+  useEffect(() => {
+    if (!onResolved || !nearViewport) return;
+    if (isError) onResolved(false);
+    else if (isFetched) onResolved(Boolean(delivery));
+  }, [onResolved, nearViewport, isFetched, isError, delivery]);
 
   const record = async (type, extra = {}) => {
     if (!delivery?.assignment?.id) return;

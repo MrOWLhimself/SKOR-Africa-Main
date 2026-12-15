@@ -63,6 +63,13 @@ function article_section(array $post): string {
   return $section ?: ($category ?: 'News');
 }
 
+function article_section_slug(string $section): string {
+  $map = ['Match Reports' => 'match-reports', 'Football' => 'football', 'Campus Sports' => 'campus-sport', 'Grassroots' => 'grassroots', 'Athletics' => 'athletics',
+    'Features' => 'features', 'Interviews' => 'features', 'Data & Records' => 'analysis', 'Basketball' => 'basketball', 'Transfers' => 'transfers',
+    "Women's Sport" => 'womens-sport', 'International' => 'international', 'Clubs' => 'clubs', 'GATIG' => 'gatig', 'WAUG' => 'waug'];
+  return $map[$section] ?? 'football';
+}
+
 function article_absolute(string $value, string $canonical): string {
   $url = article_url($value);
   if ($url === '') return '';
@@ -74,19 +81,20 @@ function article_absolute(string $value, string $canonical): string {
 function article_document(array $post, ?array $profile, string $template): string {
   $esc = 'article_escape';
   $title = $post['title'];
-  $canonical = ARTICLE_SITE . '/blog/' . rawurlencode(($post['slug'] ?? '') ?: $post['id']);
+  $canonical = ARTICLE_SITE . '/news/' . rawurlencode(($post['slug'] ?? '') ?: $post['id']);
   $published = article_date($post['published_at'] ?? $post['created_at'] ?? null);
   $modified = article_date($post['updated_at'] ?? null) ?? $published;
   $section = article_section($post);
   $image = article_absolute((string) (($post['cover_image'] ?? '') ?: ($post['cover_image_url'] ?? '')), $canonical);
   $imageAlt = ($post['cover_image_alt'] ?? '') ?: $title;
-  $body = article_clean_html((string) ($post['content'] ?? ''));
+  // Widget shortcodes ([match-card id=…]) are drawn by the app; the server copy leaves them out.
+  $body = article_clean_html(preg_replace('~<p>\s*\[(?:match-card|lineups|timeline|team-stats|standings|top-scorers|player-card|form-guide|bracket|potm|team-of-week)[^\]]*\]\s*</p>|\[(?:match-card|lineups|timeline|team-stats|standings|top-scorers|player-card|form-guide|bracket|potm|team-of-week)[^\]]*\]~i', '', (string) ($post['content'] ?? '')) ?? '');
   $text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace('<', ' <', $body)), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
   $headline = ($post['seo_title'] ?? '') ?: $title;
   $description = ($post['seo_description'] ?? '') ?: (($post['excerpt'] ?? '') ?: (preg_match('/^.{0,160}/us', $text, $summary) ? $summary[0] : $title));
   $authorName = trim((string) (($profile['display_name'] ?? '') ?: (($post['author'] ?? '') ?: ($post['author_name'] ?? ''))));
   if ($authorName === '' || preg_match('/^sk[oô]r africa( newsroom| match centre)?$/iu', $authorName)) $authorName = 'SKOR Africa Newsroom';
-  $authorPath = '/newsroom/author/' . rawurlencode(($post['author_slug'] ?? '') ?: 'skor-africa-newsroom');
+  $authorPath = '/news/author/' . rawurlencode(($post['author_slug'] ?? '') ?: 'skor-africa-newsroom');
   $socialImage = $image ?: ARTICLE_SITE . '/icon-512.png';
   $schema = [
     '@context' => 'https://schema.org',
@@ -109,7 +117,13 @@ function article_document(array $post, ?array $profile, string $template): strin
   if ($published) $schema['datePublished'] = $published->format(DATE_ATOM);
   if ($modified) $schema['dateModified'] = $modified->format(DATE_ATOM);
   $robots = trim(strip_tags($body)) === '' ? 'noindex,follow' : 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1';
-  $head = '<title>' . $esc($headline . ' | SKOR Africa') . '</title>'
+  $crumbs = ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [
+    ['@type' => 'ListItem', 'position' => 1, 'name' => 'SKOR News', 'item' => ARTICLE_SITE . '/news'],
+    ['@type' => 'ListItem', 'position' => 2, 'name' => $section, 'item' => ARTICLE_SITE . '/news/' . article_section_slug($section)],
+    ['@type' => 'ListItem', 'position' => 3, 'name' => $title, 'item' => $canonical]]];
+  $headline = mb_strlen($headline) > 60 ? rtrim(mb_substr($headline, 0, 59)) . '…' : $headline;
+  $description = mb_strlen($description) > 155 ? rtrim(mb_substr($description, 0, 154)) . '…' : $description;
+  $head = '<title>' . $esc($headline . ' | SKOR News') . '</title>'
     . '<link rel="canonical" href="' . $esc($canonical) . '">';
   foreach (['description' => $description, 'robots' => $robots, 'twitter:card' => 'summary_large_image',
       'twitter:title' => $headline, 'twitter:description' => $description, 'twitter:image' => $socialImage] as $name => $value) {
@@ -120,13 +134,13 @@ function article_document(array $post, ?array $profile, string $template): strin
       'article:published_time' => $published?->format(DATE_ATOM) ?? '', 'article:modified_time' => $modified?->format(DATE_ATOM) ?? ''] as $property => $value) {
     if ($value !== '') $head .= '<meta property="' . $property . '" content="' . $esc($value) . '">';
   }
-  $head .= '<script type="application/ld+json" data-skor-page-schema="1">' . article_json($schema) . '</script>'
+  $head .= '<script type="application/ld+json" data-skor-page-schema="1">' . article_json(['@context' => 'https://schema.org', '@graph' => [array_diff_key($schema, ['@context' => 1]), array_diff_key($crumbs, ['@context' => 1])]]) . '</script>'
     . '<link rel="stylesheet" href="/article-render.css">';
 
   ob_start();
   ?>
   <main class="ssr-story">
-    <nav aria-label="Newsroom"><a href="/newsroom">SKOR Africa Newsroom</a></nav>
+    <nav aria-label="Breadcrumb"><a href="/news">SKOR News</a> › <a href="/news/<?= $esc(article_section_slug($section)) ?>"><?= $esc($section) ?></a></nav>
     <article>
       <header>
         <p class="ssr-section"><?= $esc($section) ?></p>
@@ -173,7 +187,7 @@ function article_error(int $status): void {
   $title = $status === 404 ? 'Story not found' : 'Story temporarily unavailable';
   echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'
     . $title . ' | SKOR Africa</title><link rel="stylesheet" href="/article-render.css"><main class="ssr-story"><h1>'
-    . $title . '</h1><p><a href="/newsroom">Back to the Newsroom</a></p></main></html>';
+    . $title . '</h1><p><a href="/news">Back to SKOR News</a></p></main></html>';
 }
 
 function article_serve(?callable $read = null): void {
@@ -188,11 +202,15 @@ function article_serve(?callable $read = null): void {
   try {
     $post = article_find($slug, $read);
     if (!$post) {
+      // A renamed story keeps working: the redirect map sends the old address to the new one.
+      $moved = null;
+      try { $moved = $read('news_redirects', ['select' => 'to_path', 'from_path' => 'eq./news/' . $slug, 'limit' => 1])[0]['to_path'] ?? null; } catch (Throwable $e) { $moved = null; }
+      if (is_string($moved) && str_starts_with($moved, '/news/')) { header('Location: ' . $moved, true, 301); return; }
       article_error(404);
       return;
     }
     $canonicalSlug = ($post['slug'] ?? '') ?: $post['id'];
-    $canonicalPath = '/blog/' . rawurlencode($canonicalSlug);
+    $canonicalPath = '/news/' . rawurlencode($canonicalSlug);
     if ($slug !== $canonicalSlug || parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) !== $canonicalPath) {
       header('Location: ' . $canonicalPath, true, 301);
       return;

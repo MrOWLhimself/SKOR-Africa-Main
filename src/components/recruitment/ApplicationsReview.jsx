@@ -23,7 +23,7 @@ function Card({ app, kind, onDone }) {
     setBusy(true);
     try {
       const r = await reviewApplication(app.id, status, note);
-      toast.success(status === "approved" && kind === "writer" ? `Approved. Writer access and author page /newsroom/author/${r.author_slug} are ready.` : `Marked ${status}`);
+      toast.success(status === "approved" && kind === "writer" ? `Approved. Writer access and author page /news/author/${r.author_slug} are ready.` : `Marked ${status}`);
       onDone();
     } catch (err) { toast.error(err.message); } finally { setBusy(false); }
   };
@@ -40,7 +40,7 @@ function Card({ app, kind, onDone }) {
           </p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">Applied {new Date(app.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
             {kind === "writer" && <> · {app.has_account ? "Has a SKOR account" : "No SKOR account yet: ask them to sign up with this email before approving"}</>}
-            {app.author_slug && <> · <a href={`/newsroom/author/${app.author_slug}`} className="underline">author page</a></>}
+            {app.author_slug && <> · <a href={`/news/author/${app.author_slug}`} className="underline">author page</a></>}
           </p>
         </div>
       </div>

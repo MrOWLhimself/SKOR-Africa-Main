@@ -31,11 +31,29 @@
   RewriteRule ^help-centre/?$ /help [R=301,L]
   RewriteRule ^fixtures/?$ /match-centre [R=301,L]
   RewriteRule ^explore/?$ /discover [R=301,L]
-  # The news listing lives at /newsroom; stories stay at /blog/<slug>.
-  RewriteRule ^blog/?$ /newsroom [R=301,L,QSA]
-  RewriteRule ^news/?$ /newsroom [R=301,L,QSA]
-  RewriteRule ^author/([a-zA-Z0-9_-]+)/?$ /newsroom/author/$1 [R=301,L]
-  RewriteRule ^newsroom/preview/[^/]+/?$ /index.html [END]
+  # SKOR News lives at /news. Old newsroom, blog and report addresses move there permanently (301).
+  RewriteCond %{QUERY_STRING} (^|&)edition=(magazine|analysis)(&|$)
+  RewriteRule ^newsroom/?$ /news/%2? [R=301,L]
+  RewriteCond %{QUERY_STRING} (^|&)q=([^&]+)
+  RewriteRule ^newsroom/?$ /news/search?q=%2 [R=301,L,NE]
+  RewriteRule ^newsroom/?$ /news? [R=301,L]
+  RewriteRule ^blog/?$ /news? [R=301,L]
+  RewriteRule ^blog/([a-zA-Z0-9_-]+)/?$ /news/$1 [R=301,L]
+  RewriteRule ^newsroom/archive(?:/.*)?$ /news/archive [R=301,L]
+  RewriteRule ^newsroom/campus-sports/?$ /news/campus-sport [R=301,L]
+  RewriteRule ^newsroom/women-s-sport/?$ /news/womens-sport [R=301,L]
+  RewriteRule ^newsroom/(.+)$ /news/$1 [R=301,L,QSA]
+  RewriteRule ^author/([a-zA-Z0-9_-]+)/?$ /news/author/$1 [R=301,L]
+  RewriteCond %{QUERY_STRING} !(^|&)tournament=
+  RewriteRule ^reports/?$ /news/reports [R=301,L,QSA]
+  RewriteRule ^reports/([a-zA-Z0-9_-]+)/?$ /news/reports/$1 [R=301,L]
+  RewriteRule ^news/campus-sports/?$ /news/campus-sport [R=301,L,QSA]
+  RewriteRule ^news/women-s-sport/?$ /news/womens-sport [R=301,L,QSA]
+  RewriteRule ^news/rss\.xml$ /news-rss.php [END]
+  RewriteRule ^news/sitemap\.xml$ /news-sitemap.php?scope=all [END]
+  RewriteRule ^news/preview/[^/]+/?$ /index.html [END]
+  # Old UUID match links move to the readable address (/matches/<edition-round-home-vs-away-date>).
+  RewriteRule ^matches/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/?$ /match-redirect.php?id=$1 [END,QSA]
   RewriteRule ^clubs/([^/]+)/?$ /club/$1 [R=301,L,NE]
   RewriteRule ^site/club/([^/]+)/?$ /club/$1 [R=301,L,NE]
   RewriteCond %{QUERY_STRING} (^|&)id=([^&]+) [NC]
@@ -46,19 +64,19 @@
   RewriteCond %{HTTP_USER_AGENT} (CCBot|Bytespider|FacebookBot|Diffbot|omgili|omgilibot|ImagesiftBot|cohere-training-data-crawler|Timpibot|PetalBot|Scrapy|img2dataset|SemrushBot-OCOB|DataForSeoBot|magpie-crawler) [NC]
   RewriteCond %{REQUEST_URI} !^/robots\.txt$ [NC]
   RewriteRule ^ - [F,L]
-  # Public stories serve the same article HTML to every visitor.
-  RewriteRule ^blog/([a-zA-Z0-9_-]+)/?$ /article-render.php?slug=$1 [END]
-  RewriteRule ^blog/ /article-render.php [END]
+  # Public stories serve the same article HTML to every visitor. Section and page words stay with the app.
+  RewriteCond $1 !^(competition|tag|author|magazine|archive|reports|search|preview|rss|sitemap|how-skor-ratings-work|latest|news|campus-sports|women-s-sport|interviews|data-and-records|team-of-the-week|exclusives|women-who-play|football|match-reports|campus-sport|grassroots|athletics|features|analysis|basketball|transfers|womens-sport|international|clubs|gatig|waug)$ [NC]
+  RewriteRule ^news/([a-zA-Z0-9_-]+)/?$ /article-render.php?slug=$1 [END]
   # Search engines and AI search assistants receive the same public page summary and structured data
   # in server-rendered HTML, so indexing and AI answers do not depend on React execution.
   RewriteCond %{HTTP_USER_AGENT} (Googlebot|Mediapartners-Google|AdsBot-Google|Google-InspectionTool|GoogleOther|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|OAI-SearchBot|ChatGPT-User|GPTBot|ClaudeBot|Meta-ExternalAgent|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|YouBot|MistralAI-User|DuckAssistBot) [NC]
-  RewriteCond %{REQUEST_URI} !^/(assets/|seo-render\.php|social-meta\.php|social-card\.php|tournament-redirect\.php|ads\.txt|sitemap\.xml|news-sitemap\.xml|robots\.txt|llms\.txt|favicon\.png|icon-[0-9]+\.png) [NC]
+  RewriteCond %{REQUEST_URI} !^/(assets/|seo-render\.php|social-meta\.php|social-card\.php|tournament-redirect\.php|ads\.txt|sitemap\.xml|news-sitemap\.xml|news/rss\.xml|news/sitemap\.xml|robots\.txt|llms\.txt|favicon\.png|icon-[0-9]+\.png) [NC]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^(.*)$ /seo-render.php?path=/$1 [END,QSA]
   # Social networks do not execute the React metadata update. Give their
   # crawlers server-rendered Open Graph and Twitter tags for the exact URL.
   RewriteCond %{HTTP_USER_AGENT} (facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|Pinterest|SkypeUriPreview|vkShare) [NC]
-  RewriteCond %{REQUEST_URI} !^/(assets/|social-meta\.php|social-card\.php|ads\.txt|sitemap\.xml|news-sitemap\.xml|robots\.txt|llms\.txt|favicon\.png|icon-[0-9]+\.png) [NC]
+  RewriteCond %{REQUEST_URI} !^/(assets/|social-meta\.php|social-card\.php|ads\.txt|sitemap\.xml|news-sitemap\.xml|news/rss\.xml|news/sitemap\.xml|robots\.txt|llms\.txt|favicon\.png|icon-[0-9]+\.png) [NC]
   # Real files (images, PDFs, scripts) are always served as-is: Instagram fetches post images with
   # the facebookexternalhit agent, and image search must receive the image, not a summary page.
   RewriteCond %{REQUEST_FILENAME} !-f
@@ -104,7 +122,7 @@
 </IfModule>
 
 <IfModule mod_headers.c>
-  Header always set X-Robots-Tag "noindex, nofollow" "expr=%{REQUEST_URI} =~ m#^/newsroom/preview/# || %{THE_REQUEST} =~ m#^[A-Z]+\s+/newsroom/preview/#"
+  Header always set X-Robots-Tag "noindex, nofollow" "expr=%{REQUEST_URI} =~ m#^/news/(preview|search)# || %{THE_REQUEST} =~ m#^[A-Z]+\s+/news/(preview|search)#"
   Header always set X-Content-Type-Options "nosniff"
   # Point agents at the plain-text site guide (RFC 8288).
   Header always set Link '</llms.txt>; rel="describedby"; type="text/plain", </sitemap.xml>; rel="sitemap"' "expr=%{THE_REQUEST} =~ m#^[A-Z]+\s+/(\?\S*)?\s#"

@@ -13,7 +13,7 @@ export default function ReportsLibrary() {
   usePageMeta({
     title: "Competition Reports | Technical reports and season reviews | SKOR Africa",
     description: "Read and download official competition reports on SKOR Africa: technical reports, season reviews, awards and statistics reports published by organisers.",
-    canonical: "/reports",
+    canonical: "/news/reports",
   });
   const types = useMemo(() => REPORT_TYPES.filter(([k]) => reports.some((r) => r.report_type === k)), [reports]);
   const shown = reports.filter((r) => (type === "all" || r.report_type === type)
