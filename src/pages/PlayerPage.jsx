@@ -1,223 +1,596 @@
-import PlayerSportsStats, { hasSportStats } from '@/components/player/PlayerSportsStats';
-import PlayerCertificatesList from "@/components/certificates/PlayerCertificatesList";
-import React, { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, ChevronLeft, FileText, Loader2, Pencil, Search } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import PublicFollowButton from "@/components/fans/PublicFollowButton";
-import { ShareImageButton } from "@/components/engagement/EngagementBits";
-import { renderPlayerCard } from "@/lib/shareCards";
-import MediaGallery from "@/components/media/MediaGallery";
+import PhotoGate from "@/components/player/PhotoGate";
+import PlayerQRCode from "@/components/player/PlayerQRCode";
+import PlayerCertificatesList from "@/components/certificates/PlayerCertificatesList";
 import PlayerCompetitionAwards from "@/components/player/PlayerCompetitionAwards";
 import AthleteGamesHistory from "@/components/player/AthleteGamesHistory";
-import PlayerQRCode from "@/components/player/PlayerQRCode";
-import PhotoGate from "@/components/player/PhotoGate";
-import { PlayerAnalysisCard } from "@/components/analysis/AnalysisStats";
+import PlayerSportsStats, { hasSportStats } from "@/components/player/PlayerSportsStats";
+import MediaGallery from "@/components/media/MediaGallery";
+import NewsAdSlot from "@/components/news/NewsAdSlot";
+import { ANALYSIS_ROWS } from "@/components/analysis/AnalysisStats";
+import { shareImage } from "@/lib/shareCards";
+import { renderAthleteCard } from "@/lib/athleteCard";
+import { scoutSnapshot } from "@/lib/athleteTraits";
+import {
+  ratingColor, fmtRating, displayName, initials, shortCompetition, contribution, totalsOf, seasonOf, statTiles,
+  imgUrl, imgSrcSet, fmtDate, athleteTitle, topHonour, isKeeper, isDefender, n,
+} from "@/lib/athlete";
+import "@/styles/athlete.css";
 
-// One player page for everyone (fans, teams, scouts): cinematic hero, stats, form, scout snapshot, career.
-const card = "rounded-3xl border border-white/10 bg-[#0D1310] p-4";
-const ratingBg = (r) => (r == null ? "#2A332D" : r >= 8 ? "#BFFE00" : r >= 7 ? "#9BD94A" : r >= 6 ? "#F5C518" : "#FF8A5C");
-const resBg = { W: "#BFFE00", D: "#F5C518", L: "#FF6B6B" };
-const fmtDate = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
-const n = (v) => Number(v || 0);
+// The player page for everyone (fans, teams, scouts): /athlete/<slug>[/<tab>]. One RPC (athlete_profile) feeds every tab.
 
-function scoutSnapshot(t, position) {
-  const apps = n(t.apps); if (!apps) return { bars: [], tags: [] };
-  const gpg = n(t.g) / apps, gapg = (n(t.g) + n(t.a)) / apps, apg = n(t.a) / apps, win = (100 * n(t.w)) / apps;
-  const mpg = n(t.g) > 0 && n(t.mins) > 0 ? Math.round(n(t.mins) / n(t.g)) : null;
-  const cardsPg = (n(t.y) + 2 * n(t.rc)) / apps;
-  const keeper = /gk|goal/i.test(position || "") || n(t.saves) > 0;
-  const bars = [
-    ["Goals / game", gpg.toFixed(2), Math.min(100, gpg * 100)],
-    ["G+A / game", gapg.toFixed(2), Math.min(100, (gapg / 1.5) * 100)],
-    ...(mpg ? [["Mins / goal", String(mpg), Math.max(5, Math.min(100, ((400 - mpg) / 360) * 100))]] : []),
-    ["Win rate", `${Math.round(win)}%`, win],
-    ...(keeper ? [["Clean sheets", String(n(t.cs)), Math.min(100, (n(t.cs) / apps) * 100)]] : []),
-    ["Discipline", `${n(t.y)} 🟨${n(t.rc) ? ` ${n(t.rc)} 🟥` : ""}`, Math.max(5, 100 - cardsPg * 120)],
-  ];
-  const tags = [];
-  if (apps >= 3 && gpg >= 0.6) tags.push("Clinical finisher");
-  if (apps >= 3 && gapg >= 1) tags.push("Goal machine");
-  if (apps >= 3 && apg >= 0.35) tags.push("Creator");
-  if (keeper && apps >= 3 && n(t.cs) / apps >= 0.4) tags.push("Safe hands");
-  if (apps >= 4 && win >= 60) tags.push("Winner");
-  if (n(t.motm) >= 2) tags.push("Big-game player");
-  if (apps >= 5 && n(t.starts) / apps >= 0.8) tags.push("Reliable starter");
-  if (apps >= 5 && cardsPg <= 0.1) tags.push("Disciplined");
-  return { bars, tags };
-}
+const TABS = [["overview", "Overview"], ["matches", "Matches"], ["career", "Career"], ["stats", "Stats"], ["honours", "Honours"], ["media", "Media"], ["news", "News"]];
+const SITE = "https://skor.africa";
 
+/* ---------- Inline icons (no emoji) ---------- */
+const I = {
+  share: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" /><path d="M16 6l-4-4-4 4" /><path d="M12 2v13" /></svg>,
+  cv: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h8M8 17h5" /></svg>,
+  edit: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>,
+  check: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>,
+  trophy: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" /><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" /></svg>,
+  star: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z" /></svg>,
+  back: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>,
+  link: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>,
+  square: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /></svg>,
+  story: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3" /></svg>,
+  wa: <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.2z" /></svg>,
+};
+
+/* ---------- Data ---------- */
 export default function PlayerPage({ profileRef }) {
   const params = useParams();
   const [search] = useSearchParams();
-  const ref = profileRef || params.slug || search.get("id");
-  const [tab, setTab] = useState("overview");
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["player-page", ref], enabled: !!ref, retry: false, staleTime: 60000,
-    queryFn: async () => { const { data: d, error: e } = await supabase.rpc("skor_player_page", { p_ref: ref }); if (e) throw new Error(e.message); return d; },
-  });
-  const p = data?.profile || {}, t = data?.totals || {};
-  const { data: sportStats } = useQuery({ queryKey: ["player-sport-stats", p.id], enabled: !!p.id, staleTime: 300000, queryFn: async () => { const { data: d, error: e } = await supabase.rpc("skor_player_sport_stats", { p_profile_id: p.id }); return e ? null : d; } });
+  const location = useLocation();
   const navigate = useNavigate();
-  // One address per player: /athlete/<name>. Number links (/player?id=…), /players/<name> and old name links move there.
+  const ref = profileRef || params.slug || search.get("id");
+  const tab = TABS.some(([k]) => k === params.tab) ? params.tab : "overview";
+  const [season, setSeason] = useState("all");
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["athlete-profile", ref], enabled: !!ref, retry: false, staleTime: 60000,
+    queryFn: async () => { const { data: d, error: e } = await supabase.rpc("athlete_profile", { p_ref: ref }); if (e) throw new Error(e.message); return d; },
+  });
+  const p = data?.profile || {};
+  const name = data?.display_name || displayName(p.name);
+  const base = p.slug ? `/athlete/${encodeURIComponent(p.slug)}` : "";
+
+  // One address per player: /athlete/<slug>[/<tab>]. Number links (/player?id=…), /players/<slug> and old slugs move there.
   useEffect(() => {
-    if (!p.slug || profileRef === undefined && params.slug === p.slug && window.location.pathname.startsWith("/athlete/")) return;
-    const keep = new URLSearchParams(window.location.search); keep.delete("id");
+    if (!p.slug) return;
+    const want = `${base}${tab !== "overview" ? `/${tab}` : ""}`;
+    if (decodeURI(location.pathname) === decodeURI(want) && !search.get("id")) return;
+    const keep = new URLSearchParams(location.search); keep.delete("id");
     const qs = keep.toString();
-    navigate(`/athlete/${encodeURIComponent(p.slug)}${qs ? `?${qs}` : ""}${window.location.hash}`, { replace: true });
+    navigate(`${want}${qs ? `?${qs}` : ""}${location.hash}`, { replace: true });
   }, [p.slug]); // eslint-disable-line react-hooks/exhaustive-deps
-  const snap = useMemo(() => scoutSnapshot(t, p.position), [t, p.position]);
+
+  const matches = useMemo(() => data?.matches || [], [data]);
+  const seasons = useMemo(() => [...new Set(matches.map(seasonOf).filter(Boolean))].sort().reverse(), [matches]);
+  const scoped = useMemo(() => (season === "all" ? matches : matches.filter((m) => seasonOf(m) === season)), [matches, season]);
+  const t = useMemo(() => totalsOf(scoped), [scoped]);
+  const all = useMemo(() => totalsOf(matches), [matches]);
+  const kind = isKeeper(p.position) ? "gk" : isDefender(p.position) ? "def" : "att";
+  const honour = topHonour(data?.awards || []);
+  const verifiedRecord = !!p.verified || all.apps > 0;
+  const settings = data?.settings || {};
+  const tabTitle = tab === "overview" ? "" : ` ${TABS.find(([k]) => k === tab)[1]} ·`;
+
   usePageMeta(data ? {
-    title: `${p.name} | ${p.position || "Player"} | SKOR Africa`,
-    description: `${p.name}${p.team ? ` (${p.team})` : ""}: ${n(t.apps)} apps, ${n(t.g)} goals, ${n(t.a)} assists. Verified match record and scout snapshot on SKOR Africa.`,
-    url: `https://skor.africa/athlete/${p.slug}`, image: p.photo || undefined, type: "profile",
-    structuredData: { "@context": "https://schema.org", "@type": "Person", name: p.name, image: p.photo || undefined, url: `https://skor.africa/athlete/${p.slug}` },
+    title: tab === "overview" ? athleteTitle({ name, position: p.position, team: p.team }) : `${name} ·${tabTitle.replace(/ ·$/, "")} | SKOR Africa`,
+    description: `${name}${p.position ? `, ${p.position.toLowerCase()}` : ""}${p.team ? ` for ${p.team}` : ""}: ${all.apps} apps, ${all.g} goals, ${all.a} assists${all.rating != null ? `, ${fmtRating(all.rating)} average SKOR rating` : ""}. Match-by-match record on SKOR Africa.`,
+    url: `${SITE}${base}${tab !== "overview" ? `/${tab}` : ""}`,
+    image: `${SITE}/social-card.php?path=${encodeURIComponent(`/athlete/${p.slug}`)}&v=${encodeURIComponent(`${all.apps}-${all.g}-${all.a}`)}`,
+    imageAlt: `${name} player card`, type: "profile",
+    robots: settings.search_hidden ? "noindex,follow" : undefined,
+    structuredData: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "ProfilePage", "@id": `${SITE}${base}#page`, url: `${SITE}${base}`, name: athleteTitle({ name, position: p.position, team: p.team }),
+          mainEntity: {
+            "@type": "Person", "@id": `${SITE}${base}#person`, name, url: `${SITE}${base}`, image: p.photo || undefined,
+            jobTitle: p.position ? `${p.position}` : undefined, nationality: p.nationality || undefined,
+            memberOf: p.team ? { "@type": "SportsTeam", name: p.team, sport: "Football" } : undefined,
+            affiliation: data.institution ? { "@type": "EducationalOrganization", name: data.institution } : undefined,
+          },
+        },
+        {
+          "@type": "BreadcrumbList", itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: `${SITE}/` },
+            { "@type": "ListItem", position: 2, name: "Players", item: `${SITE}/players` },
+            { "@type": "ListItem", position: 3, name, item: `${SITE}${base}` },
+          ],
+        },
+      ],
+    },
   } : { title: "Player | SKOR Africa" });
 
-  if (isLoading) return <div className="grid min-h-screen place-items-center bg-[#070B08]"><Loader2 className="h-7 w-7 animate-spin text-[#BFFE00]" /></div>;
-  if (error || !data) return <div className="grid min-h-screen place-items-center bg-[#070B08] px-4 text-center text-white"><div><p className="text-lg font-black">{error?.message === "This profile is private" ? "This profile is private" : "Player not found"}</p><Link to="/players" className="mt-3 inline-block text-sm font-black text-[#BFFE00]">Browse players</Link></div></div>;
+  if (isLoading) return <div className="ap"><div className="ap-wrap" style={{ paddingTop: 120 }} aria-busy="true"><div className="ap-card" style={{ height: 380 }} /></div></div>;
+  if (error || !data) {
+    return (
+      <div className="ap"><div className="ap-wrap" style={{ paddingTop: 120, textAlign: "center" }}>
+        <p style={{ fontSize: 20, fontWeight: 800 }}>{error?.message === "This profile is private" ? "This profile is private" : "Player not found"}</p>
+        <Link to="/players" className="ap-link">Browse players</Link>
+      </div></div>
+    );
+  }
 
-  const names = String(p.name || "").trim().split(/\s+/);
-  const first = names.slice(0, -1).join(" ") || names[0], last = names.length > 1 ? names[names.length - 1] : "";
-  const initials = names.map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-  const shareCard = (photo) => renderPlayerCard({
-    name: p.name, position: p.position, number: p.number, team: p.team, competition: p.competition, rating: t.rating, photo: photo || p.photo,
-    stats: [{ label: "Apps", value: n(t.apps) }, { label: "Goals", value: n(t.g) }, { label: "Assists", value: n(t.a) }, n(t.cs) > 0 && /gk|goal/i.test(p.position || "") ? { label: "Clean sheets", value: n(t.cs) } : { label: "MOTM", value: n(t.motm) }],
-  });
-  const stats = [["Apps", n(t.apps)], ["Goals", n(t.g), true], ["Assists", n(t.a)], ["Avg rating", t.rating != null ? Number(t.rating).toFixed(1) : "–"], [n(t.mins) ? "Minutes" : "Wins", n(t.mins) ? n(t.mins).toLocaleString() : n(t.w)], ["MOTM", n(t.motm)]];
-  const tabs = [["overview", "Overview"], ["matches", "Matches"], ...(hasSportStats(sportStats) ? [["sports", "Sports"]] : []), ["career", "Career"], ["media", "Media"]];
-
+  const ctx = { data, p, name, base, t, all, kind, scoped, matches, seasons, season, setSeason, honour, verifiedRecord, settings };
   return (
-    <div className="min-h-screen bg-[#070B08] pb-28 text-white">
-      <div className="mx-auto max-w-2xl">
-        {/* Hero */}
-        <section className="relative h-[340px] overflow-hidden sm:h-[380px]">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_20%,rgba(191,254,0,.32),transparent_55%),linear-gradient(160deg,#1C3A25,#0A140E)]" />
-          {p.cover && <img src={p.cover} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />}
-          <span className="absolute right-4 top-3 font-heading text-[130px] leading-none text-white/[.07]">{p.number || ""}</span>
-          <div className="absolute bottom-0 right-0 h-[310px] w-[58%] overflow-hidden [clip-path:polygon(18%_0,100%_0,100%_100%,0_100%)] sm:h-[350px]">
-            {p.photo ? <img src={p.photo} alt={p.name} className="h-full w-full object-cover object-top" /> : <div className="grid h-full w-full place-items-center bg-[linear-gradient(180deg,#3A5A43,#1A2C20)] font-heading text-8xl text-[#BFFE00]/60">{initials}</div>}
-          </div>
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,11,8,0)_35%,#070B08_97%)]" />
-          <button type="button" onClick={() => window.history.back()} aria-label="Back" className="absolute left-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-black/40 backdrop-blur"><ChevronLeft className="h-5 w-5" /></button>
-          <div className="absolute bottom-4 left-4 right-[38%]">
-            {p.verified ? <span className="inline-flex items-center gap-1 rounded-lg bg-[#BFFE00] px-2 py-0.5 text-[10px] font-black tracking-wider text-black"><BadgeCheck className="h-3.5 w-3.5" />VERIFIED</span>
-              : <span className="inline-flex rounded-lg bg-white/10 px-2 py-0.5 text-[10px] font-black tracking-wider text-white/70">SKOR RECORD</span>}
-            <h1 className="mt-2 font-heading text-5xl leading-[.88] sm:text-6xl">{first}<br />{last}</h1>
-            <p className="mt-2 text-sm"><b className="text-[#BFFE00]">{p.position || "Player"}</b>{p.number ? ` · #${p.number}` : ""}{p.age ? ` · ${p.age} yrs` : ""}{p.flag ? ` · ${p.flag}` : ""}</p>
-            <p className="mt-0.5 truncate text-xs text-white/55">{[p.team, p.competition].filter(Boolean).join(" · ")}</p>
-          </div>
-        </section>
-
-        <div className="space-y-3 px-4">
-          <div className="grid grid-cols-3 gap-2">
-            <PublicFollowButton targetType="player" targetId={p.id} targetName={p.name} />
-            <PhotoGate hasPhoto={!!p.photo} canUpload={!!p.is_owner} label="Share card" className="!min-h-11 bg-white/[.08]">{(photo) => <ShareImageButton render={() => shareCard(photo)} title={`${p.name} on SKOR Africa`} url={`${window.location.origin}/players/${p.slug}`} filename={`skor-${String(p.name).replace(/\W+/g, "-")}.png`} label="Share card" className={photo ? "!min-h-12 !rounded-xl !border-0 !bg-[#BFFE00] !text-sm !font-black !text-black" : "!min-h-11 !rounded-xl !border-0 !bg-white/[.08] !text-xs !font-black"} />}</PhotoGate>
-            {p.is_owner
-              ? <Link to={`/player?id=${encodeURIComponent(p.id)}&manage=1`} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white/[.08] text-xs font-black"><Pencil className="h-4 w-4" />Manage</Link>
-              : <a href="#scout" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white/[.08] text-xs font-black"><Search className="h-4 w-4" />Scout</a>}
-          </div>
-
-          <Link to={`/player/cv/${encodeURIComponent(p.slug)}`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#BFFE00]/40 bg-[#BFFE00]/10 text-sm font-black text-[#BFFE00]"><FileText className="h-4 w-4" />Player CV · download or share</Link>
-          {p.is_owner && <PlayerQRCode profile={{ id: p.id }} />}
-          <PlayerCertificatesList playerRef={p.slug || p.id} />
-
-          <div className="grid grid-cols-3 gap-2">
-            {stats.map(([l, v, hi]) => <div key={l} className="rounded-2xl border border-white/10 bg-[#0D1310] p-3 text-center"><p className={`font-heading text-3xl leading-none ${hi ? "text-[#BFFE00]" : ""}`}>{v}</p><p className="mt-1 text-[9px] font-black uppercase tracking-[.12em] text-white/50">{l}</p></div>)}
-          </div>
-
-          {(data.form || []).length > 0 && (
-            <section className={card}>
-              <div className="flex items-center justify-between"><h2 className="text-sm font-black">Form · last {data.form.length}</h2><span className="text-[11px] text-white/45">Newest on the right</span></div>
-              <div className="mt-2 flex gap-1.5">
-                {data.form.map((f, i) => (
-                  <div key={i} className="flex-1 text-center">
-                    <span className="grid h-10 place-items-center rounded-xl font-heading text-lg text-black" style={{ background: f.rating != null ? ratingBg(Number(f.rating)) : resBg[f.res] }}>{f.rating != null ? Number(f.rating).toFixed(1) : f.res}</span>
-                    <span className="mt-1 block truncate text-[9px] text-white/45">{(f.opponent || "").split(" ")[0]}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          <section id="scout" className={`${card} scroll-mt-20 border-[#BFFE00]/30`}>
-            <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#BFFE00]">Scout snapshot</p>
-            {snap.bars.length === 0 ? <p className="mt-2 text-sm text-white/55">No verified matches yet.</p> : (
-              <>
-                <div className="mt-3 space-y-2.5">
-                  {snap.bars.map(([l, v, pct]) => (
-                    <div key={l} className="grid grid-cols-[100px_1fr_56px] items-center gap-2 text-xs">
-                      <span className="text-white/75">{l}</span>
-                      <span className="h-1.5 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-[#BFFE00]" style={{ width: `${Math.max(3, pct)}%` }} /></span>
-                      <b className="text-right">{v}</b>
-                    </div>
-                  ))}
-                </div>
-                {snap.tags.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{snap.tags.map((x) => <span key={x} className="rounded-full bg-[#BFFE00]/15 px-2.5 py-1 text-[11px] font-black text-[#BFFE00]">{x}</span>)}</div>}
-                <p className="mt-3 text-[11px] leading-snug text-white/45">From {n(t.apps)} verified match{n(t.apps) === 1 ? "" : "es"} ({n(t.w)}W {n(t.d)}D {n(t.l)}L). {data.coverage?.note}</p>
-                {(p.open_to_trials || p.open_to_transfer) && <p className="mt-2 inline-flex rounded-full bg-sky-400/15 px-3 py-1 text-[11px] font-black text-sky-300">Open to {[p.open_to_trials && "trials", p.open_to_transfer && "transfer"].filter(Boolean).join(" and ")}</p>}
-              </>
-            )}
-          </section>
-
-          <PlayerAnalysisCard profileId={p.id} className={card} />
-
-          <nav className="sticky top-16 z-10 -mx-4 bg-[#070B08]/95 px-4 py-2 backdrop-blur">
-            <div className="flex gap-1 rounded-2xl border border-white/10 bg-[#0D1310] p-1">{tabs.map(([k, l]) => <button key={k} type="button" onClick={() => setTab(k)} className={`min-h-10 flex-1 rounded-xl text-xs font-black ${tab === k ? "bg-[#BFFE00] text-black" : "text-white/55"}`}>{l}</button>)}</div>
-          </nav>
-
-          {tab === "overview" && (
-            <>
-              {hasSportStats(sportStats) && !Number(t.apps) && <PlayerSportsStats data={sportStats} />}
-              {(data.honours || []).length > 0 && (
-                <section className={card}>
-                  <h2 className="text-sm font-black">Honours</h2>
-                  <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                    {data.honours.slice(0, 6).map((h, i) => <div key={i} className="rounded-2xl bg-white/[.04] p-2.5"><p className="text-2xl">{h.type === "top_scorer" || /golden boot/i.test(h.label) ? "⚽" : /goalkeeper|glove/i.test(h.label) ? "🧤" : /motm|man of|player of the tournament/i.test(h.label) ? "⭐" : h.type === "official_award" ? "🏆" : "🏅"}</p><p className="mt-1 text-[11px] font-black leading-tight">{h.type === "top_scorer" ? `Top scorer · ${h.count}` : `${h.count > 1 ? `${h.count}× ` : ""}${h.label}`}</p><p className="mt-0.5 truncate text-[9px] text-white/45">{h.tournament}</p></div>)}
-                  </div>
-                </section>
-              )}
-              {(data.seasons || []).length > 0 && (
-                <section className={`${card} p-0`}>
-                  <div className="grid grid-cols-[1fr_36px_36px_36px_42px] gap-1 border-b border-white/[.06] px-4 py-2.5 text-[10px] font-black uppercase tracking-wider text-white/45"><span>Competition</span><span className="text-center">App</span><span className="text-center">G</span><span className="text-center">A</span><span className="text-center">Rtg</span></div>
-                  {data.seasons.map((s) => (
-                    <div key={s.tournament_id} className="grid grid-cols-[1fr_36px_36px_36px_42px] items-center gap-1 border-b border-white/[.04] px-4 py-2.5 text-sm last:border-0">
-                      <span className="min-w-0"><b className="block truncate">{s.tournament}</b><span className="block truncate text-[11px] text-white/45">{s.team}</span></span>
-                      <span className="text-center">{s.apps}</span><span className="text-center font-black text-[#BFFE00]">{s.g}</span><span className="text-center">{s.a}</span><span className="text-center">{s.rating ?? "–"}</span>
-                    </div>
-                  ))}
-                </section>
-              )}
-              <RecentMatches rows={(data.recent || []).slice(0, 5)} onMore={() => setTab("matches")} />
-              {p.bio && <section className={card}><h2 className="text-sm font-black">About</h2><p className="mt-2 whitespace-pre-line text-sm text-white/70">{p.bio}</p></section>}
-              {!p.claimed && <section className={`${card} text-center`}><p className="text-xs text-white/55">Is this you?</p><Link to={`/player-hub?claim=${encodeURIComponent(p.id)}`} className="mt-2 inline-flex min-h-11 items-center rounded-xl bg-[#BFFE00] px-5 text-sm font-black text-black">Claim this profile</Link></section>}
-            </>
-          )}
-          {tab === "matches" && <RecentMatches rows={data.recent || []} />}
-          {tab === "sports" && <PlayerSportsStats data={sportStats} />}
-          {tab === "career" && <div className="space-y-3"><PlayerCompetitionAwards profileId={p.id} />{p.sport_person_id && <AthleteGamesHistory sportPersonId={p.sport_person_id} />}</div>}
-          {tab === "media" && <MediaGallery playerId={p.id} title={`${p.name} media`} />}
+    <div className="ap">
+      <Hero {...ctx} />
+      <nav className="ap-tabs" aria-label="Player sections">
+        <div className="ap-wrap">
+          <ul>
+            {TABS.map(([k, l]) => (
+              <li key={k}><Link to={`${base}${k === "overview" ? "" : `/${k}`}`} aria-current={tab === k ? "page" : undefined} replace preventScrollReset>{l}</Link></li>
+            ))}
+          </ul>
         </div>
+      </nav>
+      <div className="ap-wrap ap-body">
+        <main className="ap-main" id="player-main">
+          {tab === "overview" && <Overview {...ctx} />}
+          {tab === "matches" && <MatchesTab {...ctx} />}
+          {tab === "career" && <CareerTab {...ctx} />}
+          {tab === "stats" && <StatsTab {...ctx} />}
+          {tab === "honours" && <HonoursTab {...ctx} />}
+          {tab === "media" && <section className="ap-card"><MediaGallery playerId={p.id} title={`${name} media`} /></section>}
+          {tab === "news" && <NewsTab {...ctx} />}
+        </main>
+        <Rail {...ctx} />
       </div>
     </div>
   );
 }
 
-function RecentMatches({ rows, onMore }) {
-  if (!rows.length) return <section className={`${card} text-sm text-white/55`}>No finished matches yet.</section>;
+/* ---------- Hero ---------- */
+function Hero({ data, p, name, base, all, honour, verifiedRecord, settings }) {
+  const photo = data.cutout || p.photo;
+  const best = data.best;
+  const facts = [
+    ["Position", p.position], ["Shirt", p.number ? `#${p.number}` : null], ["Team", p.team],
+    ["Competition", p.competition ? shortCompetition(p.competition) : null], ["Record", all.apps ? `${all.w}W · ${all.d}D · ${all.l}L` : null],
+    ...(p.age ? [["Age", String(p.age)]] : []),
+  ].filter(([, v]) => v);
   return (
-    <section className={card}>
-      <div className="flex items-center justify-between"><h2 className="text-sm font-black">Recent matches</h2>{onMore && <button type="button" onClick={onMore} className="text-xs font-black text-[#BFFE00]">All →</button>}</div>
-      <div className="mt-1 divide-y divide-white/[.05]">
-        {rows.map((m) => (
-          <Link key={m.match_id} to={`/matches/${encodeURIComponent(m.match_id)}?view=result`} className="flex items-center gap-3 py-2.5 text-sm">
-            <span className="grid h-9 w-11 shrink-0 place-items-center rounded-xl text-xs font-black text-black" style={{ background: m.rating != null ? ratingBg(Number(m.rating)) : resBg[m.res] }}>{m.rating != null ? Number(m.rating).toFixed(1) : m.res}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate">v {m.opponent} <b>{m.gf ?? 0}-{m.ga ?? 0} {m.res}</b></span>
-              <span className="block truncate text-[11px] text-white/45">{[`${"⚽".repeat(Math.min(n(m.g), 5))}${"🅰️".repeat(Math.min(n(m.a), 3))}${n(m.y) ? "🟨" : ""}${n(m.r) ? "🟥" : ""}${m.motm ? "⭐" : ""}`, m.round, fmtDate(m.date)].filter(Boolean).join(" · ")}</span>
-            </span>
+    <header className="ap-hero">
+      {p.number && <span className="ap-watermark" aria-hidden="true">{p.number}</span>}
+      <button type="button" className="ap-back" onClick={() => window.history.back()} aria-label="Back">{I.back}</button>
+      <div className="ap-wrap ap-hero-in">
+        <div className={`ap-photo ${data.cutout ? "ap-photo--cutout" : ""}`}>
+          {photo ? (
+            <img src={imgUrl(photo, 680)} srcSet={imgSrcSet(photo)} sizes="(max-width: 767px) 150px, (max-width: 1100px) 260px, 340px"
+              alt={`${name}`} width="340" height="425" fetchPriority="high" decoding="async" />
+          ) : (
+            <div className="ap-initials" role="img" aria-label={`${name} (no photo yet)`}>
+              <svg viewBox="0 0 200 200" fill="currentColor" aria-hidden="true"><circle cx="100" cy="70" r="42" /><path d="M20 200c4-52 38-80 80-80s76 28 80 80z" /></svg>
+              <span aria-hidden="true">{initials(name)}</span>
+            </div>
+          )}
+        </div>
+        <div className="ap-hero-text">
+          <div className="ap-hero-head">
+            <div className="ap-badges">
+              {verifiedRecord && <span className="ap-badge ap-badge--lime">{I.check}SKOR verified record</span>}
+              {honour && <span className="ap-badge ap-badge--honour">{honour}</span>}
+            </div>
+            <h1 className="ap-name">{name}</h1>
+            {p.nickname && <p className="ap-nick">“{p.nickname}”</p>}
+          </div>
+          {facts.length > 0 && <dl className="ap-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd title={k === "Competition" ? p.competition : undefined}>{v}</dd></div>)}</dl>}
+          <div className="ap-actions">
+            <PublicFollowButton targetType="player" targetId={p.id} targetName={name} initialCount={data.followers || 0} variant="athlete" />
+            <ShareMenu data={data} p={p} name={name} base={base} all={all} honour={honour} verified={verifiedRecord} />
+            {settings.cv_enabled !== false && <Link to={`/player/cv/${encodeURIComponent(p.slug)}`} className="ap-btn">{I.cv}Player CV</Link>}
+            {p.is_owner && <Link to={`/player?id=${encodeURIComponent(p.id)}&manage=1`} className="ap-btn ap-btn--icon" aria-label="Manage profile" title="Manage profile">{I.edit}</Link>}
+          </div>
+        </div>
+        <Ring rating={all.rating} best={best} />
+      </div>
+    </header>
+  );
+}
+
+function Ring({ rating, best }) {
+  const r = 70, c = 2 * Math.PI * r;
+  const v = rating == null ? 0 : Math.max(0, Math.min(10, Number(rating)));
+  const col = ratingColor(rating);
+  return (
+    <div className="ap-ring">
+      <div className="ap-ring-svg" role="img" aria-label={rating == null ? "No average SKOR rating yet" : `Average SKOR rating ${fmtRating(rating)} out of 10`}>
+        <svg viewBox="0 0 160 160" aria-hidden="true">
+          <circle cx="80" cy="80" r={r} fill="none" stroke="#1A1F22" strokeWidth="10" />
+          <circle cx="80" cy="80" r={r} fill="none" stroke={col} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(c * v) / 10} ${c}`} />
+        </svg>
+        <span className="ap-ring-val ap-num" style={{ color: rating == null ? "#9AA3A8" : col }} aria-hidden="true">{fmtRating(rating)}</span>
+      </div>
+      <div>
+        <div className="ap-ring-label">AVG SKOR RATING</div>
+        {best?.rating != null && <div className="ap-ring-best">Best: {fmtRating(best.rating)} {best.slug ? <Link to={`/matches/${best.slug}`}>v {best.opponent}</Link> : `v ${best.opponent}`}</div>}
+      </div>
+    </div>
+  );
+}
+
+function ShareMenu({ data, p, name, base, all, honour, verified }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => { if (!box.current?.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", close); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const url = `${SITE}${base}`;
+  const keeper = isKeeper(p.position);
+  const stats = keeper
+    ? [{ label: "Apps", value: all.apps }, { label: "Clean sheets", value: all.cs, hi: true }, { label: "Saves", value: all.saves }, { label: "MOTM", value: all.motm }]
+    : [{ label: "Apps", value: all.apps }, { label: "Goals", value: all.g, hi: true }, { label: "Assists", value: all.a }, { label: "MOTM", value: all.motm }];
+  const make = async (format, photo) => {
+    setBusy(true);
+    try {
+      const b = await renderAthleteCard({ format, name, position: p.position, number: p.number, team: p.team, competition: p.competition, rating: all.rating, stats, honour, photo: imgUrl(photo || data.cutout || p.photo, 1080, 85), verified });
+      const how = await shareImage(b, { title: `${name} on SKOR Africa`, url, filename: `skor-${String(p.slug || "player")}-${format}.png` });
+      if (how === "downloaded") toast.success("Card saved. Post it on your Status!");
+    } catch (e) { toast.error(e.message || "Could not create the card"); } finally { setBusy(false); setOpen(false); }
+  };
+  const copy = async () => { try { await navigator.clipboard.writeText(url); toast.success("Link copied"); } catch { toast.error("Could not copy the link"); } setOpen(false); };
+  return (
+    <PhotoGate hasPhoto={!!(p.photo || data.cutout)} canUpload={!!p.is_owner} label="Share card" className="ap-btn">
+      {(photo) => (
+        <div className="ap-share" ref={box}>
+          <button type="button" className="ap-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} disabled={busy}>{I.share}{busy ? "Making card…" : "Share card"}</button>
+          {open && (
+            <div className="ap-menu" role="menu">
+              <button type="button" role="menuitem" onClick={() => make("square", photo)}>{I.square}Square post<small>1080×1080</small></button>
+              <button type="button" role="menuitem" onClick={() => make("story", photo)}>{I.story}Story<small>1080×1920</small></button>
+              <button type="button" role="menuitem" onClick={copy}>{I.link}Copy link</button>
+            </div>
+          )}
+        </div>
+      )}
+    </PhotoGate>
+  );
+}
+
+/* ---------- Shared bits ---------- */
+function SeasonFilter({ seasons, season, setSeason }) {
+  if (!seasons.length) return null;
+  return (
+    <div className="ap-filter" role="group" aria-label="Season">
+      {["all", ...seasons].map((s) => <button key={s} type="button" className="ap-pill" aria-pressed={season === s} onClick={() => setSeason(s)}>{s === "all" ? "All time" : s}</button>)}
+    </div>
+  );
+}
+
+const Res = ({ r }) => (r ? <span className={`ap-res ap-res--${r}`} aria-label={{ W: "Win", D: "Draw", L: "Loss" }[r]}>{r}</span> : null);
+const Rt = ({ v }) => <span className={`ap-rt ${v == null ? "ap-rt--none" : ""}`} style={v == null ? undefined : { background: ratingColor(v) }} aria-label={v == null ? "No rating" : `Rating ${fmtRating(v)}`}>{fmtRating(v)}</span>;
+
+function MatchRow({ m }) {
+  const c = contribution(m);
+  const body = (
+    <>
+      <Res r={m.res} />
+      <span className="ap-row-m">
+        <span className="ap-row-t">v {m.opponent} <span className="ap-num">{m.gf ?? 0}–{m.ga ?? 0}</span></span>
+        <span className="ap-row-s">{c ? <b>{c}</b> : null}{c ? " · " : ""}{[shortCompetition(m.tournament), m.round].filter(Boolean).join(" · ")}<span className="ap-row-pd">{` · ${fmtDate(m.date)}`}</span></span>
+      </span>
+      <span className="ap-row-d">{fmtDate(m.date, true)}</span>
+      <Rt v={m.rating} />
+    </>
+  );
+  return m.slug ? <Link className="ap-row" to={`/matches/${m.slug}`}>{body}</Link> : <div className="ap-row">{body}</div>;
+}
+
+/* ---------- Overview ---------- */
+function Overview(ctx) {
+  const { data, p, t, scoped, seasons, season, setSeason } = ctx;
+  const tiles = statTiles(t, p.position);
+  const form = scoped.filter((m) => m.rating != null).slice(0, 5).reverse();
+  return (
+    <>
+      <section className="ap-card" aria-labelledby="ap-stats-h">
+        <div className="ap-card-h"><h2 id="ap-stats-h">{season === "all" ? "Career numbers" : `${season} numbers`}</h2><SeasonFilter seasons={seasons} season={season} setSeason={setSeason} /></div>
+        {t.apps ? (
+          <div className="ap-strip">{tiles.map((x) => <div key={x.label} className={`ap-tile ${x.hi ? "ap-tile--hi" : ""}`}><b className="ap-num">{x.value}</b><span>{x.label}</span></div>)}</div>
+        ) : <p className="ap-empty">No official matches recorded{season === "all" ? " yet" : ` in ${season}`}.</p>}
+      </section>
+
+      {form.length > 0 && (
+        <section className="ap-card" aria-labelledby="ap-form-h">
+          <div className="ap-card-h"><h2 id="ap-form-h">Form <span className="ap-count">last {form.length} rated</span></h2><span className="ap-kicker">Oldest → newest</span></div>
+          <ol className="ap-form" aria-describedby="ap-form-desc">
+            {form.map((m) => (
+              <li key={m.match_id}>
+                <Link to={m.slug ? `/matches/${m.slug}` : "#"} aria-label={`${fmtRating(m.rating)} v ${m.opponent}, ${{ W: "won", D: "drew", L: "lost" }[m.res] || ""} ${m.gf}–${m.ga}, ${fmtDate(m.date, true)}`}>
+                  <span className="bar ap-num" style={{ height: `${Math.max(18, (Number(m.rating) / 10) * 100)}%`, background: ratingColor(m.rating) }}>{fmtRating(m.rating)}</span>
+                  <span className="lbl"><em>{m.res}</em>{m.opponent}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+          <p id="ap-form-desc" className="ap-sr">Ratings, oldest first: {form.map((m) => `${fmtRating(m.rating)} v ${m.opponent}`).join("; ")}.</p>
+        </section>
+      )}
+
+      <section className="ap-card" aria-labelledby="ap-recent-h">
+        <div className="ap-card-h"><h2 id="ap-recent-h">Recent matches</h2>{scoped.length > 5 && <Link className="ap-link" to={`${ctx.base}/matches`}>All {scoped.length} matches</Link>}</div>
+        {scoped.length ? <ul className="ap-rows">{scoped.slice(0, 5).map((m) => <li key={m.match_id}><MatchRow m={m} /></li>)}</ul> : <p className="ap-empty">No finished matches yet.</p>}
+      </section>
+
+      <CareerTable career={data.career || []} compact />
+
+      <Analysis analysis={data.analysis} />
+
+      {p.bio && <section className="ap-card"><div className="ap-card-h"><h2>About</h2></div><p className="ap-about">{p.bio}</p></section>}
+      {!p.claimed && (
+        <section className="ap-card" style={{ textAlign: "center" }}>
+          <p className="ap-empty" style={{ margin: 0 }}>Is this you?</p>
+          <Link to={`/player-hub?claim=${encodeURIComponent(p.id)}`} className="ap-btn ap-btn--lime" style={{ marginTop: 12 }}>Claim this profile</Link>
+        </section>
+      )}
+    </>
+  );
+}
+
+function Analysis({ analysis }) {
+  const s = analysis?.stats || {};
+  const items = ANALYSIS_ROWS.filter(([k]) => n(s[k]) > 0);
+  if (!n(analysis?.matches) || !items.length) return null;
+  return (
+    <section className="ap-card" aria-labelledby="ap-an-h">
+      <div className="ap-card-h"><h2 id="ap-an-h">Match analysis</h2></div>
+      <div className="ap-an">{items.map(([k, l]) => <div key={k}><b className="ap-num">{n(s[k])}</b><span>{l}</span></div>)}</div>
+      <p className="ap-note">{n(analysis.matches)} analysed match{n(analysis.matches) === 1 ? "" : "es"} · separate from the official record</p>
+    </section>
+  );
+}
+
+function careerRows(career) {
+  return career.map((c) => ({ ...c, rating: n(c.rated) ? n(c.rating_sum) / n(c.rated) : null }));
+}
+function CareerTable({ career, compact = false }) {
+  const rows = careerRows(career);
+  if (!rows.length) return null;
+  const tot = rows.reduce((a, c) => ({ apps: a.apps + n(c.apps), g: a.g + n(c.g), a: a.a + n(c.a), mins: a.mins + n(c.mins), y: a.y + n(c.y), r: a.r + n(c.r), w: a.w + n(c.w), d: a.d + n(c.d), l: a.l + n(c.l), starts: a.starts + n(c.starts), cs: a.cs + n(c.cs), rs: a.rs + n(c.rating_sum), rated: a.rated + n(c.rated) }), { apps: 0, g: 0, a: 0, mins: 0, y: 0, r: 0, w: 0, d: 0, l: 0, starts: 0, cs: 0, rs: 0, rated: 0 });
+  const totRating = tot.rated ? tot.rs / tot.rated : null;
+  const cols = compact
+    ? [["Apps", "apps"], ["G", "g", true], ["A", "a"], ["Mins", "mins"], ["Rtg", "rating"]]
+    : [["Apps", "apps"], ["Starts", "starts"], ["G", "g", true], ["A", "a"], ["Mins", "mins"], ["CS", "cs"], ["Y", "y"], ["R", "r"], ["W-D-L", "wdl"], ["Rtg", "rating"]];
+  const val = (row, k) => (k === "rating" ? fmtRating(row.rating) : k === "wdl" ? `${n(row.w)}-${n(row.d)}-${n(row.l)}` : k === "mins" ? n(row.mins).toLocaleString() : n(row[k]));
+  const totalRow = { ...tot, rating: totRating };
+  return (
+    <section className="ap-card" aria-labelledby="ap-career-h">
+      <div className="ap-card-h"><h2 id="ap-career-h">Career by competition</h2></div>
+      <div className="ap-table-wrap ap-table--cards">
+        <table className="ap-table">
+          <caption className="ap-sr">Appearances, goals, assists, minutes and average rating for each competition, with a total row</caption>
+          <thead><tr><th scope="col">Competition</th>{cols.map(([l]) => <th key={l} scope="col">{l}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((c) => (
+              <tr key={`${c.tournament_id}-${c.team_id}`}>
+                <td>{c.tournament_slug ? <Link to={`/tournament/${c.tournament_slug}`}>{c.tournament}</Link> : <b>{c.tournament}</b>}<small>{[c.team, c.year].filter(Boolean).join(" · ")}</small></td>
+                {cols.map(([l, k, hi]) => <td key={l} className={`ap-num ${hi ? "hi" : ""}`}>{k === "rating" ? <span style={{ color: ratingColor(c.rating) === "#2A3135" ? "#9AA3A8" : ratingColor(c.rating), fontWeight: 800 }}>{val(c, k)}</span> : val(c, k)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+          {rows.length > 1 && <tfoot><tr><td>Total</td>{cols.map(([l, k, hi]) => <td key={l} className={`ap-num ${hi ? "hi" : ""}`}>{val(totalRow, k)}</td>)}</tr></tfoot>}
+        </table>
+      </div>
+      <ul className="ap-cards">
+        {[...rows, ...(rows.length > 1 ? [{ ...totalRow, total: true, tournament: "Total" }] : [])].map((c) => (
+          <li key={c.total ? "total" : `${c.tournament_id}-${c.team_id}`} className={c.total ? "total" : ""}>
+            {c.tournament_slug ? <Link className="t" to={`/tournament/${c.tournament_slug}`}>{c.tournament}</Link> : <span className="t">{c.tournament}</span>}
+            {!c.total && <span className="s">{[c.team, c.year].filter(Boolean).join(" · ")}</span>}
+            <dl>{[["Apps", "apps"], ["G", "g"], ["A", "a"], ["Mins", "mins"], ["Rtg", "rating"]].map(([l, k]) => <div key={l}><dt>{l}</dt><dd className="ap-num" style={k === "rating" && c.rating != null ? { color: ratingColor(c.rating) } : undefined}>{val(c, k)}</dd></div>)}</dl>
+          </li>
+        ))}
+      </ul>
+      {rows.length > 1 && <p className="ap-note">Total rating is weighted by rated matches.</p>}
+    </section>
+  );
+}
+
+/* ---------- Rail ---------- */
+function Rail({ data, p, name, base, t, kind, season, settings }) {
+  const snap = scoutSnapshot(t, kind);
+  const awards = data.awards || [];
+  const waText = `${name} on SKOR Africa: ${SITE}${base}`;
+  return (
+    <aside className="ap-rail" aria-label="Player summary">
+      <section className="ap-card" aria-labelledby="ap-scout-h">
+        <div className="ap-card-h"><h2 id="ap-scout-h">Scout snapshot</h2><span className="ap-kicker">{season === "all" ? "All time" : season}</span></div>
+        {snap.bars.length === 0 ? <p className="ap-empty">No official matches yet.</p> : (
+          <>
+            <div className="ap-bars">
+              {snap.bars.map((b) => <div key={b.label} className="ap-bar"><span>{b.label}</span><i aria-hidden="true"><s style={{ width: `${b.pct}%` }} /></i><b className="ap-num">{b.value}</b></div>)}
+            </div>
+            {(snap.traits.length > 0 || p.open_to_trials || p.open_to_transfer) && (
+              <div className="ap-chips">
+                {snap.traits.map((x) => <span key={x} className="ap-chip">{x}</span>)}
+                {(p.open_to_trials || p.open_to_transfer) && <span className="ap-chip ap-chip--blue">Open to {[p.open_to_trials && "trials", p.open_to_transfer && "transfer"].filter(Boolean).join(" and ")}</span>}
+              </div>
+            )}
+            <p className="ap-note">From {t.apps} official match{t.apps === 1 ? "" : "es"} ({t.w}W {t.d}D {t.l}L).</p>
+          </>
+        )}
+      </section>
+
+      {awards.length > 0 && (
+        <section className="ap-card" aria-labelledby="ap-hon-h">
+          <div className="ap-card-h"><h2 id="ap-hon-h">Honours<span className="ap-count">{awards.length}</span></h2><Link className="ap-link" to={`${base}/honours`}>See all</Link></div>
+          <ul className="ap-honours ap-honours--scroll">{awards.slice(0, 6).map((a, i) => <HonourItem key={i} a={a} />)}</ul>
+        </section>
+      )}
+
+      {settings.cv_enabled !== false && (
+        <section className="ap-cv" aria-labelledby="ap-cv-h">
+          <h2 id="ap-cv-h">Player CV</h2>
+          <p>A one-page record for coaches and scouts: matches, ratings and honours from official SKOR data.</p>
+          <Link to={`/player/cv/${encodeURIComponent(p.slug)}`}>{I.cv}Open the CV</Link>
+        </section>
+      )}
+
+      <div className="ap-ad"><NewsAdSlot slot="rail_top" /></div>
+
+      <div className="ap-phone">
+        <a className="ap-btn ap-btn--wa" href={`https://wa.me/?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer">{I.wa}Share on WhatsApp</a>
+      </div>
+
+      {p.is_owner && <section className="ap-card"><PlayerQRCode profile={{ id: p.id }} /></section>}
+      <PlayerCertificatesList playerRef={p.slug || p.id} />
+    </aside>
+  );
+}
+
+function HonourItem({ a }) {
+  const motm = a.kind === "motm";
+  const sub = [a.value, shortCompetition(a.tournament), a.year].filter(Boolean).join(" · ");
+  const inner = (
+    <>
+      <span className={`ap-honour-i ${motm ? "ap-honour-i--motm" : ""}`}>{motm ? I.star : I.trophy}</span>
+      <span style={{ minWidth: 0 }}><b>{a.label}</b><small title={a.tournament}>{sub}</small></span>
+    </>
+  );
+  return <li className="ap-honour">{a.match_slug ? <Link to={`/matches/${a.match_slug}`} style={{ display: "contents" }}>{inner}</Link> : inner}</li>;
+}
+
+/* ---------- Other tabs ---------- */
+function MatchesTab({ matches, seasons }) {
+  const [comp, setComp] = useState("all");
+  const [yr, setYr] = useState("all");
+  const comps = useMemo(() => [...new Map(matches.map((m) => [m.tournament_id, m.tournament])).entries()], [matches]);
+  const rows = matches.filter((m) => (comp === "all" || m.tournament_id === comp) && (yr === "all" || seasonOf(m) === yr));
+  const tt = totalsOf(rows);
+  return (
+    <section className="ap-card" aria-labelledby="ap-m-h">
+      <div className="ap-card-h" style={{ flexWrap: "wrap" }}>
+        <h2 id="ap-m-h">Matches <span className="ap-count">{rows.length}</span></h2>
+        <div className="ap-filter">
+          <label className="ap-sr" htmlFor="ap-comp">Competition</label>
+          <select id="ap-comp" className="ap-select" value={comp} onChange={(e) => setComp(e.target.value)}>
+            <option value="all">All competitions</option>
+            {comps.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
+          </select>
+          {seasons.length > 0 && <>
+            <label className="ap-sr" htmlFor="ap-season">Season</label>
+            <select id="ap-season" className="ap-select" value={yr} onChange={(e) => setYr(e.target.value)}>
+              <option value="all">All seasons</option>
+              {seasons.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </>}
+        </div>
+      </div>
+      {rows.length ? <>
+        <p className="ap-note" style={{ marginTop: 0, marginBottom: 8 }}>{tt.w}W {tt.d}D {tt.l}L · {tt.g} goals · {tt.a} assists · avg rating {fmtRating(tt.rating)}</p>
+        <ul className="ap-rows">{rows.map((m) => <li key={m.match_id}><MatchRow m={m} /></li>)}</ul>
+      </> : <p className="ap-empty">No matches for this filter.</p>}
+    </section>
+  );
+}
+
+function CareerTab({ data, p }) {
+  const teams = data.teams || [];
+  return (
+    <>
+      <CareerTable career={data.career || []} />
+      {teams.length > 0 && (
+        <section className="ap-card" aria-labelledby="ap-tl-h">
+          <div className="ap-card-h"><h2 id="ap-tl-h">Teams</h2></div>
+          <ol className="ap-timeline">
+            {teams.map((tm) => (
+              <li key={`${tm.team_id}-${tm.first}`}>
+                <b>{tm.club_slug ? <Link to={`/club/${tm.club_slug}`}>{tm.team}</Link> : <Link to={`/teams/${tm.team_id}`}>{tm.team}</Link>}</b>
+                <small>{fmtDate(tm.first, true)}{tm.last && tm.last !== tm.first ? ` – ${fmtDate(tm.last, true)}` : ""} · {tm.apps} app{n(tm.apps) === 1 ? "" : "s"}</small>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      <PlayerCompetitionAwards profileId={p.id} />
+      {p.sport_person_id && <AthleteGamesHistory sportPersonId={p.sport_person_id} />}
+    </>
+  );
+}
+
+function StatsTab({ p, matches, kind }) {
+  const [per90, setPer90] = useState(false);
+  const { data: sport } = useQuery({ queryKey: ["player-sport-stats", p.id], enabled: !!p.id, staleTime: 300000, queryFn: async () => { const { data: d, error: e } = await supabase.rpc("skor_player_sport_stats", { p_profile_id: p.id }); return e ? null : d; } });
+  const bySeason = useMemo(() => {
+    const m = new Map();
+    for (const r of matches) { const k = seasonOf(r) || "—"; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+    return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([s, rows]) => ({ season: s, ...totalsOf(rows) }));
+  }, [matches]);
+  const all = { season: "Total", ...totalsOf(matches) };
+  const p90 = (v, mins) => (mins ? ((v * 90) / mins).toFixed(2) : "–");
+  const cols = kind === "gk"
+    ? [["Apps", "apps"], ["Mins", "mins"], ["CS", "cs"], ["Saves", "saves", true], ["Conc.", "conceded", true], ["Pens saved", "pens_saved"], ["MOTM", "motm"], ["Rtg", "rating"]]
+    : [["Apps", "apps"], ["Starts", "starts"], ["Mins", "mins"], ["Goals", "g", true], ["Assists", "a", true], ...(kind === "def" ? [["CS", "cs"], ["Tackles", "tackles", true]] : []), ["Y", "y"], ["R", "r"], ["MOTM", "motm"], ["Rtg", "rating"]];
+  const cell = (r, k, rate) => (k === "rating" ? fmtRating(r.rating) : per90 && rate ? p90(n(r[k]), r.mins) : k === "mins" ? n(r.mins).toLocaleString() : n(r[k]));
+  return (
+    <>
+      <section className="ap-card" aria-labelledby="ap-st-h">
+        <div className="ap-card-h" style={{ flexWrap: "wrap" }}>
+          <h2 id="ap-st-h">{kind === "gk" ? "Goalkeeping by season" : "Stats by season"}</h2>
+          <div className="ap-toggle" role="group" aria-label="Show totals or per 90 minutes">
+            <button type="button" aria-pressed={!per90} onClick={() => setPer90(false)}>Totals</button>
+            <button type="button" aria-pressed={per90} onClick={() => setPer90(true)}>Per 90</button>
+          </div>
+        </div>
+        {bySeason.length ? (
+          <div className="ap-table-wrap">
+            <table className="ap-table">
+              <caption className="ap-sr">Official match stats per season{per90 ? ", rates per 90 minutes" : ""}</caption>
+              <thead><tr><th scope="col">Season</th>{cols.map(([l]) => <th key={l} scope="col">{l}</th>)}</tr></thead>
+              <tbody>{bySeason.map((r) => <tr key={r.season}><td><b>{r.season}</b></td>{cols.map(([l, k, rate]) => <td key={l} className="ap-num">{cell(r, k, rate)}</td>)}</tr>)}</tbody>
+              {bySeason.length > 1 && <tfoot><tr><td>Total</td>{cols.map(([l, k, rate]) => <td key={l} className="ap-num">{cell(all, k, rate)}</td>)}</tr></tfoot>}
+            </table>
+          </div>
+        ) : <p className="ap-empty">No official matches yet.</p>}
+        {per90 && <p className="ap-note">Per-90 rates use minutes recorded on the match sheet; matches without minutes are left out of the rate.</p>}
+      </section>
+      {hasSportStats(sport) && <section className="ap-card"><PlayerSportsStats data={sport} /></section>}
+    </>
+  );
+}
+
+function HonoursTab({ data }) {
+  const awards = data.awards || [];
+  const groups = useMemo(() => {
+    const m = new Map();
+    for (const a of awards) { const k = String(a.year || "Other"); if (!m.has(k)) m.set(k, []); m.get(k).push(a); }
+    return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  }, [awards]);
+  if (!awards.length) return <section className="ap-card"><p className="ap-empty">No honours yet.</p></section>;
+  return groups.map(([yr, list]) => (
+    <section key={yr} className="ap-card" aria-labelledby={`ap-h-${yr}`}>
+      <div className="ap-card-h"><h2 id={`ap-h-${yr}`}>{yr}<span className="ap-count">{list.length}</span></h2></div>
+      <ul className="ap-honours">{list.map((a, i) => <HonourItem key={i} a={a} />)}</ul>
+    </section>
+  ));
+}
+
+function NewsTab({ data, name }) {
+  const news = data.news || [];
+  if (!news.length) return <section className="ap-card"><p className="ap-empty">No stories about {name} yet.</p></section>;
+  return (
+    <section className="ap-card" aria-labelledby="ap-news-h">
+      <div className="ap-card-h"><h2 id="ap-news-h">In the news<span className="ap-count">{news.length}</span></h2></div>
+      <div className="ap-grid">
+        {news.map((x) => (
+          <Link key={x.slug} to={`/news/${x.slug}`} className="ap-news">
+            {x.cover ? <img src={imgUrl(x.cover, 480)} alt="" loading="lazy" decoding="async" width="480" height="270" /> : <img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="480" height="270" />}
+            <div><small>{x.section || "SKOR News"} · {fmtDate(x.date, true)}</small><b>{x.title}</b></div>
           </Link>
         ))}
       </div>

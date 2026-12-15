@@ -1262,6 +1262,10 @@ const AnimatedRoutes = () => {
               path="/athlete/:slug"
               element={<PlayerPage />}
             />
+            <Route
+              path="/athlete/:slug/:tab"
+              element={<PlayerPage />}
+            />
             <Route path="/user/:slug" element={<PublicUserProfile />} />
             <Route path="/clubs" element={<Clubs />} />
             <Route path="/clubs/:slug/join" element={<ClubJoin />} />

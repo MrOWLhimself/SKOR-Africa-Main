@@ -85,7 +85,7 @@ Deno.serve(async req=>{
   }
   const rawPath=clean(body.path)||'/',rawQuery=clean(body.query),params=new URLSearchParams(rawQuery),parts=rawPath.split('/').filter(Boolean),head=parts[0]||'',key=decodeURIComponent(parts[1]||'');
   let meta:Meta=finish(rawPath+(rawQuery?`?${rawQuery}`:''),staticMeta[rawPath]||{});
-  let entityType='page',entityId=rawPath;let matchCard:any=null;
+  let entityType='page',entityId=rawPath;let matchCard:any=null;let playerCard:any=null;let noindex=false;
   if(head==='competition'&&key){
    const r=await bySlugOrId('competitions','slug',key,'id,name,slug,description,logo_url,banner_url,share_image_url,seo_title,seo_description,location_city,location_state,updated_at','is_public');
    if(r){entityType='competition';entityId=r.id;meta=finish(`/competition/${r.slug}`,{title:r.seo_title||`${r.name} | SKOR Africa`,description:r.seo_description||r.description||`Fixtures, results, teams, players and history for ${r.name}.`,image:r.share_image_url||r.banner_url||r.logo_url,image_alt:`${r.name} competition`,updated_at:r.updated_at});}
@@ -101,7 +101,20 @@ Deno.serve(async req=>{
    let r=await bySlugOrId('player_profiles','public_slug',ref,columns,'is_public');
    if(!r){const {data:old}=await db.from('player_profiles').select(columns).eq('is_public',true).contains('previous_slugs',[ref]).limit(1).maybeSingle();r=old}
    if(!r){const suffix=ref.match(/-([a-z0-9]{6})$/i)?.[1];if(suffix){const fallback=await db.from('player_profiles').select(columns).eq('is_public',true).ilike('public_slug',`%-${suffix}`).limit(1).maybeSingle();r=fallback.data}}
-   if(r){entityType='player';entityId=r.id;const details=[r.primary_position,r.current_team,r.nationality].filter(Boolean).join(', ');meta=finish(`/athlete/${r.public_slug||r.id}`,{title:r.seo_title||`${r.full_name} | Player Profile`,description:r.seo_description||r.bio||`${r.full_name}${details?`, ${details}`:''}. View verified match history and player statistics on SKOR Africa.`,image:r.cover_url||r.photo_url,image_alt:r.full_name,type:'profile',updated_at:r.updated_at});}
+   if(r){entityType='player';entityId=r.id;
+    // Athlete page: "Name · Position · Team | SKOR Africa" and a player card for the 1200×630 image.
+    const {data:ap}=await db.rpc('athlete_profile',{p_ref:r.id});
+    const pf=ap?.profile||{},tt=ap?.totals||{};const nm=ap?.display_name||titleCase(r.full_name||'');
+    const tabs=['matches','career','stats','honours','media','news'];const tab=head==='athlete'&&tabs.includes(String(parts[2]||''))?String(parts[2]):'';
+    const pos=pf.position||r.primary_position||'',team=pf.team||r.current_team||'';
+    const rating=tt.rating!=null?Number(tt.rating).toFixed(1):null;
+    const facts=[`${Number(tt.apps||0)} apps`,`${Number(tt.g||0)} goal${Number(tt.g||0)===1?'':'s'}`,`${Number(tt.a||0)} assist${Number(tt.a||0)===1?'':'s'}`,rating?`${rating} average SKOR rating`:null].filter(Boolean).join(', ');
+    const off=(ap?.awards||[]).filter((x:any)=>x.kind==='official');const top=off.find((x:any)=>/golden boot|top scorer/i.test(x.label))||off[0];
+    const keeper=/\b(gk|goal ?keeper|keeper)\b/i.test(pos);
+    meta=finish(`/athlete/${r.public_slug||r.id}${tab?`/${tab}`:''}`,{title:r.seo_title||`${[nm,tab?tab[0].toUpperCase()+tab.slice(1):null,pos,team].filter(Boolean).join(' · ')} | SKOR Africa`,description:r.seo_description||`${nm}${pos?`, ${pos.toLowerCase()}`:''}${team?` for ${team}`:''}: ${facts}. Match-by-match record on SKOR Africa.`,image:ap?.cutout||r.photo_url||r.cover_url,image_alt:`${nm} player card`,type:'profile',updated_at:r.updated_at});
+    playerCard={name:nm,position:pos||null,number:pf.number||null,team:team||null,competition:pf.competition||null,photo:ap?.cutout||r.photo_url||null,rating,honour:top?`${top.label}`:null,honour_comp:top?.tournament||null,verified:Number(tt.apps||0)>0,stats:keeper?[['Apps',tt.apps||0],['Clean sheets',tt.cs||0],['Saves',tt.saves||0],['MOTM',tt.motm||0]]:[['Apps',tt.apps||0],['Goals',tt.g||0],['Assists',tt.a||0],['MOTM',tt.motm||0]]};
+    if(ap?.settings?.search_hidden)noindex=true;
+   }
   }else if(head==='matches'&&key){
    // Readable match addresses (/matches/<slug>) and old UUID links both resolve; the card shows the score.
    let id=key;const {data:sl}=await db.from('match_public_slugs').select('match_id,slug').eq('slug',key.toLowerCase()).limit(1).maybeSingle();if(sl)id=sl.match_id;
@@ -126,7 +139,7 @@ Deno.serve(async req=>{
   }
   const canonicalPath=new URL(meta.url).pathname;const{data:override}=await db.from('social_page_metadata').select('*').eq('entity_type',entityType).eq('entity_id',entityId).maybeSingle();
   const sourceImage=override?.custom_image_url||meta.image;meta.title=override?.custom_title||meta.title;meta.description=override?.custom_description||meta.description;if(override?.canonical_path)meta.url=`https://skor.africa${override.canonical_path}`;
-  if(!body.card_source&&override?.auto_card_enabled!==false){const version=Number(override?.image_version||1);meta.image=`https://skor.africa/social-card.php?path=${encodeURIComponent(new URL(meta.url).pathname)}&v=${version}${matchCard?`&s=${matchCard.home_score??'x'}-${matchCard.away_score??'x'}`:''}`;}
-  return json({success:true,data:{...meta,...(matchCard?{match_card:matchCard}:{}),source_image:sourceImage,entity_type:entityType,entity_id:entityId,canonical_path:override?.canonical_path||canonicalPath,image_version:Number(override?.image_version||1),auto_card_enabled:override?.auto_card_enabled!==false}});
+  if(!body.card_source&&override?.auto_card_enabled!==false){const version=Number(override?.image_version||1);meta.image=`https://skor.africa/social-card.php?path=${encodeURIComponent(new URL(meta.url).pathname)}&v=${version}${matchCard?`&s=${matchCard.home_score??'x'}-${matchCard.away_score??'x'}`:''}${playerCard?`&s=${playerCard.stats.map((x:any)=>x[1]).join('-')}-${playerCard.rating??'x'}`:''}`;}
+  return json({success:true,data:{...meta,...(matchCard?{match_card:matchCard}:{}),...(playerCard?{player_card:playerCard}:{}),...(noindex?{robots:'noindex,follow'}:{}),source_image:sourceImage,entity_type:entityType,entity_id:entityId,canonical_path:override?.canonical_path||canonicalPath,image_version:Number(override?.image_version||1),auto_card_enabled:override?.auto_card_enabled!==false}});
  }catch(error){return json({success:false,error:error?.message||String(error),data:finish('/',{})},500)}
 });

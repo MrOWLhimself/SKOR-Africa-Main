@@ -79,6 +79,8 @@ export default function NotificationBell({ className = "" }) {
           const strong = /^(lineup_|squad_|team_registered|discipline_|transfer|club_role|club_claim|match_desk)/.test(data?.type || "");
           alertNewNotification(strong);
           if (!data?.title) return;
+          // Player pages stay clear of pop-ups; the bell still rings and keeps the count.
+          if (/^\/(athlete|players)\//.test(window.location.pathname)) return;
           const open = data.action_url ? { label: "Open", onClick: () => { supabase.from("app_notifications").update({ read_at: new Date().toISOString() }).eq("id", data.id).then(() => {}); navigate(data.action_url); } } : undefined;
           toast(data.title, { id: `notification-${data.id}`, description: data.body || undefined, action: open, duration: strong ? Infinity : 8000, closeButton: true });
         }, () => alertNewNotification());

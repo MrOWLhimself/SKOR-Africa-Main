@@ -179,6 +179,8 @@ if (is_array($content)) {
     if (!empty($content['intro']) && empty($content['article'])) $meta['description'] = mb_substr((string) $content['intro'], 0, 300);
   }
 }
+// Player page tabs (/athlete/<slug>/matches …) repeat the main profile: the main page is the one in search.
+if (preg_match('#^/athlete/[^/]+/(matches|career|stats|honours|media|news)$#', $path)) $indexable = false;
 // Demonstration and prototype pages (sample data) stay out of search results.
 if (preg_match('#^/(demo|eko2026|nuga28)(/|$)#', $path)) $indexable = false;
 if (!$isResolved) {

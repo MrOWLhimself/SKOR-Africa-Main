@@ -12,7 +12,7 @@ const KEY = "skor-daily-checkin-day";
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
 const seen = () => { try { return localStorage.getItem(KEY) === today(); } catch { return true; } };
 export const markCheckedInToday = () => { try { localStorage.setItem(KEY, today()); } catch { /* private mode */ } };
-const HIDDEN = /^\/(admin|organizer|organiser|competition-operations|match-desk|gate|squad|tournament-dashboard|club-manager-dashboard|login|register|fan$)/;
+const HIDDEN = /^\/(admin|organizer|organiser|competition-operations|match-desk|gate|squad|tournament-dashboard|club-manager-dashboard|login|register|fan$|athlete\/|players\/)/;
 
 export default function DailyStreakPrompt() {
   const { user } = useAuth();

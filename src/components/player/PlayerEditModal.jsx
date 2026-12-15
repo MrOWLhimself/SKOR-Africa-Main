@@ -17,6 +17,7 @@ export default function PlayerEditModal({ profile, onClose, onSave }) {
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadingCutout, setUploadingCutout] = useState(false);
 
   const update = (f, v) => setForm(p => ({ ...p, [f]: v }));
   // WhatsApp is private (never on the public profile); load the owner's own number to edit it.
@@ -40,6 +41,12 @@ export default function PlayerEditModal({ profile, onClose, onSave }) {
     const { file_url } = await skor.integrations.Core.UploadFile({ file });
     update("cover_url", file_url);
     setUploadingCover(false);
+  };
+
+  const handleCutout = async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    setUploadingCutout(true);
+    try { const { file_url } = await skor.integrations.Core.UploadFile({ file }); update("cutout_url", file_url); } finally { setUploadingCutout(false); }
   };
 
   const handleSave = async () => {
@@ -193,6 +200,34 @@ export default function PlayerEditModal({ profile, onClose, onSave }) {
               <div><Label className="text-xs text-white/40">YouTube URL</Label><Input value={form.youtube_url || ""} onChange={e => update("youtube_url", e.target.value)} className="bg-white/10 border-white/20 text-white mt-1" placeholder="Channel URL" /></div>
               <div><Label className="text-xs text-white/40">TikTok URL</Label><Input value={form.tiktok_url || ""} onChange={e => update("tiktok_url", e.target.value)} className="bg-white/10 border-white/20 text-white mt-1" placeholder="Profile URL" /></div>
               <div><Label className="text-xs text-white/40">Instagram URL</Label><Input value={form.instagram_url || ""} onChange={e => update("instagram_url", e.target.value)} className="bg-white/10 border-white/20 text-white mt-1" placeholder="Profile URL" /></div>
+            </div>
+          </div>
+
+          {/* Player page: cut-out photo and privacy (edits are logged in player_profile_edits) */}
+          <div className="pt-4 border-t border-white/10">
+            <Label className="text-xs text-white/50 font-bold block mb-3">PLAYER PAGE &amp; PRIVACY</Label>
+            <div className="grid gap-4 sm:grid-cols-[120px_1fr] items-start">
+              <div>
+                <Label className="text-xs text-white/40 mb-2 block">Cut-out photo</Label>
+                <div className="relative h-32 rounded-xl overflow-hidden bg-white/5 border border-white/10 flex items-center justify-center">
+                  {form.cutout_url && <img src={form.cutout_url} alt="" className="w-full h-full object-contain" />}
+                  <label className="absolute inset-0 flex items-center justify-center cursor-pointer bg-black/50 hover:bg-black/70 transition-colors">
+                    <span className="text-xs text-white/70 text-center px-2">{uploadingCutout ? "Uploading..." : form.cutout_url ? "Replace" : "Upload PNG"}</span>
+                    <input type="file" className="hidden" accept="image/png,image/webp" onChange={handleCutout} />
+                  </label>
+                </div>
+                {form.cutout_url && <button type="button" className="mt-1 text-[11px] text-white/50 underline" onClick={() => update("cutout_url", null)}>Remove</button>}
+              </div>
+              <div className="space-y-3 text-sm">
+                <p className="text-[11px] text-white/40">A transparent PNG of you without the background. The page uses it in place of your photo.</p>
+                {[["show_age", "Show my age on my player page", false], ["cv_enabled", "Let people open my Player CV", true], ["search_hidden", "Hide my page from Google and other search engines", false]].map(([k, l, def]) => (
+                  <label key={k} className="flex min-h-11 items-center gap-3 cursor-pointer">
+                    <input type="checkbox" className="h-5 w-5 accent-[#BFFE00]" checked={form[k] == null ? def : !!form[k]} onChange={(e) => update(k, e.target.checked)} />
+                    <span className="text-white/80">{l}</span>
+                  </label>
+                ))}
+                <p className="text-[11px] text-white/40">Your phone, email, date of birth and address are never shown on your player page.</p>
+              </div>
             </div>
           </div>
 

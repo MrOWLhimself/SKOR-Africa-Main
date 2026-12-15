@@ -46,6 +46,11 @@ export default function PlayerCV() {
   const { data: awardList = [], isPending: awardsPending, isError: awardsError, refetch: retryAwards } = useQuery({
     queryKey: ["player-competition-awards", p.id], enabled: !!p.id, queryFn: () => getPlayerAwards(p.id),
   });
+  // Players can turn their CV off (Manage → Player page & privacy). They and editors still see it.
+  const { data: cvOff = false } = useQuery({
+    queryKey: ["player-cv-enabled", p.id], enabled: !!p.id, staleTime: 300000,
+    queryFn: async () => { const { data: r } = await supabase.from("player_profiles").select("cv_enabled").eq("id", p.id).maybeSingle(); return r?.cv_enabled === false; },
+  });
   const awards = awardList.filter((x) => !x.id.startsWith("match-")); // Man of the Match is already counted above
   const pageUrl = p.slug ? `${window.location.origin}/player?id=${encodeURIComponent(p.slug)}` : "";
 
@@ -71,6 +76,8 @@ export default function PlayerCV() {
   if (!ref) return <Centered>Open a CV from a player's page.</Centered>;
   if (isLoading) return <Centered><Loader2 className="h-6 w-6 animate-spin" /></Centered>;
   if (error || !data) return <Centered>{error?.message === "This profile is private" ? "This player's profile is private." : "Player not found."}</Centered>;
+
+  if (cvOff && !p.is_owner) return <Centered>This player has turned their CV off.</Centered>;
 
   const keeper = /gk|goal/i.test(p.position || "") || n(t.saves) > 0;
   const rows = career.rows || [];

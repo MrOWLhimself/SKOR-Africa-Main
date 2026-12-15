@@ -9,7 +9,7 @@ const TARGETS = {
   player: { table: 'player_followers', column: 'player_id' },
 };
 
-export default function PublicFollowButton({ targetType, targetId, targetName, accent = '#BFFE00', initialCount = 0, onCountChange }) {
+export default function PublicFollowButton({ targetType, targetId, targetName, accent = '#BFFE00', initialCount = 0, onCountChange, variant }) {
   const { user, isAuthenticated, navigateToLogin } = useAuth();
   const config = TARGETS[targetType];
   const [following, setFollowing] = useState(false);
@@ -131,6 +131,9 @@ export default function PublicFollowButton({ targetType, targetId, targetName, a
   };
 
   const Icon = busy || loading ? Loader2 : following ? BellOff : Bell;
+  if (variant === 'athlete') return <button type="button" onClick={toggle} disabled={busy || loading} className={`ap-btn ${following ? 'ap-btn--ghost' : 'ap-btn--lime'}`} aria-pressed={following} aria-label={`${following ? 'Unfollow' : 'Follow'} ${targetName}`}>
+    <Icon size={16} className={busy || loading ? 'animate-spin' : ''} aria-hidden="true" /><span>{following ? 'Following' : 'Follow'}</span><span aria-hidden="true">·</span><span className="tabular-nums">{count}</span>
+  </button>;
   return <div className="flex flex-wrap items-center gap-2"><button type="button" onClick={toggle} disabled={busy || loading} className="inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-3 text-xs font-black uppercase tracking-wide transition disabled:cursor-wait disabled:opacity-60" style={{ background: following ? accent : 'rgba(0,0,0,.28)', borderColor: following ? accent : 'rgba(255,255,255,.2)', color: following ? '#061009' : '#fff' }} aria-pressed={following} aria-label={`${following ? 'Unfollow' : 'Follow'} ${targetName}`}>
     <Icon size={16} className={busy || loading ? 'animate-spin' : ''} />
     <span>{following ? 'Following' : 'Follow'}</span>
