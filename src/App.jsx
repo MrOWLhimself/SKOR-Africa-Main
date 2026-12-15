@@ -305,6 +305,8 @@ const NewsSlug = React.lazy(() => import("@/pages/news/NewsSlug"));
 const NewsList = React.lazy(() => import("@/pages/news/NewsList"));
 const NewsArticle = React.lazy(() => import("@/pages/news/NewsArticle"));
 const RatingsExplainer = React.lazy(() => import("@/pages/news/RatingsExplainer"));
+const CastOverlay = React.lazy(() => import("@/pages/CastOverlay"));
+const SkorCastHelp = React.lazy(() => import("@/pages/SkorCastHelp"));
 const AdminAds = React.lazy(() => import("@/pages/AdminAds"));
 const PrivacyPolicy = React.lazy(() => import("@/pages/PrivacyPolicy"));
 const TermsAndConditions = React.lazy(
@@ -894,6 +896,8 @@ const AnimatedRoutes = () => {
 
           {/* Keyless sport widget for partner sites: no navbar, framing allowed under /embed/. */}
           <Route path="/embed/sport" element={<SportEmbed />} />
+          {/* Skor Cast OBS overlay: transparent, no layout. */}
+          <Route path="/cast/:matchId" element={<CastOverlay />} />
 
           {/* Public pages with layout */}
           <Route element={<AppLayout />}>
@@ -1234,6 +1238,7 @@ const AnimatedRoutes = () => {
             <Route path="/news/reports/:slug" element={<ReportViewer />} />
             <Route path="/news/preview/:slug" element={<NewsArticle preview />} />
             <Route path="/news/how-skor-ratings-work" element={<RatingsExplainer />} />
+            <Route path="/help/skor-cast" element={<SkorCastHelp />} />
             <Route path="/news/:slug" element={<NewsSlug />} />
             <Route path="/newsroom" element={<OldNewsroom />} />
             <Route path="/newsroom/archive/*" element={<Navigate to="/news/archive" replace />} />
@@ -2231,7 +2236,21 @@ const AuthenticatedApp = () => {
   return <AnimatedRoutesWrapper />;
 };
 
+// The Skor Cast overlay is captured by OBS: no banners, prompts, ads or toasts on top of it.
+const IS_CAST = typeof window !== "undefined" && window.location.pathname.startsWith("/cast/");
+
 function App() {
+  if (IS_CAST) {
+    return (
+      <Router>
+        <QueryClientProvider client={queryClientInstance}>
+          <React.Suspense fallback={null}>
+            <Routes><Route path="/cast/:matchId" element={<CastOverlay />} /></Routes>
+          </React.Suspense>
+        </QueryClientProvider>
+      </Router>
+    );
+  }
   return (
     <Router>
       <QueryClientProvider client={queryClientInstance}>

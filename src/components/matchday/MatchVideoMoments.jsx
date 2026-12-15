@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, PlayCircle, Radio, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { matchVideoService, formatVideoTime, extractYouTubeId } from "@/lib/matchVideoService";
+import { supabase } from "@/lib/supabase";
 
 const LABEL = {
   goal: ["Goal", "⚽"], penalty_goal: ["Penalty goal", "⚽"], own_goal: ["Own goal", "⚽"], penalty_miss: ["Penalty missed", "✖"], penalty_save: ["Penalty saved", "🧤"],
@@ -22,14 +23,17 @@ export default function MatchVideoMoments({ match }) {
   const [start, setStart] = useState(() => { const t = Number(new URLSearchParams(window.location.search).get("t")); return Number.isFinite(t) && t > 0 ? t : null; });
   const [allMoments, setAllMoments] = useState(false);
   // Until the database function is available (or if it fails), fall back to the live stream link as before.
-  const stream = String(match?.livestream_link || "").trim();
-  const video = data?.video || (/^https?:\/\//i.test(stream) ? { url: stream, youtube_id: extractYouTubeId(stream) || null, synced: false } : null);
+  // Skor Cast: the match desk can set a watch link and switch the LIVE badge on.
+  const { data: cast } = useQuery({ queryKey: ["match-stream", matchId], enabled: !!matchId, staleTime: 30000, refetchInterval: (q) => (q.state.data?.is_live ? 60000 : false),
+    queryFn: async () => { const { data: d, error } = await supabase.rpc("skor_match_stream", { p_match_id: matchId }); if (error) return null; return d; } });
+  const stream = String(cast?.watch_url || match?.livestream_link || "").trim();
+  const video = (cast?.is_live && /^https:\/\//i.test(stream) ? { url: stream, youtube_id: extractYouTubeId(stream) || null, synced: false } : null) || data?.video || (/^https?:\/\//i.test(stream) ? { url: stream, youtube_id: extractYouTubeId(stream) || null, synced: false } : null);
   const moments = useMemo(() => (data?.moments || []).filter(m => m.video_seconds != null), [data]);
   const shown = allMoments ? moments : moments.filter(m => KEY.has(m.type));
   useEffect(() => { if (start != null) document.getElementById("match-video")?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [start]);
 
   if (!video?.url) return null;
-  const live = String(match?.status || "").toLowerCase() === "live";
+  const live = cast?.is_live === true || String(match?.status || "").toLowerCase() === "live";
   const yt = video.youtube_id;
   const src = yt ? `https://www.youtube-nocookie.com/embed/${yt}?rel=0&playsinline=1${start != null ? `&start=${Math.floor(start)}&autoplay=1` : ""}` : null;
   const teamName = side => (side === "home" ? match.home_team_name : side === "away" ? match.away_team_name : "");

@@ -3,7 +3,7 @@ import { getDeskAccess } from "@/lib/deskAccess";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import DeskLineupBar from "@/components/matchday/DeskLineupBar";
-import { ArrowLeft, Award, BarChart3, Clock, FileDown, Flag, Loader2, Pause, Play, RotateCcw, Search, Square, Timer, Undo2, Zap, ScanLine } from "lucide-react";
+import { ArrowLeft, Award, BarChart3, Clock, FileDown, Flag, Loader2, Pause, Play, RotateCcw, Search, Square, Timer, Tv, Undo2, Zap, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { OUTBOX_EVENT, outboxCount, readOutbox } from "@/lib/eventOutbox";
 import { supabase } from "@/lib/supabase";
@@ -13,6 +13,7 @@ import { changeCoreMatchPeriod, configureCoreMatchTiming, finishCoreMatch, start
 import CapturePopup from "@/components/matchdesk/CapturePopup";
 import AssistStep from "@/components/matchdesk/AssistStep";
 import LateLineupSheet from "@/components/matchdesk/LateLineupSheet";
+const BroadcastPanel = React.lazy(() => import("@/components/matchdesk/BroadcastPanel"));
 import BasketballStatDesk from "@/components/basketball/BasketballStatDesk";
 import SetSportStatDesk from "@/components/setsport/SetSportStatDesk";
 import { supportsPoints } from "@/lib/pointScoring";
@@ -125,6 +126,7 @@ function Desk({ matchId }) {
   const [showTiming, setShowTiming] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [showMotm, setShowMotm] = useState(false);
+  const [showCast, setShowCast] = useState(false);
   useEffect(() => { try { localStorage.setItem("skor-desk-popup", popupMode ? "on" : "off"); } catch { /* storage unavailable */ } }, [popupMode]);
   const lock = useRef(false);
   const [pending, setPending] = useState(() => outboxCount(matchId));
@@ -334,7 +336,8 @@ function Desk({ matchId }) {
             <button type="button" onClick={() => setShowTiming(true)} disabled={!!match.actual_kickoff_at} title={match.actual_kickoff_at ? "Match length is set before kick-off" : "Set match length"} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 px-3 text-sm font-bold disabled:opacity-40"><Clock className="h-4 w-4" />{halfLength(match)}'</button>
             <button type="button" onClick={() => setShowStats((v) => !v)} aria-pressed={showStats} className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-bold ${showStats ? "border-transparent text-black" : "border-white/15"}`} style={showStats ? { background: LIME } : undefined}><BarChart3 className="h-4 w-4" />Stats</button>
             <button type="button" onClick={downloadReport} disabled={busy} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 px-3 text-sm font-bold disabled:opacity-40"><FileDown className="h-4 w-4" />Report</button>
-            <button type="button" onClick={() => setShowMotm(true)} className="col-span-3 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-amber-300/40 px-3 text-sm font-bold text-amber-200 sm:col-span-1"><Award className="h-4 w-4" />{match.man_of_match_name ? `MOTM: ${match.man_of_match_name}` : "Man of the Match"}</button>
+            <button type="button" onClick={() => setShowCast(true)} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 px-3 text-sm font-bold"><Tv className="h-4 w-4" />Cast</button>
+            <button type="button" onClick={() => setShowMotm(true)} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-amber-300/40 px-3 text-sm font-bold text-amber-200 sm:col-span-1"><Award className="h-4 w-4" />{match.man_of_match_name ? `MOTM: ${match.man_of_match_name}` : "Man of the Match"}</button>
             <a href={`/gate?match=${encodeURIComponent(match.id)}`} className="col-span-3 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 px-3 text-sm font-bold sm:col-span-1"><ScanLine className="h-4 w-4" />Gate check-in</a>
             <div className="col-span-3 grid grid-cols-2 rounded-xl border border-white/15 p-1 sm:col-span-1 sm:flex" role="group" aria-label="Capture mode">{["simple", "advanced"].map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setArmed(null); }} className={`min-h-9 rounded-lg px-4 text-xs font-black capitalize ${mode === m ? "text-black" : "text-white/60"}`} style={mode === m ? { background: LIME } : undefined}>{m}</button>)}</div>
           </div>
@@ -422,6 +425,7 @@ function Desk({ matchId }) {
 
       <CapturePopup popup={popup} setPopup={setPopup} match={match} players={players} clockSeconds={clock.totalSeconds} onRecord={(payload) => capture(payload)} busy={busy} />
 
+      {showCast && <React.Suspense fallback={null}><BroadcastPanel match={match} onClose={() => setShowCast(false)} /></React.Suspense>}
       {ftSheet && ftSheet.teams[ftSheet.idx] && (
         <LateLineupSheet key={ftSheet.teams[ftSheet.idx].id} match={match} teamId={ftSheet.teams[ftSheet.idx].id} teamName={ftSheet.teams[ftSheet.idx].name} sideSize={ftSheet.side}
           required={ftSheet.required || ftSheet.requiredRule} message={ftSheet.message}
