@@ -13,6 +13,8 @@ import { coachSquad } from '@/lib/coach';
 
 const FITNESS_TAG = { doubtful: ['Doubtful', 'bg-amber-400/20 text-amber-300'], injured: ['Injured', 'bg-red-500/20 text-red-300'], unavailable: ['Away', 'bg-white/10 text-muted-foreground'] };
 import LineupShareButton from '@/components/matchday/LineupShareButton';
+import LineupPitch from '@/components/matchday/LineupPitch';
+import { placeStarters, slotPositions, usableShapes } from '@/lib/lineupPitch';
 
 const STEPS = ['Matchday squad', 'Starting XI', 'Roles and bench', 'Review'];
 const EDITABLE = ['DRAFT', 'CHANGES_REQUESTED', 'REJECTED'];
@@ -31,6 +33,8 @@ const normalize = (player, saved = {}) => ({
   is_substitute: Boolean(saved.is_substitute),
   is_captain: Boolean(saved.is_captain),
   is_goalkeeper: Boolean(saved.is_goalkeeper || String(player.position).toLowerCase().includes('goal')),
+  position_x: saved.position_x ?? null,
+  position_y: saved.position_y ?? null,
   eligibility: player.eligibility,
 });
 
@@ -49,7 +53,7 @@ export default function SquadSubmit() {
     if (!tid) return lineupRulesForSport('football', 11);
     // Football: the competition's format (private.format_rules_for_tournament) is the single source of truth.
     const { data: fmt } = await skor.supabase.rpc('skor_format_rules', { p_tournament: tid });
-    if (fmt?.side) return { side: fmt.side, min: fmt.min, max: fmt.max, squad: fmt.squad, keeper: fmt.keeper, format: fmt };
+    if (fmt?.side) return { side: fmt.side, min: fmt.min, max: fmt.max, squad: fmt.squad, squad_min: fmt.squad_min ?? fmt.min, keeper: fmt.keeper, football: true, legacy: Boolean(fmt.legacy), format: fmt };
     const { data } = await skor.supabase.from('tournaments').select('players_on_field,sport').eq('id', tid).maybeSingle();
     return lineupRulesForSport(data?.sport || 'football', data?.players_on_field);
   } });
@@ -65,6 +69,7 @@ export default function SquadSubmit() {
   const [confirming, setConfirming] = useState(false);
   const [officials, setOfficials] = useState(null);
   const [kit, setKit] = useState(null);
+  const [shapePick, setShapePick] = useState(null);
 
   const { data: matches = [] } = useQuery({ queryKey: ['phase3-match', matchId], queryFn: () => skor.entities.Match.filter({ id: matchId }), enabled: Boolean(matchId) });
   const match = matches[0];
@@ -104,16 +109,22 @@ export default function SquadSubmit() {
 
   const ids = useMemo(() => new Set(selected.map(player => player.tournament_player_id)), [selected]);
   const starters = selected.filter(player => player.is_starting);
+  // Small pitch: shapes from the format that fit the outfield players (e.g. 2-1, 1-2, 1-1-1 for 4-a-side).
+  const outfield = rules.keeper ? side - 1 : side;
+  const shapes = usableShapes(rules.format?.formations, outfield);
+  const shape = shapes.includes(shapePick) ? shapePick : shapes.includes(submission?.formation) ? submission.formation : shapes[0] || null;
+  const placed = useMemo(() => (shape ? placeStarters(starters, shape, rules.keeper) : null), [shape, starters, rules.keeper]);
+  const pitchPos = useMemo(() => (placed ? slotPositions(placed) : new Map()), [placed]);
   // Everyone in the matchday squad who is not starting is a substitute. Bench numbers run 1, 2, 3... among the
   // substitutes only (not the squad list position), unless the team typed its own order.
   const roster = useMemo(() => {
     let next = 0;
     return selected.map(player => {
-      if (player.is_starting) return { ...player, is_substitute: false, bench_order: null };
+      if (player.is_starting) return { ...player, ...(pitchPos.get(player.tournament_player_id) || {}), is_substitute: false, bench_order: null };
       next += 1;
       return { ...player, is_substitute: true, bench_order: Number(player.bench_order) > 0 ? Number(player.bench_order) : next };
     });
-  }, [selected]);
+  }, [selected, pitchPos]);
   const benchNumber = useMemo(() => new Map(roster.filter(p => p.is_substitute).map(p => [p.tournament_player_id, p.bench_order])), [roster]);
   const bench = roster.filter(player => player.is_substitute).sort((a, b) => a.bench_order - b.bench_order);
   const validation = matchdayLineupService.validateLineup(roster, rules);
@@ -127,7 +138,8 @@ export default function SquadSubmit() {
   const toggleSquad = player => {
     if (!canEdit || player.eligibility !== 'ELIGIBLE') return;
     if (ids.has(player.id)) setSelected(list => list.filter(item => item.tournament_player_id !== player.id));
-    else if (selected.length < 23) setSelected(list => [...list, normalize(player)]);
+    else if (selected.length < maxSquad) setSelected(list => [...list, normalize(player)]);
+    else toast.error(`The matchday squad is full (${maxSquad} players).`);
   };
   const toggleStarter = id => {
     const player = selected.find(item => item.tournament_player_id === id);
@@ -135,13 +147,15 @@ export default function SquadSubmit() {
     update(id, { is_starting: !player.is_starting, is_substitute: player.is_starting });
   };
 
+  // The chosen shape is saved on the submission; older databases without it simply skip this.
+  const saveShape = async () => { if (!shape || shape === submission?.formation) return; try { await matchdayLineupService.setLineupShape({ matchId, teamId, shape }); } catch (error) { toast.warning(`Shape not saved: ${error.message}`); } };
   const save = useMutation({
-    mutationFn: async () => { const data = await matchdayLineupService.saveMatchdaySquadDraft({ matchId, teamId, players: roster, expectedRevision: revision }); await saveKit(); return data; },
+    mutationFn: async () => { const data = await matchdayLineupService.saveMatchdaySquadDraft({ matchId, teamId, players: roster, expectedRevision: revision }); await saveKit(); await saveShape(); return data; },
     onSuccess: data => { setRevision(data.draft_revision); qc.invalidateQueries({ queryKey: ['phase3-squad', matchId, teamId] }); toast.success('Draft saved'); },
     onError: error => toast.error(error.message),
   });
   const submit = useMutation({
-    mutationFn: async () => { const data = await matchdayLineupService.submitLineup({ matchId, teamId, players: roster, expectedRevision: revision }); await saveKit(); return data; },
+    mutationFn: async () => { const data = await matchdayLineupService.submitLineup({ matchId, teamId, players: roster, expectedRevision: revision }); await saveKit(); await saveShape(); return data; },
     onSuccess: () => { setConfirming(false); qc.invalidateQueries({ queryKey: ['phase3-squad', matchId, teamId] }); qc.invalidateQueries({ queryKey: ['match-lineup-players', matchId] }); toast.success(manual ? 'Physical team sheet entered for review' : 'Lineup submitted for organizer review'); },
     onError: error => toast.error(error.message),
   });
@@ -157,9 +171,9 @@ export default function SquadSubmit() {
       <div className="mt-5 grid grid-cols-4 gap-1">{STEPS.map((rawLabel, index) => { const label = rawLabel === 'Starting XI' ? startLabel : rawLabel; return <button key={label} onClick={() => setStep(index)} className={`rounded-lg px-1 py-2 text-[10px] font-bold sm:text-xs ${step === index ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}>{label}</button>; })}</div>
     </header>
 
-    {step === 0 && <Panel title="Select matchday squad" subtitle={`${selected.length}/${maxSquad} selected`}><label className="mb-4 flex items-center gap-2 rounded-xl border bg-secondary px-3"><Search className="h-4 w-4" /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search player, position or number" className="h-11 w-full bg-transparent text-sm outline-none" /></label>{!isLoading && awaitingApproval > 0 && <p role="note" className="mb-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">{awaitingApproval} of {players.length} registered player{players.length === 1 ? ' is' : 's are'} not yet approved by the organiser, so they cannot be picked. Only organiser-approved players can play. Ask the organiser to approve your squad.</p>}<div className="grid gap-2 sm:grid-cols-2">{isLoading ? <p>Loading registered players...</p> : playersFailed ? <div role="alert" className="sm:col-span-2 rounded-xl border border-destructive p-6 text-sm"><p>Could not load the competition squad. Please retry.</p><Button variant="outline" onClick={() => reloadPlayers()}>Retry</Button></div> : filtered.length === 0 ? <div className="sm:col-span-2 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No players found. Check the search and confirm players are registered to this team in this competition.</div> : filtered.map(player => <button key={player.id} disabled={!canEdit || player.eligibility !== 'ELIGIBLE'} onClick={() => toggleSquad(player)} className={`flex items-center gap-3 rounded-xl border p-3 text-left ${ids.has(player.id) ? 'border-primary bg-primary/10' : 'border-border/60 bg-secondary/50'} disabled:opacity-40`}><span className="flex h-10 w-10 items-center justify-center rounded-lg bg-background font-heading text-lg">{player.jersey_number || '?'}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{player.display_name || player.player_name}</span><span className="block text-xs text-muted-foreground">{player.position || 'Player'} · {player.eligibility_reason || player.eligibility}</span></span><span className="text-xs font-bold">{ids.has(player.id) ? 'Selected' : 'Select'}</span></button>)}</div></Panel>}
+    {step === 0 && <Panel title="Select matchday squad" subtitle={`${selected.length}/${maxSquad} selected${rules.squad_min && rules.squad_min < maxSquad ? ` · pick at least ${rules.squad_min}` : ''}`}><label className="mb-4 flex items-center gap-2 rounded-xl border bg-secondary px-3"><Search className="h-4 w-4" /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search player, position or number" className="h-11 w-full bg-transparent text-sm outline-none" /></label>{!isLoading && awaitingApproval > 0 && <p role="note" className="mb-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">{awaitingApproval} of {players.length} registered player{players.length === 1 ? ' is' : 's are'} not yet approved by the organiser, so they cannot be picked. Only organiser-approved players can play. Ask the organiser to approve your squad.</p>}<div className="grid gap-2 sm:grid-cols-2">{isLoading ? <p>Loading registered players...</p> : playersFailed ? <div role="alert" className="sm:col-span-2 rounded-xl border border-destructive p-6 text-sm"><p>Could not load the competition squad. Please retry.</p><Button variant="outline" onClick={() => reloadPlayers()}>Retry</Button></div> : filtered.length === 0 ? <div className="sm:col-span-2 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No players found. Check the search and confirm players are registered to this team in this competition.</div> : filtered.map(player => <button key={player.id} disabled={!canEdit || player.eligibility !== 'ELIGIBLE'} onClick={() => toggleSquad(player)} className={`flex items-center gap-3 rounded-xl border p-3 text-left ${ids.has(player.id) ? 'border-primary bg-primary/10' : 'border-border/60 bg-secondary/50'} disabled:opacity-40`}><span className="flex h-10 w-10 items-center justify-center rounded-lg bg-background font-heading text-lg">{player.jersey_number || '?'}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{player.display_name || player.player_name}</span><span className="block text-xs text-muted-foreground">{player.position || 'Player'} · {player.eligibility_reason || player.eligibility}</span></span><span className="text-xs font-bold">{ids.has(player.id) ? 'Selected' : 'Select'}</span></button>)}</div></Panel>}
 
-    {step === 1 && <Panel title={`Choose ${startLabel}`} subtitle={`${starters.length}/${side} selected${rules.keeper && side < 11 ? ` (${side - 1} + keeper)` : ""}`}><div className="grid gap-2 sm:grid-cols-2">{selected.map(player => <button key={player.tournament_player_id} disabled={!canEdit} onClick={() => toggleStarter(player.tournament_player_id)} className={`flex items-center gap-3 rounded-xl border p-3 text-left ${player.is_starting ? 'border-primary bg-primary/10' : 'border-border/60'}`}><span className="font-heading text-lg text-primary">#{player.jersey_number || '?'}</span><span className="flex-1 text-sm font-semibold">{player.display_name}{FITNESS_TAG[fitness.get(String(player.tournament_player_id))] && <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-black ${FITNESS_TAG[fitness.get(String(player.tournament_player_id))][1]}`}>{FITNESS_TAG[fitness.get(String(player.tournament_player_id))][0]}</span>}</span><span className="text-xs font-bold">{player.is_starting ? 'STARTING' : 'SQUAD'}</span></button>)}</div></Panel>}
+    {step === 1 && <Panel title={`Choose ${startLabel}`} subtitle={`${starters.length}/${side} selected${rules.keeper && side < 11 ? ` (${side - 1} + keeper)` : ""}`}><div className="grid gap-2 sm:grid-cols-2">{selected.map(player => <button key={player.tournament_player_id} disabled={!canEdit} onClick={() => toggleStarter(player.tournament_player_id)} className={`flex items-center gap-3 rounded-xl border p-3 text-left ${player.is_starting ? 'border-primary bg-primary/10' : 'border-border/60'}`}><span className="font-heading text-lg text-primary">#{player.jersey_number || '?'}</span><span className="flex-1 text-sm font-semibold">{player.display_name}{FITNESS_TAG[fitness.get(String(player.tournament_player_id))] && <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-black ${FITNESS_TAG[fitness.get(String(player.tournament_player_id))][1]}`}>{FITNESS_TAG[fitness.get(String(player.tournament_player_id))][0]}</span>}</span><span className="text-xs font-bold">{player.is_starting ? 'STARTING' : 'SQUAD'}</span></button>)}</div>{placed && starters.length > 0 && <div className="mt-5"><LineupPitch starters={starters} shape={shape} shapes={shapes} onShape={setShapePick} keeper={rules.keeper} canEdit={canEdit} onChange={changes => setSelected(list => list.map(p => { const c = changes.find(x => x.id === p.tournament_player_id); const gkMove = changes.some(x => 'is_goalkeeper' in x.changes); return c ? { ...p, ...c.changes } : gkMove && p.is_starting && p.is_goalkeeper ? { ...p, is_goalkeeper: false } : p; }))} /></div>}</Panel>}
 
     {step === 2 && <Panel title="Assign roles and bench" subtitle={`Choose one captain${rules.keeper ? " and confirm the goalkeeper" : ""}. Changing kit for this match? Pick the kit and enter the numbers on the shirts.`}><div className="mb-3 rounded-xl border bg-secondary/50 p-3"><label className="text-xs font-black uppercase tracking-wider text-primary" htmlFor="lineup-kit">Kit for this match</label><select id="lineup-kit" value={kitValue} disabled={!canEdit} onChange={event => setKit(event.target.value)} className="mt-1 h-11 w-full rounded-lg border bg-background px-3 text-sm">{KITS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select><p className="mt-1 text-xs text-muted-foreground">{numbersOpen ? 'Enter the number each player wears today. Their registered number stays on their registration and prints next to it on the match sheet.' : 'Registered numbers are used. Choose another kit to enter different numbers for this match.'}</p></div><div className="space-y-2">{selected.map(player => <div key={player.tournament_player_id} className="flex flex-wrap items-center gap-2 rounded-xl border p-3">{numbersOpen && canEdit ? <label className="flex flex-col items-center"><span className="sr-only">Shirt number for {player.display_name}</span><input inputMode="numeric" pattern="[0-9]*" maxLength={2} value={player.jersey_number ?? ''} onChange={event => { const v = event.target.value.replace(/[^0-9]/g, '').slice(0, 2); update(player.tournament_player_id, { jersey_number: v === '' ? null : Number(v) }); }} className="h-11 w-14 rounded-lg border bg-background text-center font-heading text-lg text-primary" />{player.registered_jersey_number != null && Number(player.registered_jersey_number) !== Number(player.jersey_number) && <span className="mt-0.5 text-[10px] text-muted-foreground">reg. #{player.registered_jersey_number}</span>}</label> : <span className="w-8 font-heading text-lg text-primary">#{player.jersey_number ?? '?'}</span>}<span className="min-w-[140px] flex-1 text-sm font-semibold">{player.display_name}</span><Badge variant="outline">{player.is_starting ? 'Starter' : 'Bench'}</Badge>{rules.keeper && <Button size="sm" variant={player.is_goalkeeper ? 'default' : 'outline'} disabled={!canEdit} onClick={() => update(player.tournament_player_id, { is_goalkeeper: !player.is_goalkeeper })}>GK</Button>}<Button size="sm" variant={player.is_captain ? 'default' : 'outline'} disabled={!canEdit} onClick={() => setSelected(list => list.map(item => ({ ...item, is_captain: item.tournament_player_id === player.tournament_player_id })))}>Captain</Button>{!player.is_starting && <input aria-label={`Bench order for ${player.display_name}`} type="number" min="1" value={benchNumber.get(player.tournament_player_id) ?? ''} onChange={event => update(player.tournament_player_id, { bench_order: Number(event.target.value) || null, is_substitute: true })} className="h-9 w-16 rounded-md border bg-background px-2" />}</div>)}</div></Panel>}
 

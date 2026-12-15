@@ -44,10 +44,16 @@ export const matchdayLineupService = {
     const r = typeof rules === 'number' ? { min: rules, max: rules, squad: rules >= 11 ? 23 : rules === 7 ? 15 : rules === 5 ? 12 : rules * 2 + 1, keeper: true } : rules;
     const starters = players.filter(player => player.is_starting);
     const label = r.min === 11 && r.max === 11 ? 'Starting XI' : r.min === r.max ? `Starting ${r.min}` : 'Starting players';
-    if (players.length < r.min || players.length > r.squad) errors.push(`Matchday squad requires ${r.min} to ${r.squad} players. You selected ${players.length}.`);
-    if (starters.length < r.min || starters.length > r.max) errors.push(r.min === r.max ? `${label} requires ${r.min} players. You currently have ${starters.length}.` : `Choose ${r.min} to ${r.max} starting players. You currently have ${starters.length}.`);
+    // Same wording and limits as the server (private.phase3_validate_players): the format's numbers, never a fixed 11.
+    const squadMin = r.squad_min ?? r.min;
+    if (players.length < squadMin || players.length > r.squad) errors.push(`Pick a matchday squad of ${squadMin} to ${r.squad} players. You selected ${players.length}.`);
+    if (starters.length < r.min || starters.length > r.max) errors.push(r.football && r.min === r.max
+      ? `Pick ${r.min} starters${r.keeper ? ' including a goalkeeper' : ''}. You have ${starters.length}.`
+      : r.min === r.max ? `${label} requires ${r.min} players. You currently have ${starters.length}.` : `Choose ${r.min} to ${r.max} starting players. You currently have ${starters.length}.`);
     if (r.squad > 2 && players.filter(player => player.is_captain).length !== 1) errors.push('Select exactly one captain.');
-    if (r.keeper && !starters.some(player => player.is_goalkeeper)) errors.push('Select a goalkeeper in the starting lineup.');
+    const keepers = starters.filter(player => player.is_goalkeeper).length;
+    if (r.keeper && !keepers) errors.push('Mark one of your starters as the goalkeeper.');
+    if (r.football && !r.legacy && r.keeper && keepers > 1) errors.push('Only one starter can be the goalkeeper.');
     const warnings = [];
     const num = v => (v === null || v === undefined || v === '' ? null : Number(v));
     const shirts = players.map(player => num(player.jersey_number)).filter(v => v !== null);
@@ -76,6 +82,7 @@ export const matchdayLineupService = {
   getOfficialLockedLineup: matchId => rpc('get_official_locked_lineup', { p_match_id: matchId }),
   // Team officials (bench staff) for the match day: { [team_id]: [{ full_name, role }] }
   setLineupKit: ({ matchId, teamId, kit }) => rpc('skor_set_lineup_kit', { p_match: String(matchId), p_team: String(teamId), p_kit: kit }),
+  setLineupShape: ({ matchId, teamId, shape }) => rpc('skor_set_lineup_shape', { p_match: String(matchId), p_team: String(teamId), p_shape: shape }),
   getLineupKits: matchId => rpc('skor_lineup_kits', { p_match: String(matchId) }),
   changeLineupNumber: ({ lineupPlayerId, number, reason }) => rpc('skor_change_lineup_number', { p_lineup_player: String(lineupPlayerId), p_number: number, p_reason: reason || null }),
   getLineupOfficials: matchId => rpc('skor_lineup_officials', { p_match: String(matchId) }),
