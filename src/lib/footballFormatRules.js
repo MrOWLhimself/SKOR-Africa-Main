@@ -38,6 +38,9 @@ export function mergeFormat(code, overrides = {}) {
 
 export const isRolling = (rules) => rules?.sub_mode === "rolling";
 
+/** True when the competition plays without goalkeepers (never for legacy competitions). */
+export const playsWithoutKeeper = (rules) => !!rules && !rules.legacy && rules.goalkeeper_mode === "none";
+
 /** "4-a-side · Rolling subs" */
 export function formatLabel(rules) {
   if (!rules) return "";

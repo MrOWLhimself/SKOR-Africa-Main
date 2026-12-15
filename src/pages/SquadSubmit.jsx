@@ -117,14 +117,17 @@ export default function SquadSubmit() {
   const pitchPos = useMemo(() => (placed ? slotPositions(placed) : new Map()), [placed]);
   // Everyone in the matchday squad who is not starting is a substitute. Bench numbers run 1, 2, 3... among the
   // substitutes only (not the squad list position), unless the team typed its own order.
+  // No-goalkeeper competitions: nobody is sent as a goalkeeper, even players registered in that position.
+  const noKeeper = Boolean(rules.football && !rules.legacy && rules.format?.goalkeeper_mode === 'none');
   const roster = useMemo(() => {
     let next = 0;
     return selected.map(player => {
-      if (player.is_starting) return { ...player, ...(pitchPos.get(player.tournament_player_id) || {}), is_substitute: false, bench_order: null };
+      const base = noKeeper ? { ...player, is_goalkeeper: false } : player;
+      if (base.is_starting) return { ...base, ...(pitchPos.get(base.tournament_player_id) || {}), is_substitute: false, bench_order: null };
       next += 1;
-      return { ...player, is_substitute: true, bench_order: Number(player.bench_order) > 0 ? Number(player.bench_order) : next };
+      return { ...base, is_substitute: true, bench_order: Number(base.bench_order) > 0 ? Number(base.bench_order) : next };
     });
-  }, [selected, pitchPos]);
+  }, [selected, pitchPos, noKeeper]);
   const benchNumber = useMemo(() => new Map(roster.filter(p => p.is_substitute).map(p => [p.tournament_player_id, p.bench_order])), [roster]);
   const bench = roster.filter(player => player.is_substitute).sort((a, b) => a.bench_order - b.bench_order);
   const validation = matchdayLineupService.validateLineup(roster, rules);

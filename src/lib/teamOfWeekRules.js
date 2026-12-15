@@ -6,26 +6,34 @@ const BY_SIDE = { 4: ['2-1', '1-2', '1-1-1'], 5: ['2-1-1', '1-2-1', '2-2', '1-1-
   8: ['3-3-1', '3-2-2', '2-3-2', '3-1-3'], 9: ['3-3-2', '3-4-1', '4-3-1', '3-2-3'], 10: ['3-4-2', '4-3-2', '4-4-1', '3-3-3'] };
 /** Formations for a team size. When the competition's football format lists shapes, those win
  *  (only shapes whose outfield players add up to side - 1). */
-export const formationsFor = (side, formatShapes = null) => {
+export const formationsFor = (side, formatShapes = null, keeper = true) => {
   const n = Number(side) || 11;
-  const fromFormat = (Array.isArray(formatShapes) ? formatShapes : []).filter((f) => /^[1-6](-[1-6]){1,3}$/.test(f) && f.split('-').reduce((a, x) => a + Number(x), 0) === n - 1);
+  const outfield = keeper ? n - 1 : n;
+  const fromFormat = (Array.isArray(formatShapes) ? formatShapes : []).filter((f) => /^[1-6](-[1-6]){1,3}$/.test(f) && f.split('-').reduce((a, x) => a + Number(x), 0) === outfield);
+  // No goalkeeper: the same outfield shapes, written with a leading 0 ("0-1-1-1"), as the server stores them.
+  if (!keeper) return (fromFormat.length ? fromFormat : (BY_SIDE[n + 1] || [])).map((f) => `0-${f}`);
   return fromFormat.length ? fromFormat : (BY_SIDE[n] || FORMATIONS);
 };
+/** "0-1-1-1" -> "1-1-1 · no keeper"; other shapes unchanged. */
+export const formationLabel = (formation) => (/^0-/.test(String(formation || '')) ? `${String(formation).slice(2)} · no keeper` : String(formation || ''));
 export const SLOT_NAMES = { GK: 'Goalkeeper', DEF: 'Defenders', MID: 'Midfielders', FWD: 'Forwards' };
 
-/** '4-2-3-1' -> { GK: 1, DEF: 4, MID: 5, FWD: 1 }; null when invalid. Mirrors private.totw_slots. */
+/** '4-2-3-1' -> { GK: 1, DEF: 4, MID: 5, FWD: 1 }; '0-1-1-1' -> no goalkeeper. null when invalid. Mirrors private.totw_slots. */
 export function formationSlots(formation) {
-  if (!/^[1-6](-[1-6]){1,3}$/.test(String(formation || ''))) return null;
-  const parts = formation.split('-').map(Number);
+  let f = String(formation || ''), gk = 1;
+  if (f.startsWith('0-')) { gk = 0; f = f.slice(2); }
+  if (!/^[1-6](-[1-6]){1,3}$/.test(f)) return null;
+  const parts = f.split('-').map(Number);
   const sum = parts.reduce((a, b) => a + b, 0);
   if (sum < 3 || sum > 10) return null;
-  return { GK: 1, DEF: parts[0], MID: parts.slice(1, -1).reduce((a, b) => a + b, 0), FWD: parts[parts.length - 1] };
+  return { GK: gk, DEF: parts[0], MID: parts.slice(1, -1).reduce((a, b) => a + b, 0), FWD: parts[parts.length - 1] };
 }
 
 /** Pitch rows from attack to goal, each a list of players in that slot. */
 export function pitchRows(players, formation) {
   const slots = formationSlots(formation) || { GK: 1, DEF: 4, MID: 3, FWD: 3 };
-  return ['FWD', 'MID', 'DEF', 'GK'].map((slot) => ({ slot, places: slots[slot], players: players.filter((p) => p.slot === slot) }));
+  // Rows with no places (no midfield, or no goalkeeper) are left out.
+  return ['FWD', 'MID', 'DEF', 'GK'].filter((slot) => slots[slot] > 0).map((slot) => ({ slot, places: slots[slot], players: players.filter((p) => p.slot === slot) }));
 }
 
 /** Problems with a fan's picks ({ GK: [], DEF: [], MID: [], FWD: [], POTW }); empty array when ready. */

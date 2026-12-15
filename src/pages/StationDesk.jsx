@@ -6,6 +6,7 @@ import { Loader2, Radio, Undo2, UserRound, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { ASSIST_TYPES, EVENTS, GROUPS, fmtClock, recordAssist, recordCapture, undoCapture } from "@/lib/matchDesk";
+import { playsWithoutKeeper, useFormatRules } from "@/lib/footballFormats";
 
 const rpc = async (fn, args) => { const { data, error } = await supabase.rpc(fn, args); if (error) throw new Error(error.message); return data; };
 const LIVE = ["live", "half time", "halftime"];
@@ -42,7 +43,9 @@ export default function StationDesk() {
   const sides = !m || !st ? [] : st.team_side === "home" ? [m.home_id] : st.team_side === "away" ? [m.away_id] : [m.home_id, m.away_id];
   const both = sides.length > 1;
   useEffect(() => { if (m && (!team || !sides.includes(team))) { setTeam(sides[0]); setPlayer(null); } }, [m?.id, st?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const events = useMemo(() => EVENTS.filter((e) => st?.groups?.includes(e.group)), [st]);
+  const { data: formatRules } = useFormatRules(m?.tournament_id);
+  const noKeeper = playsWithoutKeeper(formatRules);
+  const events = useMemo(() => EVENTS.filter((e) => st?.groups?.includes(e.group) && !(noKeeper && e.group === "Goalkeeping")), [st, noKeeper]);
 
   if (isLoading || !claimed) return <div className="grid min-h-screen place-items-center bg-[#070B08]"><Loader2 className="h-7 w-7 animate-spin text-[#BFFE00]" /></div>;
   if (error || !m) return <div className="grid min-h-screen place-items-center bg-[#070B08] px-4 text-center text-white"><div><p className="font-black">{error?.message || "Match not found"}</p><Link to="/dashboard" className="mt-3 inline-block text-sm font-bold text-[#BFFE00]">Dashboard</Link></div></div>;
@@ -113,7 +116,7 @@ export default function StationDesk() {
           </section>
         )}
 
-        {GROUPS.filter((g) => st?.groups?.includes(g)).map((g) => (
+        {GROUPS.filter((g) => st?.groups?.includes(g) && !(noKeeper && g === "Goalkeeping")).map((g) => (
           <section key={g}>
             <p className="mb-2 text-[11px] font-black uppercase tracking-widest text-white/45">{g}</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{events.filter((e) => e.group === g).map((e) => (

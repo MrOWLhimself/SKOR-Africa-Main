@@ -4,8 +4,8 @@ import { Bell, ClipboardList, Loader2, Target } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { setGoalAssist } from "@/lib/matchDesk";
-import { formationsFor } from "@/lib/teamOfWeekRules";
-import { useFormatRules } from "@/lib/footballFormats";
+import { formationLabel, formationsFor } from "@/lib/teamOfWeekRules";
+import { playsWithoutKeeper, useFormatRules } from "@/lib/footballFormats";
 import AssistStep from "@/components/matchdesk/AssistStep";
 import LateLineupSheet from "@/components/matchdesk/LateLineupSheet";
 
@@ -39,7 +39,7 @@ function Settings({ tournamentId }) {
     catch (e) { toast.error(e.message); } finally { setSaving(false); }
   };
   const cov = data.assist_coverage || {};
-  const formations = formationsFor(fmtRules?.players_on_field || data.players_on_field, fmtRules?.formations);
+  const formations = formationsFor(fmtRules?.players_on_field || data.players_on_field, fmtRules?.formations, !playsWithoutKeeper(fmtRules));
   const Toggle = ({ k, label, hint }) => (
     <label className="flex items-start gap-3 rounded-xl border border-border p-3">
       <input type="checkbox" className="mt-1 h-5 w-5" checked={!!data[k]} disabled={saving} onChange={(e) => save({ [k]: e.target.checked })} />
@@ -63,7 +63,7 @@ function Settings({ tournamentId }) {
             <select value={data.totw_period} disabled={saving} onChange={(e) => save({ totw_period: e.target.value })} className="min-h-10 rounded-xl border border-border bg-background px-3"><option value="round">Round</option><option value="week">Week (Mon–Sun)</option></select>
           </label>
           <label className="flex items-center gap-2 text-sm font-bold">Formation
-            <select value={data.totw_formation || formations[0]} disabled={saving} onChange={(e) => save({ totw_formation: e.target.value })} className="min-h-10 rounded-xl border border-border bg-background px-3">{formations.map((f) => <option key={f}>{f}</option>)}</select>
+            <select value={data.totw_formation || formations[0]} disabled={saving} onChange={(e) => save({ totw_formation: e.target.value })} className="min-h-10 rounded-xl border border-border bg-background px-3">{formations.map((f) => <option key={f} value={f}>{formationLabel(f)}</option>)}</select>
           </label>
         </div>
         <Toggle k="totw_auto" label="Automatic Team of the Week" hint="Built 20 minutes after a round's last match." />

@@ -3,9 +3,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, Copy, ExternalLink, Loader2, Star, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { generateTotw, getTotwAdmin, getTotwRound, publishTotw, setTotwAuto, totwUrl, updateTotw } from "@/lib/teamOfWeek";
-import { SLOT_NAMES, formationSlots, formationsFor, statLine } from "@/lib/teamOfWeekRules";
+import { SLOT_NAMES, formationLabel, formationSlots, formationsFor, statLine } from "@/lib/teamOfWeekRules";
 import { supabase } from "@/lib/supabase";
-import { useFormatRules } from "@/lib/footballFormats";
+import { playsWithoutKeeper, useFormatRules } from "@/lib/footballFormats";
 
 const STATUS = { draft: "Draft", voting: "Fan vote open", published: "Published" };
 const chip = (on, label, tone = "bg-primary/15 text-primary") => on ? <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${tone}`}>{label}</span> : null;
@@ -44,7 +44,7 @@ function RoundDetail({ roundId, tournamentId, onBack }) {
     <div className="space-y-5">
       <button type="button" onClick={onBack} className="inline-flex min-h-10 items-center gap-1.5 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" />All rounds</button>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><h3 className="font-heading text-2xl">{r.label} · Team of the Week</h3><p className="text-sm text-muted-foreground">{STATUS[r.status]}{open ? ` until ${new Date(r.voting_closes_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : ""} · {r.formation} · {data.board.total_votes} fan vote{data.board.total_votes === 1 ? "" : "s"}{Object.keys(data.channels || {}).length ? ` (${Object.entries(data.channels).map(([k, v]) => `${k} ${v}`).join(", ")})` : ""}</p></div>
+        <div><h3 className="font-heading text-2xl">{r.label} · Team of the Week</h3><p className="text-sm text-muted-foreground">{STATUS[r.status]}{open ? ` until ${new Date(r.voting_closes_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : ""} · {formationLabel(r.formation)} · {data.board.total_votes} fan vote{data.board.total_votes === 1 ? "" : "s"}{Object.keys(data.channels || {}).length ? ` (${Object.entries(data.channels).map(([k, v]) => `${k} ${v}`).join(", ")})` : ""}</p></div>
         <div className="flex flex-wrap gap-2">
           <a href={totwUrl(tournamentId, r.round_no)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-bold"><ExternalLink className="h-4 w-4" />Public page</a>
           <button type="button" onClick={() => navigator.clipboard.writeText(totwUrl(tournamentId, r.round_no, "link")).then(() => toast.success("Link copied"), () => {})} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-bold"><Copy className="h-4 w-4" />Copy link</button>
@@ -69,7 +69,7 @@ function RoundDetail({ roundId, tournamentId, onBack }) {
         </div>
       </div>
 
-      {["GK", "DEF", "MID", "FWD"].map((s) => (
+      {["GK", "DEF", "MID", "FWD"].filter((s) => slots[s] > 0).map((s) => (
         <section key={s} className="rounded-2xl border border-border bg-card">
           <p className="flex items-center justify-between border-b border-border px-4 py-3 text-sm font-black"><span>{SLOT_NAMES[s]}</span><span className={counts[s] === slots[s] ? "text-primary" : "text-muted-foreground"}>{counts[s]}/{slots[s]} in team</span></p>
           <ul className="divide-y divide-border">
@@ -111,7 +111,7 @@ export default function OrganizerTotwPanel({ tournamentId }) {
   const { data: side } = useQuery({ queryKey: ["tournament-side-totw", tournamentId], enabled: !!tournamentId, staleTime: 300000,
     queryFn: async () => { const { data: t } = await supabase.from("tournaments").select("players_on_field, totw_formation").eq("id", tournamentId).maybeSingle(); return { n: Number(t?.players_on_field) || 11, saved: t?.totw_formation || null }; } });
   const { data: fmtRules } = useFormatRules(tournamentId);
-  const formations = formationsFor(fmtRules?.players_on_field || side?.n || 11, fmtRules?.formations);
+  const formations = formationsFor(fmtRules?.players_on_field || side?.n || 11, fmtRules?.formations, !playsWithoutKeeper(fmtRules));
   const [picked, setFormation] = useState(null);
   // Default to the formation saved in Match data settings.
   const formation = picked && formations.includes(picked) ? picked : (side?.saved && formations.includes(side.saved) ? side.saved : formations[0]);
@@ -136,7 +136,7 @@ export default function OrganizerTotwPanel({ tournamentId }) {
         </div>
       </div>
       <p className="rounded-xl bg-muted/40 p-3 text-xs text-muted-foreground">{data.auto ? "Automatic: 20 minutes after the last match of a round, the shortlist is built and fans vote for 48 hours. When voting closes the blended team is published. You can step in at any time." : "Manual: build each round's shortlist yourself, open the fan vote if you want one, then publish."}</p>
-      <label className="flex items-center gap-2 text-sm font-bold">Formation for new rounds<select value={formation} onChange={(e) => setFormation(e.target.value)} className="min-h-10 rounded-xl border border-border bg-background px-3">{formations.map((f) => <option key={f}>{f}</option>)}</select></label>
+      <label className="flex items-center gap-2 text-sm font-bold">Formation for new rounds<select value={formation} onChange={(e) => setFormation(e.target.value)} className="min-h-10 rounded-xl border border-border bg-background px-3">{formations.map((f) => <option key={f} value={f}>{formationLabel(f)}</option>)}</select></label>
       {data.rounds.length === 0 ? <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">No finished rounds yet.</p> : (
         <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
           {data.rounds.map((x) => (

@@ -5,7 +5,7 @@ import { ArrowLeft, Check, Clock, Copy, Download, Loader2, Share2, Star, Trophy,
 import { toast } from "sonner";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { getTotw, renderTotwImage, shareTotwImage, totwUrl, voteTotw } from "@/lib/teamOfWeek";
-import { SLOT_NAMES, closesLabel, pitchRows, statLine, togglePick, voteProblems } from "@/lib/teamOfWeekRules";
+import { SLOT_NAMES, closesLabel, formationLabel, pitchRows, statLine, togglePick, voteProblems } from "@/lib/teamOfWeekRules";
 import AlertsNudge from "@/components/notifications/AlertsNudge";
 import { SponsorStrip } from "@/components/engagement/EngagementBits";
 
@@ -54,10 +54,10 @@ function VoteBoard({ data, onVoted }) {
   return (
     <div className="space-y-5">
       <div className="rounded-2xl border border-[#BFFE00]/30 bg-[#BFFE00]/[.07] p-4 text-sm">
-        <p className="font-black text-[#D9FF74]">Pick your {r.formation} from this round's top performers</p>
+        <p className="font-black text-[#D9FF74]">Pick your {formationLabel(r.formation)} from this round's top performers</p>
         <p className="mt-1 text-white/65">The final team blends the stats ({r.stats_weight}%) with the fan vote ({100 - r.stats_weight}%). {closesLabel(r.closes_at)}.</p>
       </div>
-      {bySlot.map(({ s, list }) => (
+      {bySlot.filter(({ s }) => (r.slots?.[s] ?? 1) > 0).map(({ s, list }) => (
         <section key={s}>
           <p className="mb-2 flex items-center justify-between text-xs font-black uppercase tracking-widest text-white/50"><span>{SLOT_NAMES[s]}</span><span>{(picks[s] || []).length}/{r.slots[s]}</span></p>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -120,7 +120,7 @@ export default function TeamOfWeekPage() {
         <section className="mb-5 rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,#0B2C1D,#087A55)] p-5 sm:p-6">
           <p className="inline-flex items-center gap-2 rounded-full bg-black/25 px-3 py-1 text-xs font-black text-[#D9FF74]"><Trophy className="h-4 w-4" />Team of the Week</p>
           <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{r ? r.label : "Coming soon"}</h1>
-          {r && <p className="mt-1 flex items-center gap-1.5 text-sm text-white/70">{r.status === "published" ? <><Check className="h-4 w-4" />Published · {r.formation}</> : <><Clock className="h-4 w-4" />{closesLabel(r.closes_at)} · {Number(data.total_votes || 0).toLocaleString()} votes</>}</p>}
+          {r && <p className="mt-1 flex items-center gap-1.5 text-sm text-white/70">{r.status === "published" ? <><Check className="h-4 w-4" />Published · {formationLabel(r.formation)}</> : <><Clock className="h-4 w-4" />{closesLabel(r.closes_at)} · {Number(data.total_votes || 0).toLocaleString()} votes</>}</p>}
           <SponsorStrip tournamentId={t.id} feature="totw" className="mt-4" />
           {data.rounds?.length > 1 && (
             <label className="mt-4 block text-xs font-bold text-white/60">Round

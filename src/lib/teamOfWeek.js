@@ -1,7 +1,7 @@
 // Team of the Week data access and the 1080x1350 share image.
 import { supabase } from '@/lib/supabase';
 import { deviceId } from '@/lib/polls';
-import { pitchRows } from '@/lib/teamOfWeekRules';
+import { formationLabel, pitchRows } from '@/lib/teamOfWeekRules';
 
 const rpc = async (name, args) => { const { data, error } = await supabase.rpc(name, args); if (error) throw new Error(error.message); return data; };
 const via = () => { try { return new globalThis.URLSearchParams(globalThis.location?.search || '').get('via'); } catch { return null; } };
@@ -57,7 +57,7 @@ export async function renderTotwImage({ competition, label, formation, players, 
   ctx.fillStyle = '#FFFFFF'; ctx.font = '900 58px Inter, Arial, sans-serif';
   ctx.fillText(fitText(ctx, competition || '', W - 120), 60, 160);
   ctx.fillStyle = 'rgba(255,255,255,.65)'; ctx.font = '700 30px Inter, Arial, sans-serif';
-  ctx.fillText(`${label || ''} · ${formation}`, 60, 212);
+  ctx.fillText(`${label || ''} · ${formationLabel(formation)}`, 60, 212);
   // Players
   const rows = pitchRows(players, formation);
   const rowY = [py + 120, py + 340, py + 560, py + 780];

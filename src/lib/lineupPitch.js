@@ -36,7 +36,8 @@ export function placeStarters(starters, shape, keeper = true) {
   const gkSlot = slots.find((s) => s.gk);
   if (gkSlot) gkSlot.player = take((p) => p.is_goalkeeper);
   for (const s of slots) if (!s.gk && !s.player) s.player = take((p) => near(p, s));
-  for (const s of slots) if (!s.gk && !s.player) s.player = take((p) => !p.is_goalkeeper) || null;
+  // With no goalkeeper slot, a player flagged as goalkeeper plays outfield like everyone else.
+  for (const s of slots) if (!s.gk && !s.player) s.player = take((p) => !keeper || !p.is_goalkeeper) || null;
   // Starters with no slot (e.g. nobody marked goalkeeper yet) wait beside the pitch and can be
   // dragged onto a slot.
   const waiting = left.map((player) => ({ key: `x-${player.tournament_player_id}`, gk: false, waiting: true, x: null, y: null, player }));

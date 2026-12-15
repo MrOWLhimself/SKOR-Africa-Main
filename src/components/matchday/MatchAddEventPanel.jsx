@@ -7,6 +7,7 @@ import { resolveProfileForTournamentPlayer } from "@/lib/playerIdentity";
 import usePersistentMatchClock, {getMatchClockSeconds} from "@/hooks/usePersistentMatchClock";
 import { invalidateMatchEventQueries, validateSubstitutionSelection } from '@/lib/matchEventCache';
 import { Plus, Zap, Lock, Play } from "lucide-react";
+import { playsWithoutKeeper, useFormatRules } from "@/lib/footballFormats";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
@@ -42,6 +43,8 @@ const EVENT_GROUPS = {
 export default function MatchAddEventPanel({ match, tournamentId, isOrganizer, canEdit }) {
   const qc = useQueryClient();
   const clock = usePersistentMatchClock(match);
+  const { data: formatRules } = useFormatRules(tournamentId || match?.tournament_id);
+  const noKeeper = playsWithoutKeeper(formatRules);
   const captureTime=()=>{const seconds=getMatchClockSeconds(match);return {minute:String(Math.floor(seconds/60)),event_second:seconds%60};};
   const [subWindow, setSubWindow] = useState('new');
   const [subProtocol,setSubProtocol]=useState('normal');
@@ -373,7 +376,7 @@ export default function MatchAddEventPanel({ match, tournamentId, isOrganizer, c
           <div>
             <p className="text-xs mb-2" style={{ color: "rgba(255,255,255,0.4)" }}>Event Type</p>
             <div className="flex flex-wrap gap-2">
-              {Object.entries(EVENT_GROUPS).map(([, types]) =>
+              {Object.entries(EVENT_GROUPS).filter(([g]) => !(noKeeper && g === "Goalkeeping")).map(([, types]) =>
                 types.map(t => (
                   <button key={t} onClick={() => setForm(f => ({ ...f, event_type: t, player_id: "", related_player_id: "" }))}
                     className="px-3 py-1.5 rounded-full text-xs font-bold transition-all"

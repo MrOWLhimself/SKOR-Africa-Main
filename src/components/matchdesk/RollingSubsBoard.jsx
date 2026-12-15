@@ -5,6 +5,7 @@ import { Repeat, ShieldAlert, Users } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { fmtClock, recordCapture, undoCapture } from "@/lib/matchDesk";
 import { isSentOff, minsLabel, pairLineChange, pid, pitchCount, stintTotals } from "@/lib/rollingSubs";
+import { playsWithoutKeeper } from "@/lib/footballFormatRules";
 
 const LIME = "#BFFE00";
 const SUB_EVENT = { key: "sub", label: "Substitution", kind: "official", type: "substitution", pair: true };
@@ -15,6 +16,7 @@ const GK_EVENT = { key: "gk", label: "Goalkeeper change", kind: "official", type
  * 10-second Undo. Line change swaps several at the same second. Long-press makes a keeper.
  */
 export default function RollingSubsBoard({ match, rules, players, version, clockSeconds, live, teamName, onRecorded }) {
+  const noKeeper = playsWithoutKeeper(rules);
   const { data: stints = [] } = useQuery({
     queryKey: ["match-desk-stints", match.id], refetchInterval: 20000,
     queryFn: async () => {
@@ -29,7 +31,7 @@ export default function RollingSubsBoard({ match, rules, players, version, clock
     <section className="mx-auto mt-3 max-w-[1500px] px-4" aria-label="Rolling substitutions">
       <div className="grid gap-3 lg:grid-cols-2">
         {[match.home_team_id, match.away_team_id].map((teamId) => (
-          <TeamBoard key={teamId} version={version} match={match} teamId={teamId} name={teamName(teamId)} size={size}
+          <TeamBoard key={teamId} noKeeper={noKeeper} version={version} match={match} teamId={teamId} name={teamName(teamId)} size={size}
             players={players.filter((p) => p.team_id === teamId)} totals={totals} clockSeconds={clockSeconds} live={live} onRecorded={onRecorded} />
         ))}
       </div>
@@ -37,7 +39,7 @@ export default function RollingSubsBoard({ match, rules, players, version, clock
   );
 }
 
-function TeamBoard({ version, match, teamId, name, size, players, totals, clockSeconds, live, onRecorded }) {
+function TeamBoard({ noKeeper, version, match, teamId, name, size, players, totals, clockSeconds, live, onRecorded }) {
   // Local view of who is on, so quick swaps work before the server list refreshes (and offline).
   const [override, setOverride] = useState({});
   const [sel, setSel] = useState({ offs: [], ons: [] });
@@ -125,12 +127,12 @@ function TeamBoard({ version, match, teamId, name, size, players, totals, clockS
           <ShieldAlert className="h-4 w-4 shrink-0" />Playing short: {count.on}/{count.size}
         </p>
       )}
-      <p className="mt-2 text-[11px] text-white/45">{lineMode ? "Pick the players going off and the same number coming on, then tap Swap." : "Tap a player on the pitch, then one on the bench. Long-press a player on the pitch to put them in goal."}</p>
+      <p className="mt-2 text-[11px] text-white/45">{lineMode ? "Pick the players going off and the same number coming on, then tap Swap." : `Tap a player on the pitch, then one on the bench.${noKeeper ? "" : " Long-press a player on the pitch to put them in goal."}`}</p>
 
       <p className="mb-1 mt-3 text-[10px] font-black uppercase tracking-[.2em] text-white/40">On the pitch ({count.on})</p>
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
         {onPitch.map((p) => (
-          <Chip key={pid(p)} p={p} picked={sel.offs.some((x) => pid(x) === pid(p))} onTap={() => tap(p, "on")} onLong={() => setMenu(p)}
+          <Chip key={pid(p)} p={p} picked={sel.offs.some((x) => pid(x) === pid(p))} onTap={() => tap(p, "on")} onLong={noKeeper ? undefined : () => setMenu(p)}
             sub={p.is_goalkeeper ? "GK" : minsLabel(totals.get(pid(p))?.secs)} />
         ))}
       </div>

@@ -15,7 +15,7 @@ import AssistStep from "@/components/matchdesk/AssistStep";
 import LateLineupSheet from "@/components/matchdesk/LateLineupSheet";
 import RollingSubsBoard from "@/components/matchdesk/RollingSubsBoard";
 import SubsUsedBar from "@/components/matchdesk/SubsUsedBar";
-import { useFormatRules } from "@/lib/footballFormats";
+import { playsWithoutKeeper, useFormatRules } from "@/lib/footballFormats";
 const BroadcastPanel = React.lazy(() => import("@/components/matchdesk/BroadcastPanel"));
 import BasketballStatDesk from "@/components/basketball/BasketballStatDesk";
 import SetSportStatDesk from "@/components/setsport/SetSportStatDesk";
@@ -307,7 +307,8 @@ function Desk({ matchId }) {
   }
   const periodLabel = !/live|half/i.test(match?.status || "") || period === "PRE_MATCH" ? "Kick off" : period === "FIRST_HALF" ? "Half time" : period === "HALF_TIME" ? "Start 2nd half" : period === "SECOND_HALF" ? "Full time" : null;
 
-  const events = useMemo(() => eventsFor(mode), [mode]);
+  const noKeeper = playsWithoutKeeper(formatRules);
+  const events = useMemo(() => eventsFor(mode, { noKeeper }), [mode, noKeeper]);
   if (!match) return <div className="grid min-h-screen place-items-center bg-[#080d0a] text-white/50"><Loader2 className="h-6 w-6 animate-spin" /></div>;
   const homeId = match.home_team_id, awayId = match.away_team_id;
   const teamName = (id) => (id === homeId ? match.home_team_name : id === awayId ? match.away_team_name : "");

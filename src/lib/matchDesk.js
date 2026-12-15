@@ -71,7 +71,9 @@ export const CARD_REASONS = {
   red_card: ['Second caution', 'Serious foul play', 'Violent conduct', 'Denying an obvious goal-scoring opportunity', 'Deliberate handball to stop a goal', 'Spitting or biting', 'Offensive or abusive language'],
 };
 export const GROUPS = ['Possession', 'Attack', 'Defence', 'Goalkeeping', 'Discipline'];
-export const eventsFor = (mode) => EVENTS.filter((e) => mode === 'advanced' || e.simple);
+/** Desk buttons for a mode. Competitions without goalkeepers get no Goalkeeping buttons (no "Save"). */
+export const eventsFor = (mode, { noKeeper = false } = {}) =>
+  EVENTS.filter((e) => (mode === 'advanced' || e.simple) && !(noKeeper && e.group === 'Goalkeeping'));
 
 // 18 optional pitch zones: 6 columns (own goal to opponent goal, home attacking left to right) x 3 rows.
 export const ZONES = Array.from({ length: 18 }, (_, i) => ({ id: i + 1, x: ((i % 6) + 0.5) * (100 / 6), y: (Math.floor(i / 6) + 0.5) * (100 / 3) }));
