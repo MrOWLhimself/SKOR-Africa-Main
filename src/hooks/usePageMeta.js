@@ -5,6 +5,7 @@
 import { useEffect } from "react";
 import { DEFAULT_SEO } from '@/lib/routeMeta';
 import { canonicalUrl, absoluteAssetUrl } from '@/lib/siteUrl';
+import { completeEventSchema } from '@/lib/eventSchema';
 
 function setMeta(property, content) {
   if (content === undefined || content === null || content === '') return;
@@ -32,7 +33,7 @@ export function usePageMeta({ title, description, image, url, canonical, type = 
     setMeta("og:type", type); setMeta("og:site_name", "SKOR Africa"); setMeta("og:title", resolvedTitle); setMeta("og:description", resolvedDesc); setMeta("og:image", resolvedImage); setMeta("og:image:alt", imageAlt || resolvedTitle); setMeta("og:url", resolvedUrl); setMeta('og:locale','en_NG');
     setMeta("twitter:card", "summary_large_image"); setMeta("twitter:site", "@SkorAfrica"); setMeta("twitter:title", resolvedTitle); setMeta("twitter:description", resolvedDesc); setMeta("twitter:image", resolvedImage); setMeta('twitter:image:alt', imageAlt || resolvedTitle);
     if (structuredData) {
-      const schema = JSON.parse(JSON.stringify(structuredData));
+      const schema = completeEventSchema(JSON.parse(JSON.stringify(structuredData)), { description: resolvedDesc, image: resolvedImage });
       if (schema.url) schema.url = canonicalUrl(schema.url);
       if (schema.mainEntityOfPage) {
         if (typeof schema.mainEntityOfPage === "string") schema.mainEntityOfPage = canonicalUrl(schema.mainEntityOfPage);

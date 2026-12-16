@@ -99,7 +99,7 @@ function StandardTournamentView({tournament,tournamentPending,tournamentFailed,r
       : undefined,
     image: tournament?.banner_url || tournament?.logo_url || undefined,
     url: tournament ? `https://skor.africa/tournament/${tournament.slug || tournament.id}` : undefined,
-    structuredData: tournament ? { "@context":"https://schema.org", "@type":"SportsEvent", name:tournament.name, description:tournament.description||`Fixtures and results for ${tournament.name}`, image:tournament.banner_url||tournament.logo_url||undefined, startDate:tournament.start_date||undefined, endDate:tournament.end_date||undefined, eventStatus:"https://schema.org/EventScheduled", url:`https://skor.africa/tournament/${tournament.slug||tournament.id}`, location:tournament.venue?{"@type":"Place",name:tournament.venue,address:tournament.location||undefined}:undefined, organizer:{"@type":"Organization",name:tournament.organizer_name||"SKOR Africa"} } : undefined,
+    structuredData: tournament ? { "@context":"https://schema.org", "@type":"SportsEvent", name:tournament.name, description:tournament.description||`Fixtures and results for ${tournament.name}`, image:tournament.banner_url||tournament.logo_url||undefined, startDate:tournament.start_date||undefined, endDate:tournament.end_date||undefined, eventStatus:"https://schema.org/EventScheduled", url:`https://skor.africa/tournament/${tournament.slug||tournament.id}`, location:(tournament.venue||tournament.location)?{"@type":"Place",name:tournament.venue||tournament.location,address:tournament.location||tournament.venue}:undefined, organizer:{"@type":"Organization",name:tournament.organizer_name||"SKOR Africa"} } : undefined,
   });
 
   const { data: sponsors = [] } = useQuery({
