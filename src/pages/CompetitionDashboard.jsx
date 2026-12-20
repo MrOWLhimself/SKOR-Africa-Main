@@ -21,6 +21,7 @@ import { Sparkles, Flame, Zap,
   Edit3, Camera, Swords, Target, Shirt, MessageCircle, Star, ScanLine, Share2, Flag, Loader2 as CardsLoader,
   ShieldAlert, Award,
   ClipboardCheck,
+  Tv,
 } from "lucide-react";
 const RefereeAdminPanel = React.lazy(() => import("@/components/referees/RefereeAdminPanel"));
 const OrganizerCertificatesPanel = React.lazy(() => import("@/components/certificates/OrganizerCertificatesPanel"));
@@ -61,6 +62,7 @@ const MatchDataPanel = React.lazy(() => import("@/components/competition/MatchDa
 const OrganizerMatchdayPanel = React.lazy(() => import("@/components/competition/OrganizerMatchdayPanel"));
 const PendingLineupsPanel = React.lazy(() => import("@/components/competition/PendingLineupsPanel"));
 const OrganizerFanSponsorsPanel = React.lazy(() => import("@/components/competition/OrganizerFanSponsorsPanel"));
+const CastSettingsPanel = React.lazy(() => import("@/components/competition/CastSettingsPanel"));
 const CompetitionCompletionPanel = React.lazy(() => import("@/components/competition/CompetitionCompletionPanel"));
 const OrganizerTodayPanel = React.lazy(() => import("@/components/organizer/OrganizerTodayPanel"));
 
@@ -91,6 +93,7 @@ const PRIMARY_TABS = [
 const MORE_TABS = [
   { id: 'campaigns', label: 'Sponsors & campaigns', icon: DollarSign },
   { id: 'fan-sponsors', label: 'Fan feature sponsors', icon: DollarSign },
+  { id: 'cast', label: 'Skor Cast (live overlay)', icon: Tv },
   { id: 'payments', label: 'Payments', icon: DollarSign },
   { id: 'registrations', label: 'Registration reports', icon: Shield },
   { id: 'transfers', label: 'Transfers', icon: DollarSign },
@@ -574,6 +577,7 @@ export default function CompetitionDashboard() {
         ? <React.Suspense fallback={<div className="grid place-items-center py-16"><CardsLoader className="h-7 w-7 animate-spin text-primary" /></div>}><CardStudioPanel key={latestSeason?.tournament_id || "none"} tournamentId={latestSeason?.tournament_id} embedded /></React.Suspense>
         : <p className="rounded-xl border border-border p-6 text-sm text-muted-foreground">Only the competition's organisers can make and send share cards.</p>)}
       {activeTab === "fan-sponsors" && <OrganizerFanSponsorsPanel tournamentId={latestSeason?.tournament_id} />}
+      {activeTab === "cast" && canManageCompetition && <CastSettingsPanel tournamentId={selectedTournament?.id || latestSeason?.tournament_id} onOpenSponsors={() => setActiveTab("campaigns")} />}
       {activeTab === "matchday" && <OrganizerMatchdayPanel tournamentId={latestSeason?.tournament_id} />}
       {activeTab === "totw" && <OrganizerTotwPanel tournamentId={latestSeason?.tournament_id} />}
       {activeTab === "match-data" && <MatchDataPanel tournamentId={latestSeason?.tournament_id} />}

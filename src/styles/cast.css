@@ -12,6 +12,8 @@
 .cx-bug { position: absolute; display: flex; align-items: stretch; height: 56px; border-radius: 8px; overflow: hidden; box-shadow: 0 8px 28px rgba(0,0,0,.45); background: var(--cx-panel); animation: cx-in .5s ease-out both; }
 .cx-top-left { left: 56px; top: 44px; } .cx-top-right { right: 56px; top: 44px; }
 .cx-bottom-left { left: 56px; bottom: 56px; } .cx-bottom-right { right: 56px; bottom: 56px; }
+.cx-top-center { left: 50%; top: 44px; transform: translateX(-50%); animation-name: cx-in-c; }
+.cx-bottom-center { left: 50%; bottom: 56px; transform: translateX(-50%); animation-name: cx-in-c; }
 .cx-bug-skor { display: grid; place-items: center; padding: 0 14px; background: var(--cx-accent); color: var(--cx-ink); font: 900 18px/1 "Inter", sans-serif; letter-spacing: .04em; }
 .cx-bug-comp { width: 56px; height: 56px; object-fit: contain; background: #fff; padding: 6px; }
 .cx-bug-team { display: flex; align-items: center; gap: 10px; padding: 0 16px; font: 800 26px/1 "Inter", sans-serif; letter-spacing: .04em; min-width: 104px; justify-content: center; }
@@ -30,6 +32,60 @@
 .cx-goal-text strong { font: 800 34px/1.1 "Inter", sans-serif; }
 .cx-goal-text span { font: 600 20px/1.2 "Inter", sans-serif; color: rgba(255,255,255,.75); }
 .cx-goal-score { font: 900 30px/1 "Inter", sans-serif; letter-spacing: .03em; white-space: nowrap; }
+
+/* Card and substitution banners (share the goal banner frame) */
+.cx-banner { min-width: 760px; }
+.cx-banner .cx-goal-word { font-size: 34px; gap: 14px; display: flex; align-items: center; }
+.cx-banner-yellow .cx-goal-word { background: #FFD60A; }
+.cx-banner-red .cx-goal-word { background: #E5383B; color: #fff; }
+.cx-banner-sub .cx-goal-word { background: #fff; }
+.cx-card-icon { display: inline-block; width: 26px; height: 36px; border-radius: 4px; background: currentColor; opacity: .9; box-shadow: inset 0 0 0 3px rgba(0,0,0,.15); }
+.cx-banner-yellow .cx-card-icon { background: #0b0f0c; opacity: .85; }
+.cx-on, .cx-off { font-style: normal; margin-right: 12px; font-size: .8em; }
+.cx-on { color: #4ADE80; } .cx-off { color: #F87171; }
+.cx-bug-bottom .cx-goal { bottom: 160px; }
+
+/* Basketball scorebug */
+.cx-bbx .cx-bbx-team { display: flex; align-items: center; gap: 10px; padding: 0 14px; min-width: 150px; }
+.cx-bbx-name { font: 800 26px/1 "Inter", sans-serif; letter-spacing: .04em; }
+.cx-bbx-fouls { margin-left: auto; display: grid; justify-items: end; gap: 3px; font: 700 14px/1 "Inter", sans-serif; color: rgba(255,255,255,.7); letter-spacing: .06em; }
+.cx-bbx-fouls b { font-size: 11px; font-weight: 900; color: var(--cx-ink); background: var(--cx-accent); padding: 2px 5px; border-radius: 3px; }
+.cx-bbx .cx-bug-clock { min-width: 150px; }
+
+/* Standings and Player of the Match */
+.cx-table { min-width: 860px; }
+.cx-table table { width: 100%; border-collapse: collapse; margin-top: 18px; font: 700 26px/1.2 "Inter", sans-serif; }
+.cx-table th { font: 800 15px/1 "Inter", sans-serif; letter-spacing: .12em; color: rgba(255,255,255,.6); text-align: center; padding: 0 10px 12px; }
+.cx-table td { text-align: center; padding: 11px 10px; border-top: 1px solid var(--cx-line); }
+.cx-table .cx-t-team { text-align: left; width: 60%; }
+.cx-table tr.cx-hl td { background: color-mix(in srgb, var(--cx-hl) 22%, transparent); }
+.cx-table tr.cx-hl td:first-child { box-shadow: inset 6px 0 0 var(--cx-hl); }
+.cx-motm { text-align: center; min-width: 760px; }
+.cx-motm-row { display: flex; align-items: center; justify-content: center; gap: 30px; margin-top: 24px; text-align: left; }
+.cx-motm-row strong { display: block; font: 900 52px/1.05 "Inter", sans-serif; }
+.cx-motm-row span { display: block; margin-top: 10px; font: 600 24px/1.2 "Inter", sans-serif; color: rgba(255,255,255,.8); }
+
+/* Organiser logo, reconnect dot */
+.cx-org { position: absolute; right: 56px; top: 44px; height: 64px; max-width: 220px; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,.5)); }
+.cx-org.cx-org-left { right: auto; left: 56px; }
+.cx-reconnect { position: absolute; right: 22px; top: 16px; display: flex; align-items: center; gap: 8px; font: 700 13px/1 "Inter", sans-serif; color: rgba(255,255,255,.85); background: rgba(0,0,0,.55); padding: 6px 10px; border-radius: 999px; }
+.cx-reconnect i { width: 9px; height: 9px; border-radius: 50%; background: #F59E0B; animation: cx-blink 1.2s ease-in-out infinite; }
+@keyframes cx-blink { 50% { opacity: .25; } }
+
+/* Corners move to the top when the scorebug sits at the bottom */
+.cx-bug-bottom .cx-mark { bottom: auto; top: 44px; }
+.cx-bug-bottom .cx-sponsor-chip { bottom: auto; top: 44px; }
+.cx-bug-bottom .cx-org { top: auto; bottom: 56px; }
+.cx-bug-bottom .cx-org:not(.cx-org-left) { right: auto; left: 50%; transform: translateX(-50%); }
+
+/* Light theme */
+.cx-theme-light { --cx-panel: rgba(255,255,255,.96); --cx-line: rgba(11,15,12,.12); color: #0b0f0c; }
+.cx-theme-light .cx-bug-score { background: #0b0f0c; color: #fff; }
+.cx-theme-light .cx-goal-text span, .cx-theme-light .cx-scorers, .cx-theme-light .cx-stat-mid, .cx-theme-light .cx-next p,
+.cx-theme-light .cx-sponsor p, .cx-theme-light .cx-empty, .cx-theme-light .cx-table th, .cx-theme-light .cx-motm-row span,
+.cx-theme-light .cx-bbx-fouls, .cx-theme-light .cx-sponsor-chip span { color: rgba(11,15,12,.7); }
+.cx-theme-light .cx-kicker { color: #0b0f0c; }
+.cx-theme-light .cx-mark { color: #fff; }
 
 /* Crest */
 .cx-crest { border-radius: 50%; object-fit: cover; background: #fff; flex: none; }
@@ -77,9 +133,11 @@
 .cx-sponsor-chip span { font: 800 13px/1 "Inter", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.7); }
 .cx-sponsor-chip img { height: 46px; max-width: 180px; object-fit: contain; background: #fff; border-radius: 6px; padding: 4px 8px; }
 .cx-mark { position: absolute; left: 56px; bottom: 44px; font: 800 16px/1 "Inter", sans-serif; letter-spacing: .12em; color: rgba(255,255,255,.85); text-shadow: 0 2px 8px rgba(0,0,0,.6); }
-.cx-mark b { color: var(--cx-accent); }
-.cx-mark span { margin-left: 8px; font-weight: 600; letter-spacing: .04em; opacity: .75; }
+.cx-mark { font-weight: 600; letter-spacing: .06em; }
+.cx-mark b { color: var(--cx-accent); font-weight: 900; letter-spacing: .1em; margin-left: 6px; }
+.cx-mark span { margin-left: 10px; font-weight: 600; letter-spacing: .04em; opacity: .7; }
 
+@keyframes cx-in-c { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes cx-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
 @keyframes cx-up { from { opacity: 0; transform: translate(-50%, 40px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes cx-pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }

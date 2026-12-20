@@ -435,7 +435,12 @@ function Desk({ matchId }) {
 
       <CapturePopup popup={popup} setPopup={setPopup} match={match} players={players} clockSeconds={clock.totalSeconds} onRecord={(payload) => capture(payload)} busy={busy} />
 
-      {showCast && <React.Suspense fallback={null}><BroadcastPanel match={match} onClose={() => setShowCast(false)} /></React.Suspense>}
+      {showCast && <React.Suspense fallback={null}><BroadcastPanel match={match} onClose={() => setShowCast(false)} onQuickGoal={(teamId) => {
+        if (!live) { toast.error("Start the match (or the next half) before recording a goal."); return; }
+        const goal = events.find((x) => x.key === "goal") || EVENTS.find((x) => x.key === "goal");
+        setShowCast(false); setArmed(null); setSubOff(null);
+        setPopup({ event: goal, step: "player", team: teamId });
+      }} /></React.Suspense>}
       {ftSheet && ftSheet.teams[ftSheet.idx] && (
         <LateLineupSheet key={ftSheet.teams[ftSheet.idx].id} match={match} teamId={ftSheet.teams[ftSheet.idx].id} teamName={ftSheet.teams[ftSheet.idx].name} sideSize={ftSheet.side}
           required={ftSheet.required || ftSheet.requiredRule} message={ftSheet.message}

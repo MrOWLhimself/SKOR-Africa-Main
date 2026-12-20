@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
+import { GOAL_TYPES, RED_TYPES, BANNER_MS, freshBanners, castOptions, basketballClock, basketballPeriod, fmtGameClock } from "@/lib/castOverlay";
 import "@/styles/cast.css";
 
 // Skor Cast: OBS browser-source overlay (1920x1080, transparent background).
-// Data comes from cast_snapshot(match, key); realtime pings trigger a refetch,
-// with a 30s poll as fallback for weak connections.
-
-const GOAL_TYPES = new Set(["goal", "penalty_goal", "own_goal"]);
-const RED_TYPES = new Set(["red_card", "second_yellow", "second_yellow_red"]);
+// Data comes from cast_snapshot(match, key); realtime pings trigger a refetch.
+// A 30s poll runs only while realtime is down. Basketball polls every 4s because
+// the basketball console tables are not on realtime. The last good state stays on
+// screen while reconnecting.
 const PERIOD_LABEL = { PRE: "", "1H": "1ST", HT: "HT", "2H": "2ND", ET1: "ET", ETB: "ET BREAK", ET2: "ET", PENS: "PENS", FT: "FT" };
 
 function periodOffsetMinutes(period, pm) {
@@ -61,6 +61,67 @@ function Scorebug({ snap, clock, position }) {
         {clock != null ? fmtClock(clock) : label || "--:--"}
         {clock != null && label && <small>{label}</small>}
         {o.stoppage_minutes > 0 && clock != null && <b className="cx-stop">+{o.stoppage_minutes}</b>}
+      </div>
+    </div>
+  );
+}
+
+function BasketballBug({ snap, position, serverNow }) {
+  const b = snap.basketball || {};
+  const m = snap.match || {};
+  const live = b.has_events;
+  const hs = live ? b.home_score : m.home_score, as = live ? b.away_score : m.away_score;
+  const clock = basketballClock(b, snap.server_now, serverNow);
+  const done = /complet|final|finish/i.test(`${b.status || ""} ${m.status || ""}`);
+  const bonus = (f) => b.bonus_at && f >= b.bonus_at;
+  const team = (side) => {
+    const t = snap[side], f = b[`${side}_fouls`] || 0;
+    return (
+      <div className="cx-bbx-team">
+        <span className="cx-bug-bar" style={{ background: t.color }} />
+        <span className="cx-bbx-name">{t.short}</span>
+        <span className="cx-bbx-fouls">{bonus(f) ? <b>BONUS</b> : null}F {f}</span>
+      </div>
+    );
+  };
+  return (
+    <div className={`cx-bug cx-bbx cx-${position}`}>
+      {snap.competition?.logo ? <img className="cx-bug-comp" src={snap.competition.logo} alt="" /> : <span className="cx-bug-skor">SKOR</span>}
+      {team("home")}
+      <div className="cx-bug-score">{hs}<span>-</span>{as}</div>
+      {team("away")}
+      <div className="cx-bug-clock">
+        {done ? "FINAL" : clock != null ? fmtGameClock(clock) : "--:--"}
+        {!done && <small>{basketballPeriod(b.quarter, b.quarters)}</small>}
+      </div>
+    </div>
+  );
+}
+
+function EventBanner({ ev, snap }) {
+  if (ev.kind === "goal") return <GoalBanner ev={ev} snap={snap} />;
+  const team = ev.side === "away" ? snap.away : snap.home;
+  const min = ev.minute != null ? `${ev.minute}'` : "";
+  if (ev.kind === "sub") {
+    return (
+      <div className="cx-goal cx-banner cx-banner-sub" key={ev.id}>
+        <div className="cx-goal-word">SUB</div>
+        <Crest team={team} size={56} />
+        <div className="cx-goal-text">
+          <strong><i className="cx-on">▲</i>{ev.player || "Player on"}</strong>
+          <span><i className="cx-off">▼</i>{ev.related || "Player off"}{min ? ` · ${min}` : ""}</span>
+        </div>
+      </div>
+    );
+  }
+  const red = ev.kind === "red";
+  return (
+    <div className={`cx-goal cx-banner ${red ? "cx-banner-red" : "cx-banner-yellow"}`} key={ev.id}>
+      <div className="cx-goal-word"><span className="cx-card-icon" />{red ? (ev.type === "red_card" ? "RED CARD" : "SECOND YELLOW") : "YELLOW CARD"}</div>
+      <Crest team={team} size={56} />
+      <div className="cx-goal-text">
+        <strong>{ev.player || team.name}</strong>
+        <span>{[team.name, min].filter(Boolean).join(" · ")}</span>
       </div>
     </div>
   );
@@ -157,6 +218,39 @@ function Panel({ snap, card, sponsorIdx }) {
       </div>
     );
   }
+  if (card === "standings") {
+    const st = snap.standings;
+    return (
+      <div className="cx-panel cx-table">
+        <div className="cx-kicker">{st?.group ? `Standings · ${st.group}` : "Standings"}</div>
+        {!st?.rows?.length ? <p className="cx-empty">The table appears once results are in.</p> : (
+          <table>
+            <thead><tr><th>#</th><th className="cx-t-team">Team</th><th>P</th><th>GD</th><th>Pts</th></tr></thead>
+            <tbody>{st.rows.map((r, i) => (
+              <tr key={`${r.team}${i}`} className={r.hl ? "cx-hl" : ""} style={r.hl ? { "--cx-hl": snap[r.hl]?.color || "var(--cx-accent)" } : undefined}>
+                <td>{r.pos ?? ""}</td><td className="cx-t-team">{r.team}</td><td>{r.p ?? 0}</td><td>{r.gd > 0 ? `+${r.gd}` : r.gd ?? 0}</td><td><b>{r.pts ?? 0}</b></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        )}
+      </div>
+    );
+  }
+  if (card === "motm") {
+    const p = snap.motm;
+    const team = p?.side ? snap[p.side] : null;
+    return (
+      <div className="cx-panel cx-motm">
+        <div className="cx-kicker">Player of the Match</div>
+        {!p ? <p className="cx-empty">Player of the Match has not been named yet.</p> : (
+          <div className="cx-motm-row">
+            {team && <Crest team={team} size={96} />}
+            <div><strong>{p.name}</strong>{(team || p.no != null) && <span>{[p.no != null ? `#${p.no}` : null, team?.name].filter(Boolean).join(" · ")}</span>}</div>
+          </div>
+        )}
+      </div>
+    );
+  }
   if (card === "sponsor" && snap.sponsors?.length) {
     const s = snap.sponsors[sponsorIdx % snap.sponsors.length];
     return <div className="cx-panel cx-sponsor"><div className="cx-kicker">Supported by</div><img src={s.logo} alt={s.name} /><strong>{s.name}</strong>{s.tagline && <p>{s.tagline}</p>}</div>;
@@ -177,21 +271,42 @@ export const DEMO_SNAPSHOT = () => {
       { id: "d1", type: "goal", minute: 12, side: "home", player: "Tunde Bakare", related: "Musa Okon" },
       { id: "d2", type: "goal", minute: 38, side: "away", player: "Kwame Asante" },
       { id: "d3", type: "goal", minute: 66, side: "home", player: "Chidi Nwosu", related: "Tunde Bakare" },
+      { id: "d4", type: "yellow_card", minute: 70, side: "away", player: "Kofi Mensah" },
+      { id: "d5", type: "red_card", minute: 74, side: "away", player: "Yaw Boateng" },
+      { id: "d6", type: "substitution", minute: 78, side: "home", player: "Emeka Obi", related: "Musa Okon" },
     ],
     stats: { shots: { home: 11, away: 7 }, on_target: { home: 5, away: 3 }, corners: { home: 6, away: 2 }, fouls: { home: 9, away: 12 }, saves: { home: 2, away: 3 }, yellow: { home: 1, away: 2 } },
+    standings: { group: "Group A", rows: [
+      { pos: 1, team: "Eko United", p: 6, gd: 9, pts: 16, hl: "home" }, { pos: 2, team: "Lagoon Stars", p: 6, gd: 5, pts: 13 },
+      { pos: 3, team: "Harbour City FC", p: 6, gd: 2, pts: 10, hl: "away" }, { pos: 4, team: "Ikeja Rovers", p: 6, gd: -1, pts: 7 },
+      { pos: 5, team: "Surulere Youth", p: 6, gd: -6, pts: 4 }, { pos: 6, team: "Badagry FC", p: 6, gd: -9, pts: 2 }] },
+    motm: { name: "Tunde Bakare", side: "home", no: 10 },
     lineups: {}, sponsors: [], settings: {}, next_match: { home: "Lagoon Stars", away: "Eko United", date: "2026-12-26", time: "16:00", venue: "Community Stadium" },
   };
 };
+
+const DEMO_BASKETBALL = () => ({
+  ...DEMO_SNAPSHOT(), sport: "basketball",
+  match: { status: "Live", home_score: 0, away_score: 0, desk_clock: {} },
+  home: { name: "Lagos Kings", short: "LAK", color: "#BFFE00" },
+  away: { name: "Abuja Rockets", short: "ABR", color: "#FF8A3B" },
+  overlay: { scorebug_visible: true, active_card: "none" }, events: [], stats: {},
+  basketball: { quarter: 3, quarters: 4, clock_seconds: 372, clock_running: true, bonus_at: 5, home_score: 58, away_score: 54, home_fouls: 3, away_fouls: 5, has_events: true },
+});
+
+const DEMO_BANNERS = { goal: "d3", yellow: "d4", red: "d5", sub: "d6" };
 
 export default function CastOverlay() {
   const { matchId } = useParams();
   const [params] = useSearchParams();
   const key = params.get("k") || "";
   const demo = params.get("demo");
-  const [snap, setSnap] = useState(() => (demo ? DEMO_SNAPSHOT() : null));
+  const [snap, setSnap] = useState(() => (demo ? (demo === "basketball" ? DEMO_BASKETBALL() : DEMO_SNAPSHOT()) : null));
   const [error, setError] = useState("");
+  const [stale, setStale] = useState(false);
+  const [rtState, setRtState] = useState("connecting");
   const [now, setNow] = useState(Date.now());
-  const [goal, setGoal] = useState(null);
+  const [queue, setQueue] = useState([]);
   const [sponsorIdx, setSponsorIdx] = useState(0);
   const offsetRef = useRef(0);
   const seenRef = useRef(null);
@@ -210,10 +325,16 @@ export default function CastOverlay() {
     if (demo) return;
     const t0 = Date.now();
     const { data, error: err } = await supabase.rpc("cast_snapshot", { p_match_id: matchId, p_key: key });
-    if (err) { setError(err.message || "Could not load the match."); return; }
+    if (err) {
+      // A bad key is final. Anything else (network) keeps the last state on screen.
+      if (err.code === "42501" || /not valid/i.test(err.message || "")) setError(err.message || "This overlay link is not valid.");
+      else setStale(true);
+      return;
+    }
     const t1 = Date.now();
     offsetRef.current = new Date(data.server_now).getTime() - (t0 + t1) / 2;
     setError("");
+    setStale(false);
     setSnap(data);
   }, [matchId, key, demo]);
 
@@ -225,31 +346,55 @@ export default function CastOverlay() {
   useEffect(() => {
     load();
     if (demo) return undefined;
-    const poll = setInterval(load, 30000);
     const ch = supabase.channel(`cast:${matchId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "match_overlay_state", filter: `match_id=eq.${matchId}` }, scheduleLoad)
       .on("postgres_changes", { event: "*", schema: "public", table: "match_events", filter: `match_id=eq.${matchId}` }, scheduleLoad)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "matches", filter: `id=eq.${matchId}` }, scheduleLoad)
-      .subscribe((status) => { if (status === "SUBSCRIBED") load(); });
+      .subscribe((status) => {
+        setRtState(status);
+        if (status === "SUBSCRIBED") load();
+      });
     const onVis = () => { if (document.visibilityState === "visible") load(); };
+    const onOnline = () => load();
     document.addEventListener("visibilitychange", onVis);
-    return () => { clearInterval(poll); clearTimeout(timerRef.current); supabase.removeChannel(ch); document.removeEventListener("visibilitychange", onVis); };
+    window.addEventListener("online", onOnline);
+    return () => { clearTimeout(timerRef.current); supabase.removeChannel(ch); document.removeEventListener("visibilitychange", onVis); window.removeEventListener("online", onOnline); };
   }, [matchId, load, scheduleLoad, demo]);
+
+  // Fallback polling: every 30s only while realtime is down; basketball every 4s
+  // (its console tables are not on realtime).
+  const isBasketball = !!snap?.basketball;
+  const rtUp = rtState === "SUBSCRIBED";
+  useEffect(() => {
+    if (demo) return undefined;
+    const every = isBasketball ? 4000 : rtUp ? 0 : 30000;
+    if (!every) return undefined;
+    const t = setInterval(load, every);
+    return () => clearInterval(t);
+  }, [demo, isBasketball, rtUp, load]);
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
 
-  // Goal banner for goals that arrive while the overlay is open.
+  // Banners (goal 9s; yellow, red and substitution 6s) for events that arrive while
+  // the overlay is open. They queue so two quick events both get seen.
   useEffect(() => {
-    if (!snap) return undefined;
-    const goals = snap.events.filter((e) => GOAL_TYPES.has(e.type));
-    if (seenRef.current === null) { seenRef.current = new Set(goals.map((g) => g.id)); if (demo === "goal") setGoal(goals[goals.length - 1]); return undefined; }
-    const fresh = goals.filter((g) => !seenRef.current.has(g.id));
-    fresh.forEach((g) => seenRef.current.add(g.id));
-    if (!fresh.length) return undefined;
-    setGoal(fresh[fresh.length - 1]);
-    const t = setTimeout(() => setGoal(null), 9000);
-    return () => clearTimeout(t);
+    if (!snap) return;
+    const first = seenRef.current === null;
+    const { seen, fresh } = freshBanners(snap.events, seenRef.current);
+    seenRef.current = seen;
+    if (first && DEMO_BANNERS[demo]) {
+      const ev = snap.events.find((e) => e.id === DEMO_BANNERS[demo]);
+      if (ev) setQueue([{ ...ev, kind: demo, demo: true }]);
+      return;
+    }
+    if (fresh.length) setQueue((q) => [...q, ...fresh].slice(-4));
   }, [snap, demo]);
+  const banner = queue[0] || null;
+  useEffect(() => {
+    if (!banner || banner.demo) return undefined;
+    const t = setTimeout(() => setQueue((q) => q.slice(1)), BANNER_MS[banner.kind] || 6000);
+    return () => clearTimeout(t);
+  }, [banner]);
 
   const rotation = Math.max(5, Number(snap?.settings?.sponsor_rotation_seconds) || 20);
   const sponsorCount = snap?.sponsors?.length || 0;
@@ -266,18 +411,25 @@ export default function CastOverlay() {
   if (!snap) return <div className="cx-root" />;
 
   const o = snap.overlay || {};
-  const card = demo && demo !== "goal" && demo !== "1" ? demo : o.active_card;
-  const position = snap.settings?.scorebug_position || "top-left";
+  const card = demo && !DEMO_BANNERS[demo] && !["1", "basketball"].includes(demo) ? demo : o.active_card;
+  const opts = castOptions(params, snap);
+  const position = opts.layout;
+  const bottom = position.startsWith("bottom");
   const sponsor = sponsorCount ? snap.sponsors[sponsorIdx % sponsorCount] : null;
-  const accent = snap.settings?.accent_color || "#BFFE00";
+  const orgLogo = snap.settings?.logo_url;
+  const reconnecting = !demo && (stale || ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(rtState));
 
   return (
-    <div className="cx-root" style={{ "--cx-accent": accent }}>
-      {o.scorebug_visible !== false && <Scorebug snap={snap} clock={clock} position={position} />}
+    <div className={`cx-root cx-theme-${opts.theme}${bottom ? " cx-bug-bottom" : ""}`} style={{ "--cx-accent": opts.accent }}>
+      {o.scorebug_visible !== false && (opts.template === "basketball" && snap.basketball
+        ? <BasketballBug snap={snap} position={position} serverNow={serverNow} />
+        : <Scorebug snap={snap} clock={clock} position={position} />)}
       {card && card !== "none" && card !== "goal" && <div className="cx-center"><Panel snap={snap} card={card} sponsorIdx={sponsorIdx} /></div>}
-      {goal && <GoalBanner ev={goal} snap={snap} />}
+      {banner && <EventBanner ev={banner} snap={snap} key={banner.id} />}
       {sponsor && card !== "sponsor" && <div className="cx-sponsor-chip" key={sponsorIdx}><span>Partner</span><img src={sponsor.logo} alt={sponsor.name} /></div>}
-      {snap.settings?.show_watermark !== false && <div className="cx-mark"><b>SKOR</b> CAST <span>skor.africa</span></div>}
+      {orgLogo && <img className={`cx-org ${position.endsWith("right") ? "cx-org-left" : ""}`} src={orgLogo} alt="" />}
+      {snap.settings?.show_watermark !== false && <div className="cx-mark">Powered by <b>SKOR</b><span>skor.africa</span></div>}
+      {reconnecting && <div className="cx-reconnect" title="Reconnecting"><i />Reconnecting</div>}
     </div>
   );
 }

@@ -4,12 +4,13 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 
 const STEPS = [
   ["Open the match desk", "Open the match on the SKOR match desk and tap Cast. Only the match analyst or the organiser sees this button."],
-  ["Copy the overlay link", "Tap Copy. The link is private to this match. If it leaks, tap New link and the old one stops working."],
+  ["Copy the overlay link", "Tap Copy, or tap QR and scan it on the streaming computer. The link is private to this match. If it leaks, tap New link and the old one stops working."],
   ["Add it to OBS", "In OBS Studio, add a Browser source. Paste the link, set width 1920 and height 1080, and leave the background transparent. Put it above your camera in the source list."],
-  ["Run the clock", "The overlay follows the match desk clock. If you want a separate broadcast clock, pick 1st half and tap Start. Use Pause, Fix time and Added time when you need them."],
-  ["Show cards", "Tap Home lineup, Away lineup, Stats, Goals, Half-time, Full-time, Up next or Sponsor to put a full-screen card on air. Tap Clear to remove it."],
-  ["Log goals as normal", "Every goal you log on the desk pops up on the overlay with the scorer, minute and assist. Corrections show up within a few seconds."],
-  ["Share the stream", "Paste your YouTube or Facebook live link under Watch link and tap Go LIVE. The match page then shows a LIVE badge and the stream."],
+  ["Run the clock", "The overlay follows the match desk clock. If you want a separate broadcast clock, pick 1st half and tap Start. Use Pause, Fix time, −10s / +10s and Added time when you need them."],
+  ["Show cards", "Tap Home lineup, Away lineup, Stats, Goals, Standings, Player of match, Half-time, Full-time, Up next or Sponsor to put a full-screen card on air. Tap Clear to remove it."],
+  ["Log the match as normal", "Goals pop up on the overlay with the scorer, minute and assist. Yellow cards, red cards and substitutions get a short banner too. Need a goal fast? Tap the team under Quick goal in the Cast panel, then the scorer."],
+  ["Share the stream", "Paste your YouTube or Facebook live link under Watch link and tap Go LIVE. The match page then shows a LIVE badge and the stream, and the SKOR Telegram channel adds a Watch live button to kick-off and goal posts."],
+  ["Basketball", "On the basketball console, tap Cast. The overlay shows the score, quarter, game clock and team fouls, with BONUS when a team reaches the foul limit."],
 ];
 
 export default function SkorCastHelp() {
@@ -32,9 +33,15 @@ export default function SkorCastHelp() {
           </li>
         ))}
       </ol>
+      <h2 className="mt-8 text-xl font-black">Change the look</h2>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-white/75">
+        <li>Organisers set the scorebug position, colour and sponsor rotation once for the whole competition: Competition dashboard, Publicity, Skor Cast (live overlay).</li>
+        <li>For one stream only, add options to the end of the OBS link: <code>&amp;layout=top-center</code> (or top-left, top-right, bottom, bottom-left, bottom-right), <code>&amp;theme=light</code>, <code>&amp;accent=FF8A3B</code>.</li>
+        <li>Free plan: the overlay shows “Powered by SKOR” and up to 2 sponsor logos. The custom branding plan adds your logo and lets you hide the SKOR mark. Sponsor placement shows every sponsor.</li>
+      </ul>
       <h2 className="mt-8 text-xl font-black">Tips for a weak connection</h2>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-white/75">
-        <li>The overlay uses very little data. It updates live and checks again every 30 seconds in case a message was missed.</li>
+        <li>The overlay uses very little data. It updates live. If the live connection drops, a small Reconnecting dot shows in the corner, the last score stays on screen, and it checks every 30 seconds until it is back.</li>
         <li>The clock runs on the streaming computer, so it keeps ticking even if the connection drops for a moment.</li>
         <li>If something looks wrong, right-click the source in OBS and choose Refresh.</li>
       </ul>

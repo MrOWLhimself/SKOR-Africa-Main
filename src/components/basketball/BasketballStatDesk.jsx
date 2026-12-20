@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronRight, Flag, Loader2, Pause, Play, Printer, RotateCcw, Trash2, Undo2, Users, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, Flag, Loader2, Pause, Play, Printer, RotateCcw, Trash2, Tv, Undo2, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { canScoreMatch } from "@/hooks/useCanScoreMatch";
 import { submittedStarters } from "@/lib/submittedLineup";
 import { buildBox, fmtClock, is3x3, minutesRows, periodLabel, shotValues, shotZone } from "@/lib/basketballBox";
 import FibaBoxScore from "@/components/basketball/FibaBoxScore";
+
+const BroadcastPanel = React.lazy(() => import("@/components/matchdesk/BroadcastPanel"));
 
 const LIME = "#BFFE00";
 const uuid = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
@@ -225,6 +227,7 @@ export default function BasketballStatDesk({ matchId, backTo = "/admin/match-des
   const [chart, setChart] = useState(() => { try { return localStorage.getItem("skor-bbx-chart") === "on"; } catch { return false; } });
   const [changeFive, setChangeFive] = useState(null);
   const [showInfo, setShowInfo] = useState(false);
+  const [showCast, setShowCast] = useState(false);
   const lock = useRef(false);
   useEffect(() => { try { localStorage.setItem("skor-bbx-chart", chart ? "on" : "off"); } catch { /* storage unavailable */ } }, [chart]);
 
@@ -376,7 +379,7 @@ export default function BasketballStatDesk({ matchId, backTo = "/admin/match-des
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2">
           <Link to={backTo} className="inline-flex min-h-10 items-center gap-1 text-sm text-white/60"><ArrowLeft className="h-4 w-4" /><span className="hidden sm:inline">Match Desk</span></Link>
           <p className="hidden truncate text-[10px] font-black tracking-[.25em] md:block" style={{ color: LIME }}>SKOR MATCH DESK · BASKETBALL STATS</p>
-          <div className="flex gap-1"><button type="button" onClick={() => setShowInfo(true)} className="min-h-9 whitespace-nowrap rounded-lg border border-white/15 px-2.5 text-xs font-bold text-white/80">Details</button>{[["console", "Console"], ["box", "Box score"], ["log", "Log"]].map(([k, l]) => <button key={k} type="button" onClick={() => setTab(k)} className={`min-h-9 whitespace-nowrap rounded-lg px-2.5 text-xs font-bold ${tab === k ? "bg-white text-black" : "text-white/60"}`}>{l}</button>)}</div>
+          <div className="flex gap-1"><button type="button" onClick={() => setShowCast(true)} className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-[#BFFE00]/40 px-2.5 text-xs font-bold text-[#BFFE00]"><Tv className="h-3.5 w-3.5" />Cast</button><button type="button" onClick={() => setShowInfo(true)} className="min-h-9 whitespace-nowrap rounded-lg border border-white/15 px-2.5 text-xs font-bold text-white/80">Details</button>{[["console", "Console"], ["box", "Box score"], ["log", "Log"]].map(([k, l]) => <button key={k} type="button" onClick={() => setTab(k)} className={`min-h-9 whitespace-nowrap rounded-lg px-2.5 text-xs font-bold ${tab === k ? "bg-white text-black" : "text-white/60"}`}>{l}</button>)}</div>
         </div>
         <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 pb-3">
           {sideBlock("home")}
@@ -458,6 +461,7 @@ export default function BasketballStatDesk({ matchId, backTo = "/admin/match-des
         )}
       </div>
 
+      {showCast && <React.Suspense fallback={null}><BroadcastPanel match={{ ...feed.match, id: matchId }} sport="basketball" onClose={() => setShowCast(false)} /></React.Suspense>}
       {showInfo && <GameInfo feed={feed} players={players} onSaved={apply} onClose={() => setShowInfo(false)} />}
       {changeFive && <Setup feed={feed} players={players} side={changeFive} onSaved={apply} onClose={() => setChangeFive(null)} />}
 
