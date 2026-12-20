@@ -39,3 +39,12 @@ test('delivery retries rate limits and stops permanent failures',()=>{
  assert.equal(deliveryFailure({message:'Forbidden',code:403},1).status,'failed');
  assert.equal(deliveryFailure(new Error('timeout'),5).status,'failed');
 });
+
+test('kick-off and goal posts add a Watch live button only for https stream links', () => {
+ const base={chat_id:'1',title:'Goal',message:'A 1 - 0 B',target_url:'https://skor.africa/match-centre?match=x'};
+ const row=j=>channelPayload(j).reply_markup.inline_keyboard[0];
+ assert.equal(row({...base,kind:'goal'}).length,1);
+ assert.deepEqual(row({...base,kind:'goal',watch_url:'https://youtube.com/live/abc'})[1],{text:'Watch live',url:'https://youtube.com/live/abc'});
+ assert.equal(row({...base,kind:'kickoff',watch_url:'http://insecure.test/live'}).length,1);
+ assert.equal(row({...base,kind:'full_time',watch_url:'https://youtube.com/live/abc'}).length,1);
+});
