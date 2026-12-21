@@ -77,10 +77,15 @@ export default function AdminUsers() {
   const handleInvite = async () => {
     if (!inviteEmail.trim()) return;
     setInviting(true);
-    await skor.users.inviteUser(inviteEmail.trim(), "user");
-    toast({ title: "Invite sent!", description: `An invite has been sent to ${inviteEmail}.` });
-    setInviteEmail("");
-    setInviting(false);
+    try {
+      await skor.users.inviteUser(inviteEmail.trim(), "user");
+      toast({ title: "Invite sent", description: `An invite has been sent to ${inviteEmail}.` });
+      setInviteEmail("");
+    } catch (e) {
+      toast({ title: "Invite failed", description: e?.message || "Could not send the invite", variant: "destructive" });
+    } finally {
+      setInviting(false);
+    }
   };
 
   const filterBySearch = (items, keys) =>

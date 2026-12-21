@@ -2,6 +2,7 @@ import React, { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { skor } from "@/api/skorClient";
 import { useAuth } from "@/lib/AuthContext";
+import { isSuperAdmin } from "@/lib/permissionEngine";
 import { toast } from "sonner";
 import { validateProductionSubdomain, RESERVED_SUBDOMAINS } from "@/lib/subdomainEngine";
 import { Trophy, Shield, Edit2, Copy, ExternalLink, AlertCircle, CheckCircle2, Info } from "lucide-react";
@@ -24,20 +25,15 @@ export default function AdminSubdomains() {
   const { data: competitions = [], isLoading: loadingC } = useQuery({
     queryKey: ["admin-subdomains-competitions"],
     queryFn: () => safe(skor.entities.Competition.list("-created_date", 500), []),
-    enabled: user?.role === "admin" || user?.email === "toyosolaamuludun@gmail.com",
+    enabled: isSuperAdmin(user),
   });
 
   const { data: clubs = [], isLoading: loadingCl } = useQuery({
     queryKey: ["admin-subdomains-clubs"],
     queryFn: () => safe(skor.entities.Club.list("-created_date", 500), []),
-    enabled: user?.role === "admin" || user?.email === "toyosolaamuludun@gmail.com",
+    enabled: isSuperAdmin(user),
   });
 
-  const { data: clubSettings = [] } = useQuery({
-    queryKey: ["admin-subdomains-club-settings"],
-    queryFn: () => safe(skor.entities.ClubSiteSetting.list("-created_date", 500), []),
-    enabled: user?.role === "admin" || user?.email === "toyosolaamuludun@gmail.com",
-  });
 
   const subdomainIndex = useMemo(() => {
     const map = new Map();
@@ -46,21 +42,20 @@ export default function AdminSubdomains() {
       if (s) map.set(s, [...(map.get(s) || []), { type: "competition", id: c.id, name: c.name }]);
     });
     clubs.forEach(cl => {
-      const setting = clubSettings.find(s => s.club_id === cl.id);
-      const s = setting?.subdomain || cl.slug;
+      const s = cl.slug;
       if (s) map.set(s, [...(map.get(s) || []), { type: "club", id: cl.id, name: cl.name }]);
     });
     return map;
-  }, [competitions, clubs, clubSettings]);
+  }, [competitions, clubs]);
 
   const conflicts = useMemo(() =>
     [...subdomainIndex.entries()].filter(([, owners]) => owners.length > 1),
     [subdomainIndex]);
 
   // Early return AFTER all hooks
-  if (user?.role !== "admin" && user?.email !== "toyosolaamuludun@gmail.com") {
+  if (!isSuperAdmin(user)) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex items-center justify-center py-20">
         <p className="text-muted-foreground">Admin access required.</p>
       </div>
     );
@@ -78,16 +73,13 @@ export default function AdminSubdomains() {
 
     try {
       if (editingType === "competition") {
-        await skor.entities.Competition.update(editingId, { subdomain: editValue.trim(), slug: editValue.trim() });
+        // Only the subdomain changes. The public page slug stays, so existing links keep working.
+        await skor.entities.Competition.update(editingId, { subdomain: editValue.trim() });
         qc.invalidateQueries({ queryKey: ["admin-subdomains-competitions"] });
       } else {
-        const setting = clubSettings.find(s => s.club_id === editingId);
-        if (setting) {
-          await skor.entities.ClubSiteSetting.update(setting.id, { subdomain: editValue.trim() });
-        } else {
-          await skor.entities.ClubSiteSetting.create({ club_id: editingId, subdomain: editValue.trim(), is_published: true });
-        }
-        qc.invalidateQueries({ queryKey: ["admin-subdomains-club-settings"] });
+        // Club subdomains follow the club's public slug (clubs have no separate subdomain column).
+        toast.error("Club subdomains follow the club page address. Change it from the club's settings.");
+        return;
       }
       toast.success("Subdomain updated!");
       setEditingId(null);
@@ -147,7 +139,7 @@ export default function AdminSubdomains() {
         </div>
         {!isEditing && (
           <div className="flex gap-1 shrink-0">
-            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => startEdit(item.id, type, subdomain)} title="Edit"><Edit2 className="w-3.5 h-3.5" /></Button>
+            {type === "competition" ? <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => startEdit(item.id, type, subdomain)} title="Edit" aria-label="Edit subdomain"><Edit2 className="w-3.5 h-3.5" /></Button> : <span className="self-center px-1 text-[10px] uppercase tracking-wider text-muted-foreground" title="Follows the club page address">Auto</span>}
             {subdomain && (
               <>
                 <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => copy(`https://${subdomain}.skor.africa`)} title="Copy URL"><Copy className="w-3.5 h-3.5" /></Button>
@@ -161,12 +153,7 @@ export default function AdminSubdomains() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-widest text-primary mb-1">Admin Panel</p>
-        <h1 className="font-heading text-4xl">Subdomain Manager</h1>
-        <p className="text-muted-foreground text-sm mt-1">Manage Competition and Club microsites at *.skor.africa</p>
-      </div>
+    <div className="max-w-4xl space-y-6">
 
       {/* DNS Setup Note */}
       <Card className="border-primary/30 bg-primary/5">
@@ -175,11 +162,11 @@ export default function AdminSubdomains() {
             <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
             <div>
               <p className="font-bold text-sm text-primary mb-2">Wildcard DNS Setup Required</p>
-              <p className="text-sm text-muted-foreground mb-3">Add this single DNS record once — all competition and club microsites will work automatically. Do not point a wildcard CNAME back to itself if your DNS provider reports Error 1001; point it to the canonical hosting target provided by legacy SDK/Vercel/your host:</p>
+              <p className="text-sm text-muted-foreground mb-3">Add this single DNS record once — all competition and club microsites will work automatically. Do not point a wildcard CNAME back to itself if your DNS provider reports Error 1001; point it at the address your hosting provider (Hostinger) gives you:</p>
               <div className="bg-black/40 rounded-lg p-3 font-mono text-xs space-y-1">
                 <p className="text-green-400">Type: CNAME</p>
                 <p className="text-green-400">Name: *</p>
-                <p className="text-green-400">Target: your legacy SDK/Vercel canonical host</p>
+                <p className="text-green-400">Target: the host address from your hosting provider</p>
               </div>
               <p className="text-xs text-muted-foreground mt-2">No DNS record needs to be created per club or competition. The wildcard handles everything.</p>
             </div>
@@ -210,7 +197,7 @@ export default function AdminSubdomains() {
       <div className="grid grid-cols-3 gap-4">
         {[
           { label: "Competitions", value: competitions.filter(c => c.subdomain || c.slug).length, icon: Trophy, total: competitions.length },
-          { label: "Clubs", value: clubSettings.filter(s => s.subdomain).length, icon: Shield, total: clubs.length },
+          { label: "Clubs", value: clubs.filter(c => c.slug).length, icon: Shield, total: clubs.length },
           { label: "Conflicts", value: conflicts.length, icon: AlertCircle },
         ].map(({ label, value, icon: Icon, total }) => (
           <Card key={label}>
@@ -258,8 +245,7 @@ export default function AdminSubdomains() {
             ) : clubs.length === 0 ? (
               <div className="p-8 text-center text-muted-foreground">No clubs yet.</div>
             ) : clubs.map(cl => {
-              const setting = clubSettings.find(s => s.club_id === cl.id);
-              return subRow(cl, "club", setting?.subdomain || cl.slug);
+              return subRow(cl, "club", cl.slug);
             })}
           </CardContent>
         </Card>

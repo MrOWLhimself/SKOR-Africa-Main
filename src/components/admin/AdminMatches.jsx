@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 const STATUS_COLORS = {
   Scheduled: "bg-muted text-muted-foreground",
@@ -30,9 +31,21 @@ export default function AdminMatches() {
   const tournamentMap = Object.fromEntries(tournaments.map(t => [t.id, t.name]));
 
   const handleDelete = async (id) => {
-    if (!confirm("Delete this match?")) return;
-    await skor.entities.Match.delete(id);
-    queryClient.invalidateQueries({ queryKey: ["admin-matches"] });
+    const match = matches.find((m) => m.id === id);
+    const played = ["completed", "finished", "live"].includes(String(match?.status || "").toLowerCase()) || match?.home_score != null;
+    if (played) {
+      // Published results are never removed from here: they feed standings, player records and awards.
+      toast.error("This match has a result. Use Data repair to correct it (every change is logged).");
+      return;
+    }
+    if (!confirm("Delete this unplayed match?")) return;
+    try {
+      await skor.entities.Match.delete(id);
+      queryClient.invalidateQueries({ queryKey: ["admin-matches"] });
+      toast.success("Match deleted");
+    } catch (e) {
+      toast.error(e?.message || "Could not delete the match");
+    }
   };
 
   const filtered = matches.filter(m => {

@@ -1,168 +1,286 @@
-import React, { useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
+import {
+  ArrowUpRight, ChevronDown, LayoutDashboard, Trophy, Users, Newspaper, WalletCards, ServerCog,
+  Search, Menu, X, Shield, Loader2, AlertTriangle,
+} from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
-import { Navigate } from "react-router-dom";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import AdminCommandCenter from "@/components/admin/AdminCommandCenter";
-import AdminTournaments from "@/components/admin/AdminTournaments";
-import AdminUsers from "@/components/admin/AdminUsers";
-import AdminTeams from "@/components/admin/AdminTeams";
-import AdminMatches from "@/components/admin/AdminMatches";
-import AdminPayments from "@/components/admin/AdminPayments";
-import AdminPlayers from "@/components/admin/AdminPlayers";
-import AdminSEO from "@/components/admin/AdminSEO";
-import AdminBlog from "@/components/admin/AdminBlog";
-import AdminNewsletter from "@/components/admin/AdminNewsletter";
-import AdminPaystack from "@/components/admin/AdminPaystack";
-import AdminOrganizerCommissions from "@/components/admin/AdminOrganizerCommissions";
-import AdminSubscriptions from "@/components/admin/AdminSubscriptions";
-import AdminAnalytics from "@/components/admin/AdminAnalytics";
-import AdminMonetization from "@/components/admin/AdminMonetization";
-import AdminAIReports from "@/components/admin/AdminAIReports";
-import AdminSponsorDashboard from "@/components/admin/AdminSponsorDashboard";
-import AdminCommercialAdsConsole from "@/components/admin/AdminCommercialAdsConsole";
-import AdminSquadHealth from "@/components/admin/AdminSquadHealth";
-import AdminVerification from "@/components/admin/AdminVerification";
-import AdminNewsroom from "@/components/admin/AdminNewsroom";
-import AdminRankingsHall from "@/components/admin/AdminRankingsHall";
-import AdminCompetitions from "@/components/admin/AdminCompetitions";
-import AdminClubSync from "@/components/admin/AdminClubSync";
-import AdminSubdomains from "@/pages/AdminSubdomains";
-import AdminPlatformSystemsV40 from "@/components/admin/AdminPlatformSystemsV40";
-import { Shield, Activity, Radio, Trophy, Users, WalletCards, Newspaper, Settings2, BarChart3 } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
 import { isSuperAdmin } from "@/lib/permissionEngine";
+import { ADMIN_GROUPS, ALL_PANELS, resolveAdminTab, searchAdmin } from "@/lib/adminNav";
+import { useAdminOverview, inboxTotal } from "@/lib/adminOverview";
+import { AdminPageHeader } from "@/components/admin/AdminUi";
+
+// Each panel loads only when it is opened, so the control room stays light on phones.
+const PANELS = {
+  overview: React.lazy(() => import("@/components/admin/AdminOverview")),
+  insights: React.lazy(() => import("@/components/admin/AdminCommandCenter")),
+  analytics: React.lazy(() => import("@/components/admin/AdminAnalytics")),
+  tournaments: React.lazy(() => import("@/components/admin/AdminTournaments")),
+  competitions: React.lazy(() => import("@/components/admin/AdminCompetitions")),
+  matches: React.lazy(() => import("@/components/admin/AdminMatches")),
+  teams: React.lazy(() => import("@/components/admin/AdminTeams")),
+  players: React.lazy(() => import("@/components/admin/AdminPlayers")),
+  users: React.lazy(() => import("@/components/admin/AdminUsers")),
+  verification: React.lazy(() => import("@/components/admin/AdminVerification")),
+  squadHealth: React.lazy(() => import("@/components/admin/AdminSquadHealth")),
+  rankingsHall: React.lazy(() => import("@/components/admin/AdminRankingsHall")),
+  clubSync: React.lazy(() => import("@/components/admin/AdminClubSync")),
+  newsroom: React.lazy(() => import("@/components/admin/AdminNewsroom")),
+  aiReports: React.lazy(() => import("@/components/admin/AdminAIReports")),
+  newsletter: React.lazy(() => import("@/components/admin/AdminNewsletter")),
+  seo: React.lazy(() => import("@/components/admin/AdminSEO")),
+  subdomains: React.lazy(() => import("@/pages/AdminSubdomains")),
+  sponsors: React.lazy(() => import("@/components/admin/AdminSponsorsPanel")),
+  monetization: React.lazy(() => import("@/components/admin/AdminMonetization")),
+  subscriptions: React.lazy(() => import("@/components/admin/AdminSubscriptions")),
+  payments: React.lazy(() => import("@/components/admin/AdminPayments")),
+  commissions: React.lazy(() => import("@/components/admin/AdminOrganizerCommissions")),
+  paystack: React.lazy(() => import("@/components/admin/AdminPaystack")),
+  systems: React.lazy(() => import("@/components/admin/AdminPlatformSystemsV40")),
+};
+
+const GROUP_ICONS = { overview: LayoutDashboard, competitions: Trophy, people: Users, content: Newspaper, money: WalletCards, platform: ServerCog };
+
+class PanelBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { error: null }; }
+  static getDerivedStateFromError(error) { return { error }; }
+  componentDidUpdate(prev) { if (prev.panelId !== this.props.panelId && this.state.error) this.setState({ error: null }); }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <div className="rounded-2xl border border-amber-400/30 bg-amber-400/[.04] p-6">
+        <div className="flex items-start gap-3">
+          <AlertTriangle className="mt-0.5 h-5 w-5 text-amber-300" />
+          <div>
+            <p className="font-bold">This panel hit an error</p>
+            <p className="mt-1 text-sm text-muted-foreground">The rest of the control room still works. Reload to try again.</p>
+            <p className="mt-2 break-all font-mono text-xs text-muted-foreground">{String(this.state.error?.message || this.state.error)}</p>
+            <button type="button" onClick={() => window.location.reload()} className="mt-3 rounded-lg border border-border px-3 py-1.5 text-sm font-bold hover:border-primary/50">Reload</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+}
+
+function PanelFallback() {
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-card" />)}</div>
+      <div className="flex h-64 items-center justify-center rounded-2xl bg-card text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /></div>
+    </div>
+  );
+}
+
+function Badge({ n, tone = "amber" }) {
+  if (!n) return null;
+  return <span className={`ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-black tabular-nums ${tone === "amber" ? "bg-amber-400/20 text-amber-200" : "bg-primary/20 text-primary"}`}>{n > 99 ? "99+" : n}</span>;
+}
+
+function AdminNav({ active, onPick, inbox, onClose }) {
+  const [query, setQuery] = useState("");
+  const [openTools, setOpenTools] = useState(() => ({ [ALL_PANELS.find((p) => p.id === active)?.group]: true }));
+  const inputRef = useRef(null);
+  const results = useMemo(() => searchAdmin(query), [query]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "/" && !/input|textarea|select/i.test(document.activeElement?.tagName || "")) { e.preventDefault(); inputRef.current?.focus(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const pick = (id) => { onPick(id); setQuery(""); onClose?.(); };
+
+  return (
+    <nav aria-label="Admin sections" className="flex h-full flex-col">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <input
+          ref={inputRef}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setQuery("");
+            if (e.key === "Enter" && results[0]) {
+              if (results[0].type === "panel") pick(results[0].id); else { window.location.assign(results[0].to); }
+            }
+          }}
+          placeholder="Search admin…"
+          aria-label="Search admin sections and tools"
+          className="h-10 w-full rounded-xl border border-border/60 bg-background/60 pl-9 pr-9 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/50"
+        />
+        <kbd className="absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border/60 px-1.5 text-[10px] text-muted-foreground lg:block">/</kbd>
+      </div>
+
+      {query ? (
+        <div className="mt-3 space-y-0.5">
+          {results.length === 0 && <p className="px-3 py-6 text-center text-sm text-muted-foreground">No match for “{query}”.</p>}
+          {results.map((r) => r.type === "panel" ? (
+            <button key={`p-${r.id}`} type="button" onClick={() => pick(r.id)} className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-secondary/60">
+              <span className="text-sm font-semibold">{r.label}</span>
+              <span className="text-[11px] text-muted-foreground">{r.groupLabel}</span>
+            </button>
+          ) : (
+            <Link key={`t-${r.to}`} to={r.to} onClick={onClose} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 hover:bg-secondary/60">
+              <span className="flex-1"><span className="block text-sm font-semibold">{r.label}</span><span className="text-[11px] text-muted-foreground">{r.groupLabel} · opens page</span></span>
+              <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-4 space-y-5 overflow-y-auto pb-6 pr-1">
+          {ADMIN_GROUPS.map((g) => {
+            const Icon = GROUP_ICONS[g.id] || LayoutDashboard;
+            const toolCount = g.tools.reduce((s, t) => s + (t.inbox ? Number(inbox?.[t.inbox] || 0) : 0), 0);
+            return (
+              <div key={g.id}>
+                <p className="mb-1.5 flex items-center gap-2 px-3 text-[10px] font-black uppercase tracking-[.18em] text-muted-foreground"><Icon className="h-3.5 w-3.5" />{g.label}</p>
+                <ul className="space-y-0.5">
+                  {g.panels.map((p) => {
+                    const on = p.id === active;
+                    const count = p.id === "overview" ? inboxTotal(inbox) : p.id === "teams" ? Number(inbox?.teams_pending || 0) : p.id === "verification" ? Number(inbox?.club_claims || 0) + Number(inbox?.verification_requests || 0) : 0;
+                    return (
+                      <li key={p.id}>
+                        <button
+                          type="button"
+                          onClick={() => pick(p.id)}
+                          aria-current={on ? "page" : undefined}
+                          className={`relative flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${on ? "bg-primary/10 font-bold text-foreground" : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground"}`}
+                        >
+                          {on && <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r bg-primary" />}
+                          <span className="truncate">{p.label}</span>
+                          <Badge n={count} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {g.tools.length > 0 && (
+                  <div className="mt-1">
+                    <button type="button" onClick={() => setOpenTools((o) => ({ ...o, [g.id]: !o[g.id] }))} aria-expanded={!!openTools[g.id]} className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground">
+                      <ChevronDown className={`h-3.5 w-3.5 transition-transform ${openTools[g.id] ? "" : "-rotate-90"}`} />
+                      {g.tools.length} more tools
+                      <Badge n={toolCount} />
+                    </button>
+                    {openTools[g.id] && (
+                      <ul className="ml-4 space-y-0.5 border-l border-border/50 pl-2">
+                        {g.tools.map((t) => (
+                          <li key={t.to}>
+                            <Link to={t.to} onClick={onClose} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-secondary/50 hover:text-foreground">
+                              <span className="truncate">{t.label}</span>
+                              <Badge n={t.inbox ? Number(inbox?.[t.inbox] || 0) : 0} />
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </nav>
+  );
+}
 
 export default function Admin() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [eventSubTab, setEventSubTab] = useState("tournament");
-  const activeAdminTab = searchParams.get("tab") || "command";
-  const setAdminTab = (value) => {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const active = resolveAdminTab(searchParams.get("tab"));
+  const panel = ALL_PANELS.find((p) => p.id === active) || ALL_PANELS[0];
+  const group = ADMIN_GROUPS.find((g) => g.id === panel.group);
+  const allowed = !user || isSuperAdmin(user);
+  const { data: overview } = useAdminOverview({ enabled: Boolean(user) && allowed });
+  const inbox = overview?.inbox || {};
+  const Panel = PANELS[active] || PANELS.overview;
+
+  const setTab = (id) => {
     const next = new URLSearchParams(searchParams);
-    if (value === "command") next.delete("tab"); else next.set("tab", value);
-    setSearchParams(next, { replace: true });
+    if (id === "overview") next.delete("tab"); else next.set("tab", id);
+    setSearchParams(next, { replace: false });
+    window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
   };
 
-  // Proper role-based guard — not hardcoded to one email
-  if (user && !isSuperAdmin(user)) {
-    return <Navigate to="/dashboard" replace />;
-  }
+  useEffect(() => { document.title = `${panel.label} · SKOR Admin`; }, [panel.label]);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => { if (e.key === "Escape") setMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
+  }, [menuOpen]);
+
+  if (user && !allowed) return <Navigate to="/dashboard" replace />;
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_12%_0%,rgba(191,254,0,.08),transparent_25%),radial-gradient(circle_at_90%_10%,rgba(59,130,246,.08),transparent_22%)]">
-    <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 py-7">
-      <div className="mb-6 overflow-hidden rounded-3xl border border-primary/20 bg-[#090d0a] p-6 sm:p-8 relative">
-        <div className="absolute right-8 top-7 hidden lg:flex gap-2"><span className="inline-flex items-center gap-2 rounded-full border border-green-400/20 bg-green-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-green-300"><span className="h-1.5 w-1.5 rounded-full bg-green-300 animate-pulse"/> Platform live</span><span className="rounded-full border border-white/10 px-3 py-1 text-[10px] uppercase tracking-widest text-white/45">Master access</span></div>
-        <div className="relative flex items-start gap-4"><div className="p-3 rounded-2xl bg-primary text-black"><Shield className="w-6 h-6" /></div><div><p className="text-[10px] font-black uppercase tracking-[.24em] text-primary">SKOR control room</p><h1 className="mt-1 font-heading text-4xl sm:text-6xl leading-none">MASTER ADMIN</h1><p className="mt-2 text-sm text-muted-foreground max-w-2xl">Operate competitions, users, money, media, clubs and platform systems from one sports command centre.</p></div></div>
-        <div className="relative mt-6 grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-9">{[["Command","command",Radio],["Analytics","analytics",BarChart3],["Events","events",Trophy],["Teams","teams",Users],["Players","players",Users],["Payments","payments",WalletCards],["Newsroom","newsroom",Newspaper],["Systems","systems",Settings2],["Health","squadHealth",Activity]].map(([label,value,Icon])=><button key={value} onClick={()=>setAdminTab(value)} className={`rounded-xl border px-3 py-3 text-left transition ${activeAdminTab===value?'border-primary bg-primary text-black':'border-white/10 bg-white/[.03] text-white/65 hover:border-primary/30'}`}><Icon className="h-4 w-4"/><p className="mt-2 text-xs font-black">{label}</p></button>)}</div>
+    <div className="min-h-screen bg-background">
+      {/* Phone / tablet bar */}
+      <div className="sticky top-16 z-30 flex items-center gap-2 border-b border-border/60 bg-background/95 px-4 py-2.5 backdrop-blur lg:hidden">
+        <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open admin menu" className="flex h-10 w-10 items-center justify-center rounded-xl border border-border/60">
+          <Menu className="h-5 w-5" />
+        </button>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-black uppercase tracking-[.18em] text-primary">{group?.label}</p>
+          <p className="truncate text-sm font-bold">{panel.label}</p>
+        </div>
+        {inboxTotal(inbox) > 0 && <button type="button" onClick={() => setTab("overview")} className="rounded-full bg-amber-400/20 px-2.5 py-1 text-xs font-black text-amber-200">{inboxTotal(inbox)} waiting</button>}
       </div>
 
-      <Tabs value={activeAdminTab} onValueChange={setAdminTab}>
-        <div className="mb-6 overflow-x-auto rounded-2xl border border-border/60 bg-card/70 p-2"><TabsList className="bg-transparent flex-nowrap h-auto gap-1 w-max min-w-full justify-start">
-          <TabsTrigger value="command" className="text-primary font-bold">🎯 Command Centre</TabsTrigger>
-          <TabsTrigger value="systems" className="text-primary font-bold">Platform Systems</TabsTrigger>
-          <TabsTrigger value="analytics" className="text-primary font-bold">📊 Analytics</TabsTrigger>
-          <TabsTrigger value="events">Events</TabsTrigger>
-          <TabsTrigger value="teams">Teams</TabsTrigger>
-          <TabsTrigger value="players">Players</TabsTrigger>
-          <TabsTrigger value="matches">Matches</TabsTrigger>
-          <TabsTrigger value="payments">Payments</TabsTrigger>
-          <TabsTrigger value="users">Users</TabsTrigger>
-          <TabsTrigger value="sponsors">Sponsors</TabsTrigger>
-          <TabsTrigger value="verification">Verification</TabsTrigger>
-          <TabsTrigger value="newsroom">Newsroom</TabsTrigger>
-          <TabsTrigger value="rankingsHall">Rankings / HOF</TabsTrigger>
-          <TabsTrigger value="aiReports" className="text-primary font-bold">AI Reports</TabsTrigger>
-          <TabsTrigger value="monetization" className="text-yellow-400 font-bold">💰 Monetization</TabsTrigger>
-          <TabsTrigger value="clubSync" className="text-blue-400 font-bold">🔄 Club Sync</TabsTrigger>
-          <TabsTrigger value="subdomains">Subdomains</TabsTrigger>
-          <TabsTrigger value="seo">SEO</TabsTrigger>
-          <TabsTrigger value="blog">Blog</TabsTrigger>
-          <TabsTrigger value="newsletter" className="text-blue-400 font-bold">📧 Newsletter</TabsTrigger>
-          <TabsTrigger value="paystack">Paystack</TabsTrigger>
-          <TabsTrigger value="commissions">Commissions</TabsTrigger>
-          <TabsTrigger value="subscriptions">Subscriptions</TabsTrigger>
-          <TabsTrigger value="squadHealth">Squad System</TabsTrigger>
-        </TabsList></div>
-        <div className="mb-5 flex flex-wrap gap-2 rounded-2xl border border-border/50 bg-card/40 p-3">
-          {[['Competition Registry','/admin/competition-registry'],['Competition Sync','/admin/competition-sync'],['Social Metadata','/admin/social-metadata'],['Sport Engines','/admin/sport-engines'],['Club OS','/club-os'],['Player Claims','/admin/player-claims'],['Partner Growth','/partner-growth'],['Production & Security','/production-security'],['Data Consistency','/admin/data-consistency'],['Integrity & Operations','/admin/integrity-operations'],['System Health','/admin/system-health'],['Club Commercial','/admin/club-commercial'],['Match Desk','/admin/match-desk'],['Match Desk Analysts','/admin/match-analysts'],['Referee Associations','/admin/associations'],['Competition Leads','/admin/competition-leads']].map(([label,path]) => (
-            <Link key={path} to={path} className="inline-flex items-center gap-2 rounded-lg border border-primary/25 px-3 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary/10">{label} →</Link>
-          ))}
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin menu">
+          <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/70" onClick={() => setMenuOpen(false)} />
+          <div className="absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col border-r border-border bg-background p-4">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-black"><Shield className="h-4 w-4" /></span><span className="font-heading text-xl">Control room</span></div>
+              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="flex h-9 w-9 items-center justify-center rounded-lg border border-border/60"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="min-h-0 flex-1"><AdminNav active={active} onPick={setTab} inbox={inbox} onClose={() => setMenuOpen(false)} /></div>
+          </div>
         </div>
+      )}
 
-        {/* ── Centralised Command Centre ── */}
-        <TabsContent value="command"><AdminCommandCenter /></TabsContent>
+      <div className="mx-auto grid max-w-[1600px] lg:grid-cols-[272px_minmax(0,1fr)]">
+        <aside className="hidden border-r border-border/50 lg:block">
+          <div className="sticky top-16 flex h-[calc(100dvh-4rem)] flex-col px-4 py-6">
+            <div className="mb-5 flex items-center gap-3 px-1">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-black"><Shield className="h-5 w-5" /></span>
+              <div className="min-w-0">
+                <p className="font-heading text-xl leading-none">Control room</p>
+                <p className="mt-1 truncate text-[11px] text-muted-foreground">SKOR Africa · {String(user?.role || "admin").replace(/_/g, " ")}</p>
+              </div>
+            </div>
+            <div className="min-h-0 flex-1"><AdminNav active={active} onPick={setTab} inbox={inbox} /></div>
+          </div>
+        </aside>
 
-        <TabsContent value="systems"><AdminPlatformSystemsV40 /></TabsContent>
-
-        {/* ── Analytics ── */}
-        <TabsContent value="analytics"><AdminAnalytics /></TabsContent>
-
-        {/* ── Events (Tournaments + Competitions) ── */}
-        <TabsContent value="events">
-          <div className="space-y-4">
-            <div className="flex gap-2 border-b border-border">
-              {[["tournament", "Tournaments"], ["competition", "Competitions"]].map(([val, label]) => (
-                <button
-                  key={val}
-                  onClick={() => setEventSubTab(val)}
-                  className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 ${
-                    eventSubTab === val ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {label}
-                </button>
+        <main className="min-w-0 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+          <AdminPageHeader eyebrow={active === "overview" ? "SKOR control room" : group?.label} title={panel.label} description={panel.description} />
+          {group && group.tools.length > 0 && active !== "overview" && (
+            <div className="-mx-4 mt-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+              <span className="shrink-0 text-[10px] font-black uppercase tracking-[.18em] text-muted-foreground">Related</span>
+              {group.tools.map((t) => (
+                <Link key={t.to} to={t.to} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border/60 px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground">
+                  {t.label}
+                  {t.inbox && Number(inbox?.[t.inbox] || 0) > 0 ? <span className="rounded-full bg-amber-400/20 px-1.5 text-[10px] font-black text-amber-200">{inbox[t.inbox]}</span> : <ArrowUpRight className="h-3 w-3" />}
+                </Link>
               ))}
             </div>
-            {eventSubTab === "tournament" && <AdminTournaments />}
-            {eventSubTab === "competition" && <AdminCompetitions />}
+          )}
+          <div className="mt-6">
+            <PanelBoundary panelId={active}>
+              <Suspense fallback={<PanelFallback />}>
+                <Panel />
+              </Suspense>
+            </PanelBoundary>
           </div>
-        </TabsContent>
-
-        <TabsContent value="teams"><AdminTeams /></TabsContent>
-        <TabsContent value="players"><AdminPlayers /></TabsContent>
-        <TabsContent value="matches"><AdminMatches /></TabsContent>
-        <TabsContent value="payments"><AdminPayments /></TabsContent>
-        <TabsContent value="users"><AdminUsers /></TabsContent>
-        <TabsContent value="sponsors">
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 flex items-center justify-between">
-              <div>
-                <p className="font-bold text-sm">Sponsor Login Portal</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Sponsors access their branded dashboard at <code className="text-primary">/sponsor-portal</code> using their contact email</p>
-              </div>
-              <a href="/sponsor-portal" target="_blank" rel="noopener noreferrer"
-                className="shrink-0 text-xs font-bold text-primary border border-primary/40 rounded-lg px-3 py-1.5 hover:bg-primary/10 transition-colors">
-                Open Portal →
-              </a>
-            </div>
-            <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 flex items-center justify-between">
-              <div>
-                <p className="font-bold text-sm">SKOR News ads</p>
-                <p className="text-xs text-muted-foreground mt-0.5">AdSense units per slot, ads.txt, the delivery report and CSV export</p>
-              </div>
-              <Link to="/admin/ads" className="shrink-0 text-xs font-bold text-primary border border-primary/40 rounded-lg px-3 py-1.5 hover:bg-primary/10 transition-colors">Open ads manager →</Link>
-            </div>
-            <AdminCommercialAdsConsole />
-            <AdminSponsorDashboard />
-          </div>
-        </TabsContent>
-        <TabsContent value="verification"><AdminVerification /></TabsContent>
-        <TabsContent value="newsroom"><AdminNewsroom /></TabsContent>
-        <TabsContent value="rankingsHall"><AdminRankingsHall /></TabsContent>
-        <TabsContent value="aiReports"><AdminAIReports /></TabsContent>
-        <TabsContent value="monetization"><AdminMonetization /></TabsContent>
-        <TabsContent value="clubSync"><AdminClubSync /></TabsContent>
-        <TabsContent value="subdomains"><AdminSubdomains /></TabsContent>
-        <TabsContent value="seo"><AdminSEO /></TabsContent>
-        <TabsContent value="blog"><AdminBlog /></TabsContent>
-        <TabsContent value="newsletter"><AdminNewsletter /></TabsContent>
-        <TabsContent value="paystack"><AdminPaystack /></TabsContent>
-        <TabsContent value="commissions"><AdminOrganizerCommissions /></TabsContent>
-        <TabsContent value="subscriptions"><AdminSubscriptions /></TabsContent>
-        <TabsContent value="squadHealth"><AdminSquadHealth /></TabsContent>
-      </Tabs>
-    </div>
+        </main>
+      </div>
     </div>
   );
 }

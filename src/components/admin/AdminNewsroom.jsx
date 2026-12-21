@@ -1,26 +1,81 @@
 import React, { useMemo } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { skor } from "@/api/skorClient";
-import { Badge } from "@/components/ui/badge";
-import { Newspaper, Eye, Share2, FileText } from "lucide-react";
+import { Newspaper, Eye, Share2, FileText, PenLine, ArrowUpRight } from "lucide-react";
+import { AdminStat, AdminCard, AdminEmpty } from "@/components/admin/AdminUi";
 
-const Card = ({ label, value, icon: Icon }) => <div className="rounded-xl border border-border/50 bg-card p-4"><div className="flex justify-between mb-2"><p className="text-xs uppercase text-muted-foreground">{label}</p>{Icon && <Icon className="w-4 h-4 text-primary" />}</div><p className="font-heading text-3xl">{Number(value || 0).toLocaleString()}</p></div>;
-
+// Newsroom summary for the admin home. Posts carry their own view_count and
+// share_count, so no page-view rows are downloaded here.
 export default function AdminNewsroom() {
-  const { data: posts = [] } = useQuery({ queryKey: ["newsroom-posts"], queryFn: () => skor.entities.BlogPost.list("-created_date", 1000).catch(() => []) });
-  const { data: reports = [] } = useQuery({ queryKey: ["newsroom-ai-reports"], queryFn: () => skor.entities.AIReport.list("-created_date", 1000).catch(() => []) });
-  const { data: pageViews = [] } = useQuery({ queryKey: ["newsroom-pageviews"], queryFn: () => skor.entities.PageView.list("-created_date", 10000).catch(() => []) });
-  const { data: events = [] } = useQuery({ queryKey: ["newsroom-events"], queryFn: () => skor.entities.AnalyticsEvent.list("-created_at", 10000).catch(() => []) });
+  const { data: posts = [], isLoading } = useQuery({
+    queryKey: ["admin-newsroom-summary"],
+    queryFn: async () => {
+      const { data, error } = await skor.supabase
+        .from("blog_posts")
+        .select("id,title,slug,status,category,newsroom_section,view_count,share_count,published_at,created_at,review_flag")
+        .order("created_at", { ascending: false })
+        .limit(1000);
+      if (error) throw error;
+      return data || [];
+    },
+    staleTime: 120000,
+  });
 
-  const blogViews = pageViews.filter((v) => (v.page_path || v.page || "").includes("/news"));
-  const shares = events.filter((e) => e.event_type === "share" && (e.page_path || "").includes("/news"));
-  const byCategory = useMemo(() => posts.reduce((acc, p) => { const key = p.category || "Uncategorized"; acc[key] = (acc[key] || 0) + 1; return acc; }, {}), [posts]);
-  const topPosts = Object.entries(blogViews.reduce((acc, v) => { const key = v.page_path || v.page || "/news"; acc[key] = (acc[key] || 0) + 1; return acc; }, {})).map(([page, views]) => ({ page, views })).sort((a, b) => b.views - a.views).slice(0, 10);
+  const stats = useMemo(() => {
+    const published = posts.filter((p) => String(p.status).toLowerCase() === "published");
+    const weekAgo = Date.now() - 7 * 864e5;
+    return {
+      published: published.length,
+      drafts: posts.filter((p) => String(p.status).toLowerCase() === "draft").length,
+      week: published.filter((p) => new Date(p.published_at || p.created_at).getTime() > weekAgo).length,
+      views: published.reduce((s, p) => s + (Number(p.view_count) || 0), 0),
+      shares: published.reduce((s, p) => s + (Number(p.share_count) || 0), 0),
+      top: [...published].sort((a, b) => (Number(b.view_count) || 0) - (Number(a.view_count) || 0)).slice(0, 10),
+      sections: Object.entries(published.reduce((acc, p) => {
+        const k = p.newsroom_section || p.category || "Other";
+        acc[k] = (acc[k] || 0) + 1;
+        return acc;
+      }, {})).sort((a, b) => b[1] - a[1]),
+    };
+  }, [posts]);
 
-  return <div className="space-y-6">
-    <div><h2 className="font-heading text-2xl flex items-center gap-2"><Newspaper className="w-6 h-6 text-primary" /> Skôr Newsroom Upgrade</h2><p className="text-sm text-muted-foreground">Control the sports media layer: blog posts, AI reports, article views, shares, and publishing pipeline.</p></div>
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3"><Card label="Posts" value={posts.length} icon={Newspaper} /><Card label="Published" value={posts.filter((p) => p.status === "Published").length} icon={FileText} /><Card label="Blog Views" value={blogViews.length} icon={Eye} /><Card label="Shares" value={shares.length} icon={Share2} /></div>
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6"><div className="rounded-xl border border-border/50 bg-card p-5"><h3 className="font-heading text-xl mb-3">Content Categories</h3><div className="flex flex-wrap gap-2">{Object.entries(byCategory).map(([cat, count]) => <Badge key={cat} variant="outline">{cat}: {count}</Badge>)}{Object.keys(byCategory).length === 0 && <p className="text-sm text-muted-foreground">No content yet.</p>}</div></div><div className="rounded-xl border border-border/50 bg-card p-5"><h3 className="font-heading text-xl mb-3">AI Report Pipeline</h3><p className="text-sm text-muted-foreground">Drafts: {reports.filter((r) => r.status === "draft").length}</p><p className="text-sm text-muted-foreground">Published: {reports.filter((r) => r.status === "published").length}</p></div></div>
-    <div className="rounded-xl border border-border/50 bg-card overflow-hidden"><div className="p-4 border-b border-border/50"><h3 className="font-heading text-xl">Top News Pages</h3></div><table className="w-full text-sm"><thead className="bg-secondary text-muted-foreground"><tr><th className="p-3 text-left">Page</th><th className="p-3 text-right">Views</th></tr></thead><tbody>{topPosts.map((p) => <tr key={p.page} className="border-t border-border/40"><td className="p-3">{p.page}</td><td className="p-3 text-right">{p.views}</td></tr>)}{topPosts.length === 0 && <tr><td colSpan="2" className="p-8 text-center text-muted-foreground">No blog traffic yet.</td></tr>}</tbody></table></div>
-  </div>;
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <AdminStat label="Published" value={stats.published} hint={`${stats.week} this week`} icon={Newspaper} loading={isLoading} />
+        <AdminStat label="Drafts" value={stats.drafts} hint="Waiting to publish" icon={PenLine} loading={isLoading} />
+        <AdminStat label="Article views" value={stats.views} hint="All published stories" icon={Eye} loading={isLoading} />
+        <AdminStat label="Shares" value={stats.shares} hint="Share button taps" icon={Share2} loading={isLoading} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+        <AdminCard title="Most read" action={<Link to="/admin/newsroom" className="inline-flex items-center gap-1 text-xs font-bold text-primary">Open Newsroom <ArrowUpRight className="h-3.5 w-3.5" /></Link>} padded={false}>
+          {stats.top.length === 0 ? <AdminEmpty icon={FileText} text="No published stories yet." /> : (
+            <ol className="divide-y divide-border/50">
+              {stats.top.map((p, i) => (
+                <li key={p.id} className="flex items-center gap-3 px-4 py-3">
+                  <span className="w-5 text-right font-heading text-lg text-muted-foreground">{i + 1}</span>
+                  <a href={`/news/${p.slug}`} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-sm font-semibold hover:text-primary">{p.title}</a>
+                  <span className="shrink-0 tabular-nums text-xs text-muted-foreground">{Number(p.view_count || 0).toLocaleString()} views</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </AdminCard>
+        <AdminCard title="By section">
+          {stats.sections.length === 0 ? <AdminEmpty text="No sections yet." /> : (
+            <div className="space-y-2.5">
+              {stats.sections.slice(0, 10).map(([name, count]) => (
+                <div key={name}>
+                  <div className="mb-1 flex justify-between text-xs"><span className="font-semibold capitalize">{String(name).replace(/_/g, " ")}</span><span className="tabular-nums text-muted-foreground">{count}</span></div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(4, (count / stats.sections[0][1]) * 100)}%` }} /></div>
+                </div>
+              ))}
+            </div>
+          )}
+        </AdminCard>
+      </div>
+    </div>
+  );
 }

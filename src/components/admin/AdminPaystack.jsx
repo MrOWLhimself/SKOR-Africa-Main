@@ -81,11 +81,6 @@ export default function AdminPaystack() {
 
   return (
     <div className="space-y-8 max-w-2xl">
-      <div>
-        <h2 className="font-heading text-3xl mb-1">PAYSTACK SETUP</h2>
-        <p className="text-muted-foreground text-sm">Configure Paystack to collect registration fees from teams.</p>
-      </div>
-
       {/* Step 1 — Secret Key */}
       <div className="rounded-xl border border-border bg-card p-5 space-y-4">
         <div className="flex items-center gap-2">

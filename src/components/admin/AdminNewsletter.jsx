@@ -50,10 +50,10 @@ function EmailLogRow({ log }) {
     <>
       <tr className="hover:bg-secondary/20 transition-colors cursor-pointer" onClick={() => setExpanded(v => !v)}>
         <td className="px-4 py-3">
-          <p className="text-xs font-mono">{log.recipient_email}</p>
+          <p className="text-xs font-mono">{log.recipient_email || log.to_email}</p>
         </td>
         <td className="px-4 py-3 hidden md:table-cell">
-          <Badge variant="outline" className="text-xs capitalize">{(log.notification_type || "").replace(/_/g, " ")}</Badge>
+          <Badge variant="outline" className="text-xs capitalize">{(log.category || log.template_key || "").replace(/_/g, " ")}</Badge>
         </td>
         <td className="px-4 py-3 max-w-xs truncate text-xs text-muted-foreground hidden sm:table-cell">{log.subject}</td>
         <td className="px-4 py-3">
@@ -75,10 +75,10 @@ function EmailLogRow({ log }) {
       {expanded && (
         <tr>
           <td colSpan={7} className="px-4 py-3 bg-secondary/10 border-b border-border/30">
-            {log.html_body ? (
+            {log.body ? (
               <div className="rounded-lg border border-border/40 overflow-hidden max-h-64 overflow-y-auto">
                 <iframe
-                  srcDoc={log.html_body}
+                  srcDoc={log.body}
                   title="Email preview"
                   className="w-full h-64 bg-white"
                   sandbox="allow-same-origin"
@@ -111,13 +111,13 @@ function EmailLogsTab() {
     queryFn: () => skor.entities.EmailNotification.list("-created_date", 1000),
   });
 
-  const types = useMemo(() => [...new Set(logs.map(l => l.notification_type).filter(Boolean))], [logs]);
+  const types = useMemo(() => [...new Set(logs.map(l => l.category || l.template_key).filter(Boolean))], [logs]);
 
   const filtered = useMemo(() =>
     logs.filter(l => {
-      const matchType = typeFilter === "all" || l.notification_type === typeFilter;
+      const matchType = typeFilter === "all" || (l.category || l.template_key) === typeFilter;
       const matchStatus = statusFilter === "all" || l.status === statusFilter;
-      const matchSearch = !search || l.recipient_email?.toLowerCase().includes(search.toLowerCase()) || l.subject?.toLowerCase().includes(search.toLowerCase());
+      const matchSearch = !search || (l.recipient_email || l.to_email || "").toLowerCase().includes(search.toLowerCase()) || l.subject?.toLowerCase().includes(search.toLowerCase());
       return matchType && matchStatus && matchSearch;
     }),
     [logs, typeFilter, statusFilter, search]
@@ -307,16 +307,19 @@ export default function AdminNewsletter() {
     setSentCount(null);
     const campaignId = `campaign_${Date.now()}`;
     let sent = 0;
+    let failed = 0;
     for (const r of audienceEmails) {
+      let notifId = null;
       try {
         // Log before send
-        let notifId = null;
         try {
           const notif = await skor.entities.EmailNotification.create({
             recipient_email: r.email,
-            notification_type: "newsletter",
+            to_email: r.email,
+            category: "newsletter",
+            template_key: "admin_newsletter",
             subject: emailForm.subject,
-            html_body: emailForm.body.slice(0, 5000),
+            body: emailForm.body.slice(0, 5000),
             status: "pending",
             campaign_id: campaignId,
             segment: selectedSegment,
@@ -328,11 +331,12 @@ export default function AdminNewsletter() {
         if (notifId) await skor.entities.EmailNotification.update(notifId, { status: "sent", sent_at: new Date().toISOString() }).catch(() => {});
         sent++;
       } catch (err) {
-        // log failure but continue
+        failed++;
+        if (notifId) await skor.entities.EmailNotification.update(notifId, { status: "failed", error: String(err?.message || err).slice(0, 500) }).catch(() => {});
       }
     }
     setSentCount(sent);
-    toast({ title: "✅ Campaign Sent!", description: `Sent to ${sent} recipients.` });
+    toast({ title: failed ? "Campaign finished with errors" : "Campaign sent", description: failed ? `Sent to ${sent}. ${failed} failed (see the email log).` : `Sent to ${sent} recipients.` });
     setSending(false);
     setComposing(false);
     setEmailForm({ subject: "", body: "" });

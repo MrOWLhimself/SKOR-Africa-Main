@@ -7,10 +7,11 @@ import {
   Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend,
 } from "recharts";
 import {
-  Activity, BarChart2, Clock, Eye, Globe, MousePointerClick,
+  Activity, Clock, Eye, Globe, MousePointerClick,
   Repeat, TrendingUp, Users, Download, RefreshCcw, Bug,
 } from "lucide-react";
 import { todayKey, secondsToReadable } from "@/utils/analytics";
+import { useAdminOverview } from "@/lib/adminOverview";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const ACCENT = "#BFFE00";
@@ -122,45 +123,18 @@ export default function AdminAnalytics() {
     refetchInterval: tab === "realtime" ? 30000 : false,
   });
 
+  const { data: overview } = useAdminOverview();
   const { data: allTournaments = [] } = useQuery({
     queryKey: ["admin-tournaments-v2"],
-    queryFn: () => skor.entities.Tournament.list("-created_date", 5000).catch(() => []),
+    queryFn: () => skor.entities.Tournament.list("-created_date", 1000).catch(() => []),
     staleTime: 300000,
-  });
-  const { data: allCompetitions = [] } = useQuery({
-    queryKey: ["admin-competitions-v2"],
-    queryFn: () => skor.entities.Competition.list("-created_date", 2000).catch(() => []),
-    staleTime: 300000,
+    enabled: tab === "platform",
   });
   const { data: allTeams = [] } = useQuery({
     queryKey: ["admin-teams-v2"],
-    queryFn: () => skor.entities.Team.list("-created_date", 10000).catch(() => []),
+    queryFn: () => skor.entities.Team.list("-created_date", 5000).catch(() => []),
     staleTime: 300000,
-  });
-  const { data: allPlayers = [] } = useQuery({
-    queryKey: ["admin-players-v2"],
-    queryFn: () => skor.entities.TournamentPlayer.list("-created_date", 10000).catch(() => []),
-    staleTime: 300000,
-  });
-  const { data: allMatches = [] } = useQuery({
-    queryKey: ["admin-matches-v2"],
-    queryFn: () => skor.entities.Match.list("-created_date", 10000).catch(() => []),
-    staleTime: 300000,
-  });
-  const { data: allProfiles = [] } = useQuery({
-    queryKey: ["admin-profiles-v2"],
-    queryFn: () => skor.entities.PlayerProfile.list("-created_date", 5000).catch(() => []),
-    staleTime: 300000,
-  });
-  const { data: allClubs = [] } = useQuery({
-    queryKey: ["admin-clubs-v2"],
-    queryFn: () => skor.entities.Club.list("-created_date", 2000).catch(() => []),
-    staleTime: 300000,
-  });
-  const { data: allPayments = [] } = useQuery({
-    queryKey: ["admin-payments-v2"],
-    queryFn: () => skor.entities.PaymentRecord.list("-created_date", 5000).catch(() => []),
-    staleTime: 300000,
+    enabled: tab === "platform",
   });
 
   const today = todayKey();
@@ -197,10 +171,9 @@ export default function AdminAnalytics() {
   }));
 
   // Platform stats
-  const liveMatches = allMatches.filter(m => m.status === "Live").length;
-  const completedMatches = allMatches.filter(m => m.status === "Completed").length;
-  const successPayments = allPayments.filter(p => p.status === "Success");
-  const totalRevenue = successPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
+  const totals = overview?.totals || {};
+  const liveMatches = Number(totals.matches_live || 0);
+  const fmt = (n) => Number(n || 0).toLocaleString();
 
   const TABS = [
     { id: "overview", label: "Overview" },
@@ -224,19 +197,16 @@ export default function AdminAnalytics() {
       {/* Top bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-heading text-3xl flex items-center gap-2">
-            <BarChart2 className="w-7 h-7 text-primary" /> ANALYTICS
-          </h2>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-xs text-muted-foreground">
             Source: server-aggregated PageView data · {totalViews.toLocaleString()} total records
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {/* Date range picker */}
-          <div className="flex gap-1 bg-secondary rounded-lg p-1">
+          <div className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-secondary p-1">
             {DATE_RANGES.map((r, i) => (
               <button key={r.label} onClick={() => setRangeIdx(i)}
-                className={`px-3 py-1.5 rounded-md text-xs font-bold transition-colors ${rangeIdx === i ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+                className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-md text-xs font-bold transition-colors ${rangeIdx === i ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
                 {r.label}
               </button>
             ))}
@@ -476,21 +446,16 @@ export default function AdminAnalytics() {
         <div className="space-y-6">
           <SectionHeader title="PLATFORM OVERVIEW" sub="All-time entity counts" />
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <KPI label="Tournaments" value={allTournaments.length}
-              sub={`${allTournaments.filter(t => ["Live", "Open"].includes(t.status)).length} active`} icon={TrendingUp} />
-            <KPI label="Competitions" value={allCompetitions.length} icon={Activity} color="text-blue-400" />
-            <KPI label="Teams" value={allTeams.length} icon={Users} color="text-green-400" />
-            <KPI label="Player Profiles" value={allProfiles.length} icon={Users} color="text-yellow-400" />
+            <KPI label="Tournaments" value={fmt(totals.tournaments)} sub={`${fmt(totals.tournaments_live)} live · ${fmt(totals.tournaments_open)} open`} icon={TrendingUp} />
+            <KPI label="Competitions" value={fmt(totals.competitions)} icon={Activity} color="text-blue-400" />
+            <KPI label="Teams" value={fmt(totals.teams)} icon={Users} color="text-green-400" />
+            <KPI label="Player Profiles" value={fmt(totals.player_profiles)} sub={`${fmt(totals.player_profiles_public)} public`} icon={Users} color="text-yellow-400" />
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <KPI label="Matches Played" value={completedMatches}
-              sub={liveMatches > 0 ? `${liveMatches} live now` : "None live"} icon={Activity} color="text-red-400" />
-            <KPI label="Tournament Players" value={allPlayers.length} icon={Users} color="text-purple-400" />
-            <KPI label="Clubs" value={allClubs.length}
-              sub={`${allClubs.filter(c => c.claim_status === "claimed" || c.owner_email).length} claimed`}
-              icon={Globe} color="text-orange-400" />
-            <KPI label="Revenue Received" value={`₦${totalRevenue.toLocaleString()}`}
-              sub={`${successPayments.length} payments`} icon={TrendingUp} color="text-green-400" />
+            <KPI label="Matches Played" value={fmt(totals.matches_completed)} sub={liveMatches > 0 ? `${liveMatches} live now` : `${fmt(totals.matches_scheduled)} scheduled`} icon={Activity} color="text-red-400" />
+            <KPI label="Tournament Players" value={fmt(totals.tournament_players)} icon={Users} color="text-purple-400" />
+            <KPI label="Clubs" value={fmt(totals.clubs)} sub={`${fmt(totals.clubs_claimed)} claimed`} icon={Globe} color="text-orange-400" />
+            <KPI label="Accounts" value={fmt(totals.users)} sub={`${fmt(totals.users_new7)} new this week`} icon={TrendingUp} color="text-green-400" />
           </div>
 
           {/* Registrations by tournament */}

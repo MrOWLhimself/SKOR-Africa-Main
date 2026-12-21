@@ -54,12 +54,14 @@ export default function AdminSubscriptions() {
         expires_at: sub.expires_at || expires,
       });
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-subscriptions"] }); toast.success("Subscription activated!"); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-subscriptions"] }); toast.success("Subscription activated"); },
+    onError: (e) => toast.error(e?.message || "Could not activate"),
   });
 
   const cancelSub = useMutation({
     mutationFn: (id) => skor.entities.OrganizerSubscription.update(id, { status: "cancelled" }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-subscriptions"] }); toast.success("Subscription cancelled."); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-subscriptions"] }); toast.success("Subscription cancelled"); },
+    onError: (e) => toast.error(e?.message || "Could not cancel"),
   });
 
   const createSub = useMutation({
@@ -84,6 +86,7 @@ export default function AdminSubscriptions() {
       setCreating(false);
       setForm({ user_email: "", plan: "Starter", billing_cycle: "Monthly", starts_at: "", expires_at: "", notes: "" });
     },
+    onError: (e) => toast.error(e?.message || "Could not create the subscription"),
   });
 
   const activeSubs = subs.filter(s => String(s.status).toLowerCase() === "active").length;

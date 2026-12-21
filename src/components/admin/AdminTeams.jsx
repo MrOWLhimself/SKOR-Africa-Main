@@ -45,9 +45,13 @@ export default function AdminTeams() {
   };
 
   const handleStatusUpdate = async (team, newStatus) => {
-    await skor.functions.invoke("adminUpdateTeam", { team_id: team.id, updates: { registration_status: newStatus }, tournament_id: team.tournament_id });
-    queryClient.invalidateQueries({ queryKey: ["admin-teams"] });
-    toast.success("Status updated");
+    try {
+      await skor.functions.invoke("adminUpdateTeam", { team_id: team.id, updates: { registration_status: newStatus }, tournament_id: team.tournament_id });
+      queryClient.invalidateQueries({ queryKey: ["admin-teams"] });
+      toast.success("Status updated");
+    } catch (e) {
+      toast.error(e?.message || "Could not update the status");
+    }
   };
 
   const filtered = teams.filter(t => {

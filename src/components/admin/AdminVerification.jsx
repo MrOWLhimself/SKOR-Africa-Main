@@ -341,9 +341,6 @@ export default function AdminVerification() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-heading text-2xl flex items-center gap-2">
-          <ShieldCheck className="w-6 h-6 text-primary" /> Verification & Claims
-        </h2>
         <p className="text-sm text-muted-foreground">
           Manage club ownership claims and player verification requests.
         </p>

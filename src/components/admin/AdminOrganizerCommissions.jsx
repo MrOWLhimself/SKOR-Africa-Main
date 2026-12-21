@@ -52,17 +52,20 @@ export default function AdminOrganizerCommissions() {
 
   const saveMutation = useMutation({
     mutationFn: ({ id, data }) => skor.entities.OrganizerCommission.update(id, data),
-    onSuccess: () => { queryClient.invalidateQueries(["organizer_commissions"]); setEditingId(null); toast.success("Saved!"); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["organizer_commissions"] }); setEditingId(null); toast.success("Saved!"); },
+    onError: (e) => toast.error(e?.message || "Save failed"),
   });
 
   const addMutation = useMutation({
     mutationFn: (data) => skor.entities.OrganizerCommission.create(data),
-    onSuccess: () => { queryClient.invalidateQueries(["organizer_commissions"]); setShowAdd(false); setAddForm({ organizer_email: "", organizer_name: "", paystack_subaccount_code: "", custom_platform_percentage: "", notes: "" }); toast.success("Organizer added!"); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["organizer_commissions"] }); setShowAdd(false); setAddForm({ organizer_email: "", organizer_name: "", paystack_subaccount_code: "", custom_platform_percentage: "", notes: "" }); toast.success("Organizer added!"); },
+    onError: (e) => toast.error(e?.message || "Save failed"),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => skor.entities.OrganizerCommission.delete(id),
-    onSuccess: () => { queryClient.invalidateQueries(["organizer_commissions"]); toast.success("Removed!"); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["organizer_commissions"] }); toast.success("Removed!"); },
+    onError: (e) => toast.error(e?.message || "Save failed"),
   });
 
   const saveDefaultMutation = useMutation({
@@ -75,7 +78,8 @@ export default function AdminOrganizerCommissions() {
         : skor.entities.PlatformConfig.create({ key: "default_platform_flat_fee", value: String(flat) });
       return Promise.all([pctOp, flatOp]);
     },
-    onSuccess: () => { queryClient.invalidateQueries(["platform_config"]); setEditingDefault(false); toast.success("Default fees saved!"); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["platform_config"] }); setEditingDefault(false); toast.success("Default fees saved!"); },
+    onError: (e) => toast.error(e?.message || "Save failed"),
   });
 
   const startEdit = (c) => {
@@ -93,7 +97,6 @@ export default function AdminOrganizerCommissions() {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h2 className="font-heading text-3xl mb-1">ORGANIZER COMMISSIONS</h2>
         <p className="text-muted-foreground text-sm">
           Manage Paystack subaccounts and platform fees per organizer. Platform commission = <strong>Percentage% + ₦{displayFlatFee}</strong> flat fee.
         </p>

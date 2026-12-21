@@ -8,8 +8,8 @@ import {
   Tooltip, ResponsiveContainer, PieChart, Pie, Cell,
 } from "recharts";
 import {
-  Trophy, Users, Activity, CreditCard, TrendingUp, Eye,
-  Star, Zap, Globe, Shield, BarChart2, MousePointerClick,
+  Trophy, Users, TrendingUp, Eye,
+  Star, Zap, BarChart2, MousePointerClick,
 } from "lucide-react";
 // Inlined to avoid bundler resolution issues with sponsorUtils
 const aggregateEventMetrics = (metrics = []) =>
@@ -63,16 +63,6 @@ export default function AdminCommandCenter() {
     queryFn: () => skor.entities.Tournament.list("-created_date", 500).catch(() => []),
     staleTime: 120000,
   });
-  const { data: competitions = [] } = useQuery({
-    queryKey: ["cmd-competitions"],
-    queryFn: () => skor.entities.Competition.list("-created_date", 200).catch(() => []),
-    staleTime: 120000,
-  });
-  const { data: matches = [] } = useQuery({
-    queryKey: ["cmd-matches"],
-    queryFn: () => skor.entities.Match.list("-created_date", 2000).catch(() => []),
-    staleTime: 60000,
-  });
   const { data: teams = [] } = useQuery({
     queryKey: ["cmd-teams"],
     queryFn: () => skor.entities.Team.list("-created_date", 1000).catch(() => []),
@@ -80,17 +70,12 @@ export default function AdminCommandCenter() {
   });
   const { data: profiles = [] } = useQuery({
     queryKey: ["cmd-profiles"],
-    queryFn: () => skor.entities.PlayerProfile.list("-created_date", 2000).catch(() => []),
+    queryFn: () => skor.entities.PlayerProfile.list("-career_goals", 20).catch(() => []),
     staleTime: 120000,
   });
   const { data: tournamentPlayers = [] } = useQuery({
     queryKey: ["cmd-tp"],
     queryFn: () => skor.entities.TournamentPlayer.list("-created_date", 5000).catch(() => []),
-    staleTime: 120000,
-  });
-  const { data: payments = [] } = useQuery({
-    queryKey: ["cmd-payments"],
-    queryFn: () => skor.entities.PaymentRecord.list("-created_date", 2000).catch(() => []),
     staleTime: 120000,
   });
   const { data: sponsors = [] } = useQuery({
@@ -109,21 +94,8 @@ export default function AdminCommandCenter() {
     queryFn: async () => { const { data, error } = await skor.supabase.rpc("admin_traffic_daily", { p_days: 30 }); if (error) throw error; return data || []; },
     staleTime: 60000,
   });
-  const { data: clubs = [] } = useQuery({
-    queryKey: ["cmd-clubs"],
-    queryFn: () => skor.entities.Club.list("-created_date", 500).catch(() => []),
-    staleTime: 120000,
-  });
 
   // ── Derived stats ──────────────────────────────────────────────
-  const liveMatches = matches.filter(m => m.status === "Live").length;
-  const completedMatches = matches.filter(m => m.status === "Completed" || m.status === "completed").length;
-  const liveTournaments = tournaments.filter(t => t.status === "Live").length;
-  const openTournaments = tournaments.filter(t => t.status === "Open").length;
-  const successPayments = payments.filter(p => p.status === "Success");
-  const totalRevenue = successPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
-  const pendingTeams = teams.filter(t => !t.registration_status || t.registration_status === "Pending").length;
-  const claimedClubs = clubs.filter(c => c.claim_status === "claimed" || c.owner_email).length;
 
   // Top scorers from profiles
   const topScorers = useMemo(() =>
@@ -201,29 +173,7 @@ export default function AdminCommandCenter() {
   }, [tournamentPlayers]);
 
   return (
-    <div className="space-y-10">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-widest text-primary mb-1">Admin · Command Centre</p>
-        <h1 className="font-heading text-4xl">PLATFORM OVERVIEW</h1>
-        <p className="text-sm text-muted-foreground mt-1">Live snapshot of tournament engagement, player stats, and sponsor performance</p>
-      </div>
-
-      {/* ── PLATFORM KPIs ── */}
-      <Section title="PLATFORM HEALTH" icon={Activity}>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <KPI label="Total Tournaments" value={tournaments.length} sub={`${liveTournaments} live · ${openTournaments} open`} icon={Trophy} />
-          <KPI label="Competitions" value={competitions.length} sub="Multi-season leagues" icon={Star} color="text-blue-400" />
-          <KPI label="Registered Teams" value={teams.length} sub={`${pendingTeams} pending approval`} icon={Users} color="text-green-400" />
-          <KPI label="Matches Played" value={completedMatches} sub={liveMatches > 0 ? `${liveMatches} live now 🔴` : "All completed"} icon={Activity} color={liveMatches > 0 ? "text-red-400" : "text-muted-foreground"} />
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <KPI label="Player Profiles" value={profiles.length} sub="Digital football IDs" icon={Shield} color="text-yellow-400" />
-          <KPI label="Tournament Players" value={tournamentPlayers.length} sub="Squad registrations" icon={Users} color="text-purple-400" />
-          <KPI label="Clubs" value={clubs.length} sub={`${claimedClubs} claimed`} icon={Globe} color="text-orange-400" />
-          <KPI label="Revenue Collected" value={`₦${totalRevenue.toLocaleString()}`} sub={`${successPayments.length} payments`} icon={CreditCard} color="text-green-400" />
-        </div>
-      </Section>
-
+    <div className="space-y-8">
       {/* ── TOURNAMENT ENGAGEMENT ── */}
       <Section title="TOURNAMENT ENGAGEMENT" icon={Trophy}>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

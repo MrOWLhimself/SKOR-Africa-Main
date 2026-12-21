@@ -78,10 +78,6 @@ export default function AdminAIReports() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-heading text-2xl flex items-center gap-2"><Wand2 className="w-6 h-6 text-primary" /> AI Match Report Generator</h2>
-        <p className="text-sm text-muted-foreground">Generate editable match reports, tournament recaps, and newsroom drafts from real Skôr match data.</p>
-      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <Box><p className="text-xs text-muted-foreground">Total Reports</p><p className="font-heading text-3xl">{stats.total}</p></Box>

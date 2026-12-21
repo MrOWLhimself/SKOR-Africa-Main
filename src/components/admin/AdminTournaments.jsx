@@ -46,8 +46,13 @@ export default function AdminTournaments() {
   };
 
   const handleStatusChange = async (t, newStatus) => {
-    await adminUpdate(t.id, { status: newStatus });
-    queryClient.invalidateQueries({ queryKey: ["admin-tournaments"] });
+    try {
+      await adminUpdate(t.id, { status: newStatus });
+      queryClient.invalidateQueries({ queryKey: ["admin-tournaments"] });
+      toast.success(`Status set to ${newStatus}`);
+    } catch (error) {
+      toast.error(error?.message || "Could not change the status");
+    }
   };
 
   const handleSaveEdit = async () => {
@@ -73,12 +78,22 @@ export default function AdminTournaments() {
       return;
     }
     setAssignSaving(true);
-    await adminUpdate(assigning.id, { created_by: assignData.organizer_email.trim() });
-    queryClient.invalidateQueries({ queryKey: ["admin-tournaments"] });
-    toast.success("Organizer reassigned");
-    setAssigning(null);
-    setAssignData({ organizer_email: "", team_name: "", team_captain: "", team_whatsapp: "" });
-    setAssignSaving(false);
+    try {
+      // Resolve the email to the account id here: the gateway lookup only scans the first 1,000 accounts.
+      const email = assignData.organizer_email.trim().toLowerCase();
+      const { data: account, error: accountError } = await skor.supabase.from("app_users").select("id").ilike("email", email).maybeSingle();
+      if (accountError) throw accountError;
+      if (!account?.id) throw new Error(`No SKOR account found for ${email}`);
+      await adminUpdate(assigning.id, { created_by: account.id });
+      queryClient.invalidateQueries({ queryKey: ["admin-tournaments"] });
+      toast.success("Organizer reassigned");
+      setAssigning(null);
+      setAssignData({ organizer_email: "", team_name: "", team_captain: "", team_whatsapp: "" });
+    } catch (error) {
+      toast.error(error?.message || "Could not reassign the organiser");
+    } finally {
+      setAssignSaving(false);
+    }
   };
 
   const handleMigrateTournament = async (t) => {
@@ -104,19 +119,24 @@ export default function AdminTournaments() {
       return;
     }
     setAssignSaving(true);
-    await skor.entities.Team.create({
-      tournament_id: assigning.id,
-      name: assignData.team_name.trim(),
-      captain_name: assignData.team_captain || "",
-      captain_whatsapp: assignData.team_whatsapp || "",
-      registration_status: "Confirmed",
-      amount_due: assigning.registration_fee || 0,
-      amount_paid: 0,
-    });
-    queryClient.invalidateQueries({ queryKey: ["admin-teams"] });
-    toast.success("Team added to tournament");
-    setAssignData(p => ({ ...p, team_name: "", team_captain: "", team_whatsapp: "" }));
-    setAssignSaving(false);
+    try {
+      await skor.entities.Team.create({
+        tournament_id: assigning.id,
+        name: assignData.team_name.trim(),
+        captain_name: assignData.team_captain || "",
+        captain_whatsapp: assignData.team_whatsapp || "",
+        registration_status: "Confirmed",
+        amount_due: assigning.registration_fee || 0,
+        amount_paid: 0,
+      });
+      queryClient.invalidateQueries({ queryKey: ["admin-teams"] });
+      toast.success("Team added to tournament");
+      setAssignData(p => ({ ...p, team_name: "", team_captain: "", team_whatsapp: "" }));
+    } catch (error) {
+      toast.error(error?.message || "Could not add the team");
+    } finally {
+      setAssignSaving(false);
+    }
   };
 
   const filtered = tournaments.filter(t => {
