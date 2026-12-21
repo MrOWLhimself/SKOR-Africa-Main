@@ -1,6 +1,9 @@
 import React, { useState } from "react";
 import { ArrowLeft, Flag, Keyboard, X } from "lucide-react";
+import { toast } from "sonner";
+import { skor } from "@/api/skorClient";
 import { fmtClock, pitchLines, takesAssist } from "@/lib/matchDesk";
+import { similarSquadPlayers } from "@/lib/squadNameMatch";
 import AssistStep from "@/components/matchdesk/AssistStep";
 
 const LIME = "#BFFE00";
@@ -10,8 +13,12 @@ const SKY = "#38bdf8";
  * Pop-up capture: event -> team -> player on the pitch (or bench / typed name) -> confirm when official.
  * Calls onRecord({ event, team, player, other }) and stays open for sticky events (passes).
  */
-export default function CapturePopup({ popup, setPopup, match, players, clockSeconds, onRecord, busy }) {
+const canTypeFor = (event) => event?.kind === "official" && !event?.pair;
+
+export default function CapturePopup({ popup, setPopup, match, players, clockSeconds, onRecord, busy, onSquadChanged }) {
   const [typed, setTyped] = useState("");
+  const [addToSquad, setAddToSquad] = useState(true);
+  const [adding, setAdding] = useState(false);
   if (!popup) return null;
   const { event, step, team, off, pending } = popup;
   const homeId = match.home_team_id, awayId = match.away_team_id;
@@ -38,12 +45,28 @@ export default function CapturePopup({ popup, setPopup, match, players, clockSec
     setTyped("");
     if (!event.sticky) close();
   };
-  const submitTyped = () => {
-    const name = typed.trim();
-    if (name.length < 2) return;
+  const submitTyped = async () => {
+    const name = typed.trim().replace(/\s+/g, " ");
+    if (name.length < 2 || adding) return;
+    if (addToSquad && match.tournament_id) {
+      // Add the player to the registered squad so the goal/card counts in their stats.
+      setAdding(true);
+      try {
+        const row = await skor.entities.TournamentPlayer.create({ tournament_id: match.tournament_id, team_id: team, display_name: name, status: "active", source: "match_desk_late_add" });
+        if (row?.id) {
+          toast.success(`${name} added to ${teamName(team)} squad`);
+          onSquadChanged?.();
+          choosePlayer({ display_name: name, tournament_player_id: row.id, id: row.id, team_id: team });
+          return;
+        }
+      } catch (err) {
+        toast.warning(`Could not add ${name} to the squad (${err?.message || "no permission"}). The name is saved on the match but won't count in player stats.`);
+      } finally { setAdding(false); }
+    }
     choosePlayer({ display_name: name, typed: true, team_id: team });
   };
-  const canType = event.kind === "official" && !event.pair;
+  const suggestions = canTypeFor(event) && typed.trim().length >= 3 ? similarSquadPlayers(typed, squad) : [];
+  const canType = canTypeFor(event);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`${event.label}: choose ${step === "team" ? "team" : "player"}`}>
@@ -88,8 +111,15 @@ export default function CapturePopup({ popup, setPopup, match, players, clockSec
                 <label className="flex items-center gap-2 text-xs font-bold text-white/60"><Keyboard className="h-4 w-4" />Player not listed? Type the name</label>
                 <div className="mt-2 flex gap-2">
                   <input value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submitTyped(); }} placeholder="e.g. Ade Bola" className="min-h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-transparent px-3 text-sm outline-none" />
-                  <button type="button" onClick={submitTyped} disabled={typed.trim().length < 2 || busy} className="min-h-11 rounded-xl px-4 text-sm font-black text-black disabled:opacity-40" style={{ background: LIME }}>Use name</button>
+                  <button type="button" onClick={submitTyped} disabled={typed.trim().length < 2 || busy || adding} className="min-h-11 rounded-xl px-4 text-sm font-black text-black disabled:opacity-40" style={{ background: LIME }}>{adding ? "Adding…" : "Use name"}</button>
                 </div>
+                {suggestions.length > 0 && (
+                  <div className="mt-2">
+                    <p className="text-[11px] font-bold text-amber-200">Already in the squad? Tap to use the registered player:</p>
+                    <div className="mt-1 flex flex-wrap gap-2">{suggestions.map((p) => <button key={p.tournament_player_id || p.id} type="button" onClick={() => choosePlayer(p)} className="min-h-10 rounded-xl border border-amber-300/40 px-3 text-sm font-bold">{p.jersey_number != null ? `#${p.jersey_number} ` : ""}{p.display_name}</button>)}</div>
+                  </div>
+                )}
+                {match.tournament_id && <label className="mt-2 flex items-start gap-2 text-[11px] text-white/60"><input type="checkbox" checked={addToSquad} onChange={(e) => setAddToSquad(e.target.checked)} className="mt-0.5" />Add this player to the {teamName(team)} squad so it counts in their stats (recommended)</label>}
               </div>
             )}
             {event.kind === "analysis" && <p className="mt-3 text-[11px] text-white/40">Analysis events need a registered player from the lineup. Typed names work for official events.</p>}

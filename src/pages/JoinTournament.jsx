@@ -236,13 +236,30 @@ export default function JoinTournament() {
           </div>
           <div className="rounded-2xl p-4 mb-6 text-left" style={{ background: "#161B22", border: "1px solid rgba(255,255,255,0.08)" }}>
             <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#BFFE00] mb-3">WHAT HAPPENS NEXT</p>
-            {["Pay the organizer (if manual payment)", "Organizer reviews and approves your team", "Once approved, add your players using your team link"].map((s, i) => (
+            {["Pay the organizer (if manual payment)", "Organizer reviews and approves your team", "Once approved, send your players the link below"].map((s, i) => (
               <div key={i} className="flex gap-3 mb-2">
                 <span className="font-heading text-[#BFFE00] text-sm w-4 shrink-0">{i + 1}</span>
                 <p className="text-sm text-white/70">{s}</p>
               </div>
             ))}
           </div>
+          {/* Team player link: players register themselves into this squad. */}
+          {(() => {
+            const playerLink = `${window.location.origin}/join/team?${new URLSearchParams({ team: registeredTeam.id, tournament: tournament.id })}`;
+            const copyLink = async () => { try { await navigator.clipboard.writeText(playerLink); toast.success("Player link copied"); } catch { toast.error("Could not copy. Press and hold the link to copy it."); } };
+            return (
+              <div className="rounded-2xl p-4 mb-6 text-left" style={{ background: "rgba(191,254,0,0.06)", border: "1px solid rgba(191,254,0,0.25)" }}>
+                <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#BFFE00] mb-2">YOUR TEAM'S PLAYER LINK</p>
+                <p className="text-xs text-white/60 mb-3">Send this to your players. Each player registers themselves into {registeredTeam.name}. It starts working once the organizer approves your team and opens player registration.</p>
+                <p className="select-all break-all rounded-lg px-3 py-2 text-xs text-white/80 mb-3" style={{ background: "rgba(0,0,0,0.3)" }}>{playerLink}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={copyLink} className="min-h-11 rounded-xl text-sm font-bold text-white/90" style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)" }}>Copy link</button>
+                  <a href={`https://wa.me/?text=${encodeURIComponent(`Register as a player for ${registeredTeam.name} in ${tournament.name} on SKOR: ${playerLink}`)}`} target="_blank" rel="noopener noreferrer"
+                    className="flex min-h-11 items-center justify-center rounded-xl text-sm font-bold" style={{ background: "#25D366", color: "#04210F" }}>Send to players</a>
+                </div>
+              </div>
+            );
+          })()}
           <div className="space-y-3">
             <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank"
               className="flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold text-sm"

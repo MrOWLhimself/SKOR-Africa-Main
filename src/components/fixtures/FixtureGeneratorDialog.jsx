@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CalendarDays, Loader2, Plus, Shuffle, Sparkles, Trash2, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, Loader2, Plus, Shuffle, Sparkles, Trash2, X } from "lucide-react";
+import { useSquadReadiness } from "@/hooks/useSquadReadiness";
 import { supabase } from "@/lib/supabase";
 import ProgressionBracketModal from "@/components/knockout/ProgressionBracketModal";
 
@@ -29,6 +30,7 @@ export default function FixtureGeneratorDialog({ open, onClose, onDone, tourname
   const [replace, setReplace] = useState(false);
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(null);
+  const { data: emptySquads = [] } = useSquadReadiness(tournamentId, { enabled: open });
 
   const options = useMemo(() => ({
     format, legs, group_count: groupCount, draw, seed,
@@ -121,6 +123,15 @@ export default function FixtureGeneratorDialog({ open, onClose, onDone, tourname
               <div className="grid h-full min-h-[200px] place-items-center rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Choose the format and schedule, then tap “Preview fixtures”. Nothing is saved until you create them.</div>
             ) : (
               <div className="space-y-4">
+                {emptySquads.length > 0 && (
+                  <div role="status" className="flex gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                    <div>
+                      <p className="font-bold">{emptySquads.length === 1 ? "1 team has" : `${emptySquads.length} teams have`} no registered players</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{emptySquads.slice(0, 6).map((t) => t.name).join(", ")}{emptySquads.length > 6 ? ` and ${emptySquads.length - 6} more` : ""}. You can still create fixtures, but goals and stats in their matches can't be credited to any player. Send each team its player link from the Teams page.</p>
+                    </div>
+                  </div>
+                )}
                 <div className="grid grid-cols-3 gap-2 text-center">
                   {[["Teams", preview.teams], ["Fixtures", preview.fixtures_count], ["Rounds", preview.rounds]].map(([l, v]) => <div key={l} className="rounded-2xl bg-secondary/50 p-3"><p className="font-heading text-2xl leading-none">{v}</p><p className="mt-1 text-[10px] font-black uppercase tracking-wider text-muted-foreground">{l}</p></div>)}
                 </div>

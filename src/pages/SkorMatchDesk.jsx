@@ -20,6 +20,7 @@ const BroadcastPanel = React.lazy(() => import("@/components/matchdesk/Broadcast
 import BasketballStatDesk from "@/components/basketball/BasketballStatDesk";
 import SetSportStatDesk from "@/components/setsport/SetSportStatDesk";
 import { supportsPoints } from "@/lib/pointScoring";
+import { useSquadReadiness } from "@/hooks/useSquadReadiness";
 import { confirmMotm, getMotmRecommendation } from "@/lib/ratingService";
 import { CARD_REASONS, EVENTS, GROUPS, ZONES, eventsFor, fmtClock, getPossession, halfLength, loadMatchStats, loadSquads, openPossessionTeam, possessionTotals, recordAssist, ASSIST_TYPES, takesAssist, setGoalAssist, recordCapture, setPossession, undoCapture, flushDeskOutbox } from "@/lib/matchDesk";
 
@@ -142,6 +143,7 @@ function Desk({ matchId }) {
   });
   const { data: squads, dataUpdatedAt: squadsVersion } = useQuery({ queryKey: ["match-desk-squads", matchId], enabled: !!match?.id, queryFn: () => loadSquads(match), refetchInterval: 30000 });
   const { data: formatRules } = useFormatRules(match?.tournament_id);
+  const { data: emptySquads = [] } = useSquadReadiness(match?.tournament_id, { enabled: !!match?.home_team_id && !!match?.away_team_id, teamIds: [match?.home_team_id, match?.away_team_id].filter(Boolean) });
   const rolling = formatRules?.sub_mode === "rolling" && !formatRules?.legacy;
   const { data: stats, refetch: refetchStats } = useQuery({ queryKey: ["match-desk-stats", matchId], enabled: !!match?.id && showStats, queryFn: () => loadMatchStats(match), refetchInterval: showStats ? 15000 : false });
   const { data: poss } = useQuery({ queryKey: ["match-desk-poss", matchId], enabled: !!match?.id, queryFn: () => getPossession(matchId), refetchInterval: 10000 });
@@ -377,6 +379,14 @@ function Desk({ matchId }) {
         ? <RollingSubsBoard match={match} rules={formatRules} players={players} version={squadsVersion} clockSeconds={clock.totalSeconds} live={live} teamName={teamName} onRecorded={refresh} />
         : <SubsUsedBar match={match} rules={formatRules} teamName={teamName} />)}
 
+      {emptySquads.length > 0 && (
+        <div role="status" className="mx-auto mt-3 max-w-[1500px] px-4">
+          <div className="rounded-2xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">
+            <b>{emptySquads.map((t) => t.name).join(" and ")} {emptySquads.length === 1 ? "has" : "have"} no registered players.</b> Goals can still be recorded by typing the scorer's name. Leave "Add this player to the squad" ticked so the goal counts in their stats.
+          </div>
+        </div>
+      )}
+
       {/* Armed status */}
       <div className="mx-auto mt-3 flex max-w-[1500px] flex-wrap items-center gap-2 px-4 text-sm">
         <label className="inline-flex min-h-9 items-center gap-2 rounded-2xl border border-white/10 px-3 text-xs text-white/70"><input type="checkbox" checked={popupMode} onChange={(e) => { setPopupMode(e.target.checked); setArmed(null); setSubOff(null); }} />Pop-up capture</label>
@@ -433,7 +443,7 @@ function Desk({ matchId }) {
         </div>
       </section>
 
-      <CapturePopup popup={popup} setPopup={setPopup} match={match} players={players} clockSeconds={clock.totalSeconds} onRecord={(payload) => capture(payload)} busy={busy} />
+      <CapturePopup popup={popup} setPopup={setPopup} match={match} players={players} clockSeconds={clock.totalSeconds} onRecord={(payload) => capture(payload)} busy={busy} onSquadChanged={refresh} />
 
       {showCast && <React.Suspense fallback={null}><BroadcastPanel match={match} onClose={() => setShowCast(false)} onQuickGoal={(teamId) => {
         if (!live) { toast.error("Start the match (or the next half) before recording a goal."); return; }
