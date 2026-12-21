@@ -7,6 +7,7 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { getFanProfile, getMyFeed } from "@/lib/engagement";
 import AlertsNudge from "@/components/notifications/AlertsNudge";
 import FanToday from "@/components/fan/FanToday";
+import { useMyPlans } from "@/hooks/useMyPlans";
 
 function FeedItem({ it }) {
   const when = it.at ? new Date(it.at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : "";
@@ -32,6 +33,7 @@ export default function FanProfilePage() {
   const { data: p, isLoading } = useQuery({ queryKey: ["fan-profile", user?.id], queryFn: getFanProfile, enabled: !!user });
   const { data: feed } = useQuery({ queryKey: ["my-feed", user?.id], queryFn: () => getMyFeed(50), enabled: !!user, refetchInterval: 60000 });
   usePageMeta({ title: "My SKOR | SKOR Africa" });
+  const supporter = useMyPlans().has("fan_supporter_badge");
   if (isLoadingAuth || (user && isLoading)) return <div className="grid min-h-screen place-items-center bg-[#070B08]"><Loader2 className="h-6 w-6 animate-spin text-[#BFFE00]" /></div>;
   if (!user) return <div className="grid min-h-screen place-items-center bg-[#070B08] px-4 text-center text-white"><div><p className="text-xl font-black">Your fan profile</p><p className="mt-2 text-sm text-white/60">Sign in to see your level, badges and the latest from the teams you follow.</p><Link to="/login?redirect=%2Ffan" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#BFFE00] px-6 font-black text-black">Sign in</Link></div></div>;
   const s = p?.stats || {};
@@ -43,6 +45,8 @@ export default function FanProfilePage() {
         <section className="mb-5 rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,#0B2C1D,#087A55)] p-5 sm:p-6">
           <p className="text-xs font-black uppercase tracking-widest text-[#D9FF74]">My SKOR</p>
           <h1 className="mt-2 text-3xl font-black">{p?.name}</h1>
+          {supporter ? <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#F7DC7A] to-[#F2C94C] px-3 py-1 text-[11px] font-black uppercase tracking-wider text-black">★ SKOR+ supporter</span>
+            : <Link to="/plans?for=fans" className="mt-2 inline-flex text-xs font-bold text-[#D9FF74] underline-offset-4 hover:underline">Go SKOR+: no adverts, supporter badge</Link>}
           <div className="mt-4 flex items-center gap-4">
             <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[#BFFE00] text-2xl font-black text-black">{p?.level}</span>
             <div className="min-w-0 flex-1"><p className="text-sm font-bold">Level {p?.level} · {p?.xp} XP</p><div className="mt-2 h-2.5 overflow-hidden rounded-full bg-black/30"><div className="h-full rounded-full bg-[#BFFE00]" style={{ width: `${pct}%` }} /></div><p className="mt-1 text-[11px] text-white/60">{Math.max(0, (p?.next_level_xp || 0) - (p?.xp || 0))} XP to level {(p?.level || 1) + 1}. Predict, vote, check in at matches and play fantasy to level up.</p></div>

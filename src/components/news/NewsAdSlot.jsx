@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import CommercialSponsorSlot from "@/components/sponsors/CommercialSponsorSlot";
 import AdSlot from "@/components/ads/AdSlot";
+import { useMyPlans } from "@/hooks/useMyPlans";
 import { trackCustomEvent } from "@/components/analytics/AnalyticsTracker";
 
 // Every SKOR News slot: manual campaign -> AdSense unit -> SKOR house promo -> collapse.
@@ -52,7 +53,8 @@ export default function NewsAdSlot({ slot, competitionId = null, tournamentId = 
   const onManual = useCallback((ok) => setStage((s) => (s !== "manual" || ok ? s : "adsense")), []);
   const onAdsense = useCallback((ok) => setStage((s) => (s !== "adsense" || ok ? s : cfg.house ? "house" : "collapsed")), [cfg.house]);
 
-  if (disabled || (!height && slot !== "feed_native") || stage === "collapsed") return null;
+  const adFree = useMyPlans().has("ad_free");
+  if (adFree || disabled || (!height && slot !== "feed_native") || stage === "collapsed") return null;
   const key = `news_${slot}`;
   const promo = HOUSE[(slot.length + new Date().getDate()) % HOUSE.length];
   const body = !near ? null

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { skor } from "@/api/skorClient";
 import { getConsentPreferences } from "@/lib/growthMeasurement";
+import { useMyPlans } from "@/hooks/useMyPlans";
 
 // Only mounted, configured content placements may request ads.
 // Set VITE_ADSENSE_CLIENT in env (e.g. ca-pub-XXXXXXXXXXXXXXXX) to activate real ads
@@ -50,7 +51,8 @@ export default function AdSlot({
   const rawClient = String(config?.clientId || ENV_CLIENT_ID || "").trim();
   const clientId = /^pub-\d+$/.test(rawClient) ? `ca-${rawClient}` : rawClient;
   const slotId = adSlotId || config?.placement?.adsense_slot_id || "";
-  const enabled = Boolean(config?.enabled && config?.placement?.is_enabled && marketingConsent);
+  const adFree = useMyPlans().has("ad_free"); // Athlete Pro, SKOR+ and organiser plans see no adverts
+  const enabled = Boolean(config?.enabled && config?.placement?.is_enabled && marketingConsent && !adFree);
 
   const ready = enabled && /^ca-pub-\d+$/.test(clientId) && /^\d+$/.test(String(slotId));
   useEffect(() => {

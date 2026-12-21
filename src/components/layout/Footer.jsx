@@ -73,7 +73,8 @@ export default function Footer({hideWaug = false}) {
               <Link to="/about" className={linkClass}>About Skôr</Link>
               <Link to="/case-studies" className={linkClass}>Case studies</Link>
               <Link to="/ambassadors" className={linkClass}>SKOR Ambassadors</Link>
-              <Link to="/pricing" className={linkClass}>Pricing</Link>
+              <Link to="/plans" className={linkClass}>Free and Premium</Link>
+              <Link to="/pricing" className={linkClass}>Organiser pricing</Link>
               <Link to="/contact" className={linkClass}>Contact</Link>
               <Link to="/partnerships" className={linkClass}>Sponsors & Partners</Link>
               <Link to="/sponsor-portal" className={linkClass}>Sponsor reporting portal</Link>

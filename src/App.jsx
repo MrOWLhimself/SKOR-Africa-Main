@@ -501,6 +501,7 @@ const Players = React.lazy(() => import("@/pages/Players"));
 const Clubs = React.lazy(() => import("@/pages/Clubs"));
 const AppSetupSheet = React.lazy(() => import("@/components/pwa/AppSetupSheet"));
 const GetApp = React.lazy(() => import("@/pages/GetApp.jsx"));
+const Plans = React.lazy(() => import("@/pages/Plans.jsx"));
 import PWASplashScreen from "@/components/pwa/PWASplashScreen";
 const ClubManagerDashboard = React.lazy(
   () => import("@/pages/ClubManagerDashboard"),
@@ -1068,6 +1069,8 @@ const AnimatedRoutes = () => {
             <Route path="/venue/:slug" element={<VenuePage />} />
             <Route path="/records" element={<RecordsHub />} />
             <Route path="/app" element={<GetApp />} />
+            <Route path="/plans" element={<Plans />} />
+            <Route path="/premium" element={<Navigate to="/plans" replace />} />
             <Route path="/download" element={<Navigate to="/app" replace />} />
             <Route path="/install" element={<Navigate to="/app" replace />} />
             <Route path="/records/motm" element={<MOTMRecords />} />

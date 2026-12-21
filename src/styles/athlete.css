@@ -299,3 +299,6 @@
   .ap-seal svg { width: 15px; height: 15px; }
   .ap-verify-cta { font-size: 11px; padding: 6px 10px; min-height: 32px; }
 }
+.ap-badge--pro { color: #fff; background: linear-gradient(90deg, #6D5BFF, #A855F7); letter-spacing: .16em; box-shadow: 0 4px 16px -6px rgba(168,85,247,.7); }
+.ap-pro-cta { display: block; width: fit-content; margin-top: 8px; font-size: 12px; font-weight: 800; color: #C4B5FD; text-decoration: none; }
+.ap-pro-cta:hover { text-decoration: underline; }

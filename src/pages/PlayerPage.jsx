@@ -157,6 +157,11 @@ export default function PlayerPage({ profileRef }) {
 
 /* ---------- Hero ---------- */
 function Hero({ data, p, name, base, all, honour, verifiedRecord, settings, tier }) {
+  // Athlete Pro badge: only asked for claimed profiles; a failed check simply shows no badge.
+  const { data: isPro = false } = useQuery({
+    queryKey: ["athlete-pro", p.id], enabled: !!p.id && !!p.claimed, staleTime: 10 * 60 * 1000, retry: false,
+    queryFn: async () => { const { data: d, error } = await supabase.rpc("skor_profile_is_pro", { p_profile_id: String(p.id) }); if (error) return false; return !!d; },
+  });
   const photo = data.cutout || p.photo;
   const best = data.best;
   const facts = [
@@ -186,12 +191,14 @@ function Hero({ data, p, name, base, all, honour, verifiedRecord, settings, tier
             <div className="ap-badges">
               {tier === "verified" && <span className="ap-badge ap-badge--verified">{I.check}Verified athlete</span>}
               {tier === "claimed" && <span className="ap-badge ap-badge--line">Claimed profile</span>}
+              {isPro && <span className="ap-badge ap-badge--pro" title="Athlete Pro member">PRO</span>}
               {verifiedRecord && <span className={`ap-badge ${tier === "verified" ? "ap-badge--line" : "ap-badge--lime"}`}>{tier === "verified" ? null : I.check}SKOR match record</span>}
               {honour && <span className="ap-badge ap-badge--honour">{honour}</span>}
             </div>
             <h1 className="ap-name">{name}{tier === "verified" && <span className="ap-name-seal" role="img" aria-label="Verified athlete" title="Identity verified by SKOR">{I.check}</span>}</h1>
             {tier === "verified" && <p className="ap-verified-line">Identity and age checked by SKOR</p>}
             {tier === "claimed" && p.is_owner && <Link to={`/player/cv/${encodeURIComponent(p.slug)}#verify`} className="ap-verify-cta">Get verified: upload your ID</Link>}
+            {p.is_owner && !isPro && <Link to="/plans?for=players" className="ap-pro-cta">Go Athlete Pro: PRO badge, faster ID review, no adverts</Link>}
             {p.nickname && <p className="ap-nick">“{p.nickname}”</p>}
           </div>
           {facts.length > 0 && <dl className="ap-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd title={k === "Competition" ? p.competition : undefined}>{v}</dd></div>)}</dl>}

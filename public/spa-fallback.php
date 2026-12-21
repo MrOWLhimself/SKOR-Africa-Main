@@ -20,7 +20,7 @@ const KNOWN = [
   'match-sheet-entry', 'match-video', 'matches', 'media', 'media-command', 'my-cards', 'my-club', 'my-skor', 'my-teams', 'news', 'newsroom', 'nfpl', 
   'notifications', 'npfl', 'nuga2026', 'nuga28', 'oauth', 'oou', 'operations', 'opportunities', 'organizer', 'organizer-hub', 'organizer-report', 
   'organizer-terms', 'organizers', 'p', 'partner-activation', 'partner-demo', 'partner-growth', 'partnerships', 'pass', 'passes', 'platform', 
-  'platform-control', 'player', 'player-hub', 'player-transfer-consent', 'players', 'poll', 'predict', 'prediction-growth', 'prediction-influence', 
+  'plans', 'platform-control', 'player', 'premium', 'player-hub', 'player-transfer-consent', 'players', 'poll', 'predict', 'prediction-growth', 'prediction-influence', 
   'pricing', 'privacy', 'production-security', 'products', 'profile', 'pulse', 'rankings', 'records', 'referee', 'referee-dashboard', 'referees', 
   'register', 'report', 'report-error', 'reports', 'reset-password', 'results', 'rewards', 'scout', 'scout-dashboard', 'scouting-pro', 'search', 
   'season', 'season-review', 'select-role', 'settings', 'share-centre', 'sierra-leone-premier-league-updates', 'site', 'skor-id', 'slplu', 

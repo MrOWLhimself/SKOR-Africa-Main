@@ -9,11 +9,11 @@ import { revenueControl } from '@/lib/revenueControl';
 import { toast } from 'sonner';
 
 const money = minor => `₦${(Number(minor || 0) / 100).toLocaleString('en-NG')}`;
-const productNames = { competition_os: 'Competition operating system', player_intelligence: 'Verified player intelligence', transactions: 'Transactions', sponsorship: 'Sponsorship measurement' };
+const productNames = { competition_os: 'Competition operating system', player_intelligence: 'Verified player intelligence', transactions: 'Transactions', sponsorship: 'Sponsorship measurement', individual: 'Player and fan plans' };
 
 export default function AdminRevenueControl() {
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ['revenue-admin-config'], queryFn: revenueControl.config });
+  const { data, isLoading } = useQuery({ queryKey: ['revenue-admin-config'], queryFn: () => revenueControl.config(true) });
   const save = useMutation({ mutationFn: revenueControl.adminSave, onSuccess: async () => { await qc.invalidateQueries({ queryKey: ['revenue-admin-config'] }); await qc.invalidateQueries({ queryKey: ['revenue-entitlement'] }); toast.success('Revenue control updated'); }, onError: error => toast.error(error.message) });
   if (isLoading) return <div className="p-8 text-muted-foreground">Loading revenue controls...</div>;
   const settings = data?.settings || {};

@@ -8,7 +8,8 @@ async function call(action, payload = {}) {
 }
 
 export const revenueControl = {
-  config: () => call('config'),
+  config: (includeAll = false) => call('config', includeAll === true ? { include_all: true } : {}),
+  myPlans: () => call('my_plans'),
   entitlement: (feature_key, options = {}) => call('entitlement', { feature_key, ...options }),
   adminSave: (payload) => call('admin_save', payload),
   subscribe: (plan_code, billing_cycle, callback_url) => call('subscribe', { plan_code, billing_cycle, callback_url }),
