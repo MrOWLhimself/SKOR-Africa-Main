@@ -36,8 +36,6 @@ const groups=[
   ['Africa Readiness','/admin/africa-readiness',Globe2,'Country, currency, phone, time-zone and regional configuration for pan-African workflows.'],
   ['Integrity & Operations','/admin/integrity-operations',Activity,'Monitor canonical data, Match Centre completion and external crawler/sync health from one read-only control room.'],
   ['System Health','/admin/system-health',Activity,'Inspect platform tests and operational health.'],
-  ['Security Command Centre','/admin/security',ShieldCheck,'Review security events, rate-limit activity, result revisions and privileged-session readiness.'],
-  ['Production Readiness','/admin/production-readiness',Activity,'Audit data integrity, permissions, scale, recovery, observability and deployment controls.'],
   ['Analytics','/analytics',BarChart3,'Platform analytics using exact server-side counts.'],
   ['SEO Admin','/admin?tab=seo',Search,'Search metadata and indexing administration.'],
   ['What SKOR Can Do','/platform',Globe2,'Review the public product-capabilities page.'],

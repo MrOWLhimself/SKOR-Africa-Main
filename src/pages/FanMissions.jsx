@@ -14,7 +14,7 @@ const icons={watch:Play,share:Share2,react:Heart,create:Camera,prediction:Target
 const labels={watch:'Watch',share:'Share',react:'React',create:'Create',prediction:'Predict',checkin:'Check in',follow:'Follow',challenge:'Challenge',poll:'Vote',quiz:'Quiz',referral:'Refer',custom:'Mission'};
 export default function FanMissions(){
  const {user}=useAuth(), qc=useQueryClient(); const [active,setActive]=useState(null),[qr,setQr]=useState(''),[evidence,setEvidence]=useState(''),[note,setNote]=useState('');
- const {data:missions=[]}=useQuery({queryKey:['v50-missions'],queryFn:()=>user?listMissionsV2():listMissions(),refetchInterval:30000});
+ const {data:missions=[]}=useQuery({queryKey:['v50-missions',user?.id||'guest'],queryFn:()=>user?listMissionsV2():listMissions(),refetchInterval:30000});
  const {data:wallet}=useQuery({queryKey:['v50-wallet',user?.id],queryFn:myFanWallet,enabled:!!user});
  const mutation=useMutation({mutationFn:async({mission,qr_token,evidence_url})=>{if(mission.mission_type==='referral')await createReferral({source:'mission'});return completeMissionV2({mission_id:mission.id,qr_token,evidence_url,device_time:new Date().toISOString()})},onSuccess:()=>{setActive(null);setQr('');setEvidence('');setNote('Mission submitted.');qc.invalidateQueries({queryKey:['v50-missions']});qc.invalidateQueries({queryKey:['v50-wallet']})},onError:e=>setNote(e.message)});
  return <div className="max-w-7xl mx-auto px-4 py-8 space-y-7">

@@ -548,12 +548,6 @@ const TelegramMiniAppV41 = React.lazy(
 const AfricaReadinessAdminV43 = React.lazy(
   () => import("@/pages/AfricaReadinessAdminV43.jsx"),
 );
-const SecurityCommandCenterV45 = React.lazy(
-  () => import("@/pages/SecurityCommandCenterV45.jsx"),
-);
-const ProductionReadinessV48 = React.lazy(
-  () => import("@/pages/ProductionReadinessV48.jsx"),
-);
 const GatigEventDayControl = React.lazy(
   () => import("@/pages/GatigEventDayControl"),
 );
@@ -630,7 +624,6 @@ const PredictionGrowthAnalytics = React.lazy(
   () => import("@/pages/PredictionGrowthAnalytics.jsx"),
 );
 const GatigHub = React.lazy(() => import("@/pages/GatigHub.jsx"));
-const SkorManager = React.lazy(() => import("@/pages/SkorManager.jsx"));
 const GatigHistory = React.lazy(() => import("@/pages/GatigHistory.jsx"));
 const GatigResultsCentre = React.lazy(
   () => import("@/pages/GatigResultsCentre.jsx"),
@@ -946,7 +939,7 @@ const AnimatedRoutes = () => {
               element={<NetworkExperience mode="search" />}
             />
             <Route path="/embed/network" element={<NetworkEmbed />} />
-            <Route path="/manager" element={<SkorManager />} />
+            <Route path="/manager" element={<Navigate to="/" replace />} />
             <Route
               path="/competitions"
               element={<Navigate to="/discover" replace />}
@@ -1661,19 +1654,11 @@ const AnimatedRoutes = () => {
               />
               <Route
                 path="/admin/security"
-                element={
-                  <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
-                    <SecurityCommandCenterV45 />
-                  </ProtectedRoute>
-                }
+                element={<Navigate to="/production-security" replace />}
               />
               <Route
                 path="/admin/production-readiness"
-                element={
-                  <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
-                    <ProductionReadinessV48 />
-                  </ProtectedRoute>
-                }
+                element={<Navigate to="/production-security" replace />}
               />
               <Route path="/my-club" element={<MyClubRedirect />} />
               <Route path="/club-os" element={<ClubOSWorkspace />} />

@@ -1,1 +1,0 @@
-import{supabase}from'@/lib/supabase';export async function securityOverview(){const{data,error}=await supabase.functions.invoke('security-control-v45',{body:{action:'overview'}});if(error)throw error;if(data?.success===false)throw new Error(data.error||'Security overview failed');return data.data}
