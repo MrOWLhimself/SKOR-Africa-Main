@@ -65,25 +65,6 @@ export default function SettingsSportSettings({ form, setForm }) {
             { value: "3", label: "3 matches" },
           ]}
         />
-        <SettingsSelect
-          label="Card Counting Scope"
-          value={form.card_scope || "tournament"}
-          onChange={v => update("card_scope", v)}
-          options={[
-            { value: "tournament", label: "Entire tournament" },
-            { value: "stage", label: "Separate per stage" },
-          ]}
-        />
-        <SettingsSelect
-          label="Game Count"
-          value={form.game_count_mode || "all"}
-          onChange={v => update("game_count_mode", v)}
-          options={[
-            { value: "all", label: "All matches" },
-            { value: "starters", label: "Starting players only" },
-            { value: "starters_subs", label: "Starters + substitutes" },
-          ]}
-        />
       </SettingsCard>
     </div>
   );

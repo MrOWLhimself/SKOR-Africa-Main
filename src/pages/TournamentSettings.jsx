@@ -132,12 +132,12 @@ export default function TournamentSettings() {
         awards: tournament.awards || "",
         contacts_info: tournament.contacts_info || "",
         attachments: Array.isArray(tournament.attachments) ? tournament.attachments : [],
-        victory_points: tournament.victory_points || 3,
-        draw_points: tournament.draw_points || 1,
-        defeat_points: tournament.defeat_points || 0,
+        // ?? keeps a deliberate 0 (e.g. no points for a draw) instead of turning it back into the default.
+        victory_points: tournament.victory_points ?? 3,
+        draw_points: tournament.draw_points ?? 1,
+        defeat_points: tournament.defeat_points ?? 0,
         suspension_yellow: tournament.suspension_yellow || "no",
         suspension_red: tournament.suspension_red || "1",
-        game_count_mode: tournament.game_count_mode || "all",
       };
       setForm(initial);
       setSavedForm(initial);
@@ -149,8 +149,15 @@ export default function TournamentSettings() {
     setSaving(true);
     try {
       await skor.entities.Tournament.update(id, form);
+      // New points for a win, draw or defeat apply to the table straight away, not only after the next result.
+      const pointsChanged = ["victory_points", "draw_points", "defeat_points"].some(k => Number(form[k]) !== Number(savedForm?.[k]));
       setSavedForm(form);
       queryClient.invalidateQueries({ queryKey: ["tournament", id] });
+      if (pointsChanged) {
+        const { error: recalcError } = await skor.supabase.rpc("recalculate_tournament_standings", { p_tournament_id: id, p_reason: "points_settings_changed" });
+        if (recalcError) toast.warning("Settings saved, but the table could not be updated yet. Use Repair standings under Advanced.");
+        else { queryClient.invalidateQueries(); toast.success("Settings saved and the table updated with the new points."); return; }
+      }
       toast.success("Tournament settings saved!");
     } catch (error) {
       toast.error(error?.message || "Failed to save settings.");
