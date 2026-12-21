@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import { Star, Shield, Target, Users, BarChart2,
   TrendingUp, BookOpen, Plus, Link as LinkIcon
 } from "lucide-react";
+import { isSuperAdmin } from "@/lib/permissionEngine";
+import useCanManageTournament from "@/hooks/useCanManageTournament";
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -85,10 +87,8 @@ export default function CompletedTournamentReport({ tournament, matches, players
   const [savedToHistory, setSavedToHistory] = useState(false);
   const [declared, setDeclared]   = useState(!!tournament.winner_team_name);
 
-  const isOrganizer = user && tournament && (
-    user.email?.toLowerCase() === tournament.created_by?.toLowerCase() ||
-    user.role === "admin"
-  );
+  const canManage = useCanManageTournament(tournament?.id);
+  const isOrganizer = !!user && !!tournament && (canManage || isSuperAdmin(user));
 
   // ── computed stats ─────────────────────────────────────────────────────────
 

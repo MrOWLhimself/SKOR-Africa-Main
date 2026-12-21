@@ -10,6 +10,7 @@ import RoundCard from "@/components/athletics/RoundCard";
 import AddRoundModal from "@/components/athletics/AddRoundModal";
 import ResultEntryModal from "@/components/athletics/ResultEntryModal";
 import QualificationSummary from "@/components/athletics/QualificationSummary";
+import { isSuperAdmin } from "@/lib/permissionEngine";
 
 export default function AthleticsEvent() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -42,7 +43,7 @@ export default function AthleticsEvent() {
   });
 
   const canManage = useCanManageTournament(tournament?.id);
-  const isOrganizer = canManage || user?.id === tournament?.created_by || user?.role === "admin";
+  const isOrganizer = canManage || user?.id === tournament?.created_by || isSuperAdmin(user);
 
   const markEventComplete = async () => {
     await skor.entities.AthleticsEvent.update(eventId, { status: "completed" });

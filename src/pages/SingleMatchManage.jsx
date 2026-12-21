@@ -10,6 +10,7 @@ import { recordLiveMatchEvent, syncCompletedMatch } from "@/lib/liveSyncEngine";
 import { deleteEvent as deleteMatchEventById } from "@/services/data/eventService";
 import { buildMainMatchEventFromSingle, createUnifiedLineupFromSingle, ensureUnifiedMatchForSingleEvent, updateSingleMatchBoth } from "@/lib/singleMatchBridge";
 import SingleMatchSportControls from "@/components/singlematch/SingleMatchSportControls";
+import { isSuperAdmin } from "@/lib/permissionEngine";
 
 const S = {
   bg: "#0D1117", surf: "#161B22", surf2: "#1C2128",
@@ -93,7 +94,7 @@ export default function SingleMatchManage() {
   const eventSideLineup = lineups.filter(p => p.team_side === eventForm.team_side);
 
   // Same owner rule as the database: creator, organiser account, organiser email, or admin.
-  const isOrganizer = !!(user && event && (user.id === event.organizer_id || user.id === event.created_by || user.role === "admin"
+  const isOrganizer = !!(user && event && (user.id === event.organizer_id || user.id === event.created_by || isSuperAdmin(user)
     || (user.email && event.organizer_email && user.email.toLowerCase() === event.organizer_email.toLowerCase()) || lineupAccess?.organizer));
   const canManageLineup = !!(lineupAccess?.home || lineupAccess?.away || isOrganizer);
   React.useEffect(() => { if (canManageLineup && !isOrganizer) setActiveTab('LINEUP'); }, [canManageLineup, isOrganizer]);

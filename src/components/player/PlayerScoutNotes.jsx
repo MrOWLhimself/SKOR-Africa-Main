@@ -6,13 +6,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Lock, Plus, Check, X } from "lucide-react";
 import { ADMIN_EMAIL } from "@/lib/constants";
+import { isSuperAdmin } from "@/lib/permissionEngine";
 
 export default function PlayerScoutNotes({ profileId, user }) {
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ strengths: "", weaknesses: "", playing_style: "", coach_comments: "", recommended_role: "", rating: 7 });
   const queryClient = useQueryClient();
 
-  const isScout = user?.role === "admin" || user?.email === ADMIN_EMAIL;
+  const isScout = isSuperAdmin(user) || user?.email === ADMIN_EMAIL;
 
   const { data: notes = [] } = useQuery({
     queryKey: ["scout-notes", profileId],

@@ -15,6 +15,7 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { socialMetadata } from "@/lib/socialMetadata";
 import { getPublicSingleMatchSponsors } from "@/lib/publicCommercialData";
 import './singleMatchPublic.css';
+import { isSuperAdmin } from "@/lib/permissionEngine";
 
 const S = {
   bg: "#0D1117", surf: "#161B22", surf2: "#1C2128",
@@ -742,7 +743,7 @@ export default function SingleMatchEventPage() {
   });
 
   const isOrganizer = user && event && (
-    user.id === event.organizer_id || user.id === event.created_by || user.role === "admin"
+    user.id === event.organizer_id || user.id === event.created_by || isSuperAdmin(user)
   );
   const { data: lineupAccess } = useQuery({
     queryKey: ['public-single-lineup-access', event?.id, user?.id],

@@ -11,6 +11,7 @@ import { removeCompetitionPlayer, squadLimits, squadSizeMessage } from "@/lib/co
 import { fetchMyClubs } from "@/lib/clubHub";
 import PlayerRegistrationLink from "./PlayerRegistrationLink";
 import AddPlayerModal from "@/components/team/AddPlayerModal";
+import { isSuperAdmin } from "@/lib/permissionEngine";
 
 function getPlayerRegLockState(team) {
   const lock = team.player_registration_lock;
@@ -43,7 +44,7 @@ export default function TeamDashboard({ teamId, tournament, onTeamDeleted }) {
     user.id === team.manager_user_id ||
     (user.email && team.manager_email && user.email.toLowerCase() === team.manager_email.toLowerCase()) ||
     user.id === team.created_by ||
-    user.role === "admin"
+    isSuperAdmin(user)
   );
 
   const { data: myClubs = [] } = useQuery({ queryKey: ["my-clubs", user?.id], queryFn: fetchMyClubs, enabled: !!user?.id && !!team?.club_id });

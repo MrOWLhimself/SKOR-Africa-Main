@@ -10,6 +10,8 @@ import { toast } from "sonner";
 import SponsorBannerCard from "@/components/sponsors/SponsorBannerCard";
 import AIAnalysisCard from "@/components/ai/AIAnalysisCard";
 import AIAccuracyWidget from "@/components/ai/AIAccuracyWidget";
+import { isSuperAdmin } from "@/lib/permissionEngine";
+import useCanManageTournament from "@/hooks/useCanManageTournament";
 
 function MiniStandingsRow({ standing, rank }) {
   const colors = ["#2E7D32", "#2E7D32", "#2E7D32", null, null];
@@ -169,6 +171,7 @@ function TournamentComments({ tournamentId, user }) {
 }
 
 export default function TVOverview({ tournament, matches, standings, players, teams, onTabChange, user, sponsors = [], titleSponsor, officialPartnerSponsor, officialSponsor }) {
+  const canManage = useCanManageTournament(tournament?.id);
   // Show full report dashboard when tournament is completed
   if (isFinishedSeason(tournament?.status)) {
     return <CompletedTournamentReport tournament={tournament} matches={matches} players={players} teams={teams} standings={standings} user={user} />;
@@ -181,9 +184,7 @@ export default function TVOverview({ tournament, matches, standings, players, te
 
   const contacts = (() => { try { return JSON.parse(tournament.contacts_info || "null"); } catch { return null; } })();
 
-  const isOrganizer = !!user && (
-    user.email === tournament.created_by || user.role === "admin"
-  );
+  const isOrganizer = !!user && (canManage || isSuperAdmin(user));
 
   // Branded section labels
   const sponsorLabel = officialSponsor?.section_label || officialSponsor?.company_name;

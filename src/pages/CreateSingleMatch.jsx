@@ -10,6 +10,7 @@ import {
   ChevronLeft, ChevronRight, Upload, Calendar,
   MapPin, Zap, Tv, Ticket
 } from "lucide-react";
+import { isSuperAdmin } from "@/lib/permissionEngine";
 
 const EVENT_TYPES = [
   { id: "friendly", label: "Friendly Match", emoji: "⚽", desc: "Casual match between two teams" },
@@ -101,7 +102,7 @@ export default function CreateSingleMatch() {
   useEffect(() => {
     if (!editId || !user?.id) return;
     skor.entities.SingleMatchEvent.get(editId).then(event => {
-      if (event.organizer_id !== user.id && event.created_by !== user.id && user.role !== 'admin') {
+      if (event.organizer_id !== user.id && event.created_by !== user.id && !isSuperAdmin(user)) {
         toast.error('You cannot edit this match.'); navigate(`/match/${event.event_slug || editId}`); return;
       }
       setForm(current => ({ ...current, ...Object.fromEntries(Object.keys(current).map(key => [key, key === 'kickoff_datetime' ? (event[key] || '').slice(0, 16) : event[key] ?? current[key]])) }));

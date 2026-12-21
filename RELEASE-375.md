@@ -41,6 +41,14 @@ Includes everything from v374.
 - Newsroom summary no longer downloads 20,000 page-view rows; it uses each story's own view and share counts.
 - Removed duplicate headings inside panels and the unused Blog redirect panel.
 
+## Super admin access outside /admin
+- Super admins are now treated like admins on: single-match edit, manage and event pages, athletics events,
+  team dashboards, match fan-zone comment removal, scout notes, and tournament TV pages (comment moderation,
+  overview organiser tools, completed-tournament report).
+- Tournament TV pages compared the organiser's email with the tournament's owner id, which never matched,
+  so real organisers did not get their moderation and report tools. They now use the same server check as
+  the rest of the organiser screens (creator, competition managers, moderators, admins).
+
 ## Database
 - `supabase/migrations/20261221120000_admin_overview_v1.sql`: adds `public.admin_overview_v1()` (security
   definer, refuses non-admins, read-only). Applied. Reverse with

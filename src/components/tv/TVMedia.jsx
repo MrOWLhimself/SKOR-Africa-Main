@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { skor } from "@/api/skorClient";
 import { Camera, Heart, Send, Pin, Trash2, ImageIcon, Video } from "lucide-react";
 import { toast } from "sonner";
+import { isSuperAdmin } from "@/lib/permissionEngine";
+import useCanManageTournament from "@/hooks/useCanManageTournament";
 
 const STICKERS = ["🔥","⚽","🏆","💪","😂","👏","😭","🎯","💥","🤩","😤","🥳","🙌","❤️","😱","🤣","👊","🫡","🏅","🎉"];
 
@@ -43,7 +45,8 @@ function CommentsSection({ tournamentId, user, readOnly = false }) {
   const qc = useQueryClient();
   const [text, setText] = useState("");
   const [showStickers, setShowStickers] = useState(false);
-  const isOrganizer = !readOnly && user?.role === "admin";
+  const canManage = useCanManageTournament(tournamentId);
+  const isOrganizer = !readOnly && (canManage || isSuperAdmin(user));
 
   const { data: posts = [] } = useQuery({
     queryKey: ["fan-posts", tournamentId],

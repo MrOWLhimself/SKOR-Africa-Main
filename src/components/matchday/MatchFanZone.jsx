@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { skor } from "@/api/skorClient";
 import { Send, Image as ImageIcon, Trash2, Smile } from "lucide-react";
 import { toast } from "sonner";
+import { isSuperAdmin } from "@/lib/permissionEngine";
 
 const STICKERS = ["🔥","⚽","🏆","💪","😂","👏","😭","🎯","💥","🤩","😤","🥳","🙌","❤️","😱","🤣","👊","🫡","🏅","🎉"];
 
@@ -162,7 +163,7 @@ export default function MatchFanZone({ match, user, tournamentId }) {
                 <span className="text-[10px]" style={{ color: "rgba(255,255,255,0.3)" }}>
                   {c.created_date ? new Date(c.created_date).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : ""}
                 </span>
-                {(user?.id === c.user_id || user?.role === "admin") && (
+                {(user?.id === c.user_id || isSuperAdmin(user)) && (
                   <button onClick={() => deleteComment.mutate(c.id)}
                     className="w-6 h-6 flex items-center justify-center opacity-40 hover:opacity-100 transition-opacity">
                     <Trash2 className="w-3.5 h-3.5 text-destructive" />
