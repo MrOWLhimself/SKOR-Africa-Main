@@ -187,3 +187,11 @@ img, video, canvas, svg { max-width: 100%; }
   body { overscroll-behavior-y: none; -webkit-user-select: auto; }
   nav, header, [aria-label="More navigation"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 }
+
+/* App feel (see components/pwa/AppFeel.jsx): page fade and pull-to-refresh pill. */
+main.skor-page-in { animation: skorPageIn .24s ease-out both; }
+@keyframes skorPageIn { from { opacity: .4; } to { opacity: 1; } }
+.skor-ptr { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 64px); z-index: 70; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #0E1512; color: #BFFE00; border: 1px solid rgba(191,254,0,.35); box-shadow: 0 10px 30px -8px rgba(0,0,0,.8); transform: translate(-50%, -56px); opacity: 0; pointer-events: none; }
+.skor-ptr.spin svg { animation: skorPtrSpin .7s linear infinite; }
+@keyframes skorPtrSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { main.skor-page-in { animation: none; } }

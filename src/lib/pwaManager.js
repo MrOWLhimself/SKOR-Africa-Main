@@ -14,7 +14,10 @@ function isCriticalMatchRoute(pathname = window.location.pathname) {
   return CRITICAL_ROUTE_PATTERNS.some((pattern) => pattern.test(pathname));
 }
 
+let pendingUpdate = null; // kept so a listener that mounts after the event still hears about the waiting build
+
 function emit(name, detail = {}) {
+  if (name === UPDATE_EVENT) pendingUpdate = detail;
   window.dispatchEvent(new CustomEvent(name, { detail }));
 }
 
@@ -88,6 +91,7 @@ export function registerSkorPWA() {
 }
 
 export function listenForPWAUpdate(callback) {
+  if (pendingUpdate) setTimeout(() => callback(pendingUpdate), 0);
   const handler = (event) => callback(event.detail);
   window.addEventListener(UPDATE_EVENT, handler);
   return () => window.removeEventListener(UPDATE_EVENT, handler);

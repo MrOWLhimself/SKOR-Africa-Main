@@ -9,6 +9,7 @@ import { prepareHomepageMatches, matchIsFinished } from "@/lib/homepagePresentat
 import Footer from "@/components/layout/Footer";
 import NewsletterSignup from "@/components/marketing/NewsletterSignup";
 import { isStandaloneApp } from "@/lib/installPrompt";
+import { FeaturedMatch, InFormPlayers, JustInGoals, LIVE_HOME_CSS, LiveTicker } from "@/components/home/LiveHome";
 
 // SKOR Africa landing page: one idea per section, lots of air, the lime accent used sparingly.
 // Data comes from the public homepage snapshot; every section hides itself when it has nothing real to show.
@@ -76,7 +77,7 @@ export default function Landing() {
     return () => { active = false; };
   }, []);
 
-  const { data: home = {} } = useQuery({ queryKey: ["public-homepage-snapshot-v67-1"], queryFn: getPublicHomepageSnapshot, staleTime: 25_000, refetchInterval: 30_000, refetchIntervalInBackground: false });
+  const { data: home = {} } = useQuery({ queryKey: ["public-homepage-snapshot-v67-1"], queryFn: getPublicHomepageSnapshot, staleTime: 15_000, refetchInterval: (q) => ((q.state.data?.live_matches || []).length ? 15_000 : 45_000), refetchIntervalInBackground: false });
 
   const competitions = useMemo(() => {
     const list = (home.competitions || []).filter((r) => !isWaug(r));
@@ -95,7 +96,7 @@ export default function Landing() {
   const proof = [["Competitions", counts.tournaments], ["Teams", counts.teams], ["Players", counts.players], ["Matches", counts.matches]].filter(([, v]) => Number(v) > 0);
 
   return (
-    <div className="lp">
+    <div className={`lp ${standalone ? "lp-standalone" : ""}`}>
       <style>{`
         .lp{--ac:${AC};--tg:${TG};--bg:#07090B;--panel:#0E1216;--line:rgba(255,255,255,.08);--muted:rgba(255,255,255,.6);--muted2:rgba(255,255,255,.4);background:var(--bg);color:#fff;overflow-x:clip}
         .lp *{box-sizing:border-box}.lp a{color:inherit;text-decoration:none}
@@ -182,24 +183,33 @@ export default function Landing() {
           .lp-tg{padding:32px 22px;border-radius:22px}.lp-tg-actions{min-width:0}
           .lp-pillar{grid-template-columns:1fr;gap:12px;padding:24px}
         }
+        .lh-hero-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:56px;align-items:center}
+        .lp-hero.lh-has-feature{min-height:auto;padding:72px 0 88px;align-items:center}
+        .lh-has-feature .lp-h1{font-size:clamp(68px,10.5vw,168px)}
+        @media(max-width:1024px){.lh-hero-grid{grid-template-columns:1fr;gap:0}}
+        @media(max-width:760px){.lh-has-feature .lp-hero-copy{display:none}.lp-hero.lh-has-feature{padding:40px 0 56px}}
+        .lp-standalone .lp-hero{min-height:auto;padding:28px 0 40px}.lp-standalone .lp-h1{font-size:clamp(56px,16vw,120px)}
+        .lp-standalone .lp-hero-copy{display:none}
+        ${LIVE_HOME_CSS}
         @media(prefers-reduced-motion:reduce){.lp *{animation:none!important;transition:none!important}}
       `}</style>
 
+      <LiveTicker live={live} completed={completed} upcoming={upcoming} />
+
       {/* HERO */}
-      <section className="lp-hero" aria-labelledby="lp-title">
-        <div className="lp-wrap">
-          {live.length > 0 && <Link to="/match-centre" className="lp-live-chip"><i />{live.length} {live.length === 1 ? "MATCH" : "MATCHES"} LIVE NOW</Link>}
-          <h1 id="lp-title" className="lp-h1"><span>African sport</span><span className="accent">lives here.</span></h1>
-          <div className="lp-hero-foot">
-            <div>
-              <p className="lp-hero-copy">Live scores, tables and verified records from campus courts to national leagues. One home for the fans, the organisers and the brands behind African sport.</p>
-              <div className="lp-actions">
-                <Link to="/competitions" className="lp-btn primary">Explore competitions <ArrowRight size={17} /></Link>
-                <Link to="/partnerships" className="lp-btn ghost">Partner with SKOR</Link>
-              </div>
+      <section className={`lp-hero ${live.length || upcoming.length || completed.length ? "lh-has-feature" : ""}`} aria-labelledby="lp-title">
+        <div className="lp-wrap lh-hero-grid">
+          <div>
+            {live.length > 0 && <Link to="/match-centre" className="lp-live-chip"><i />{live.length} {live.length === 1 ? "MATCH" : "MATCHES"} LIVE NOW</Link>}
+            <h1 id="lp-title" className="lp-h1"><span>African sport</span><span className="accent">lives here.</span></h1>
+            <p className="lp-hero-copy" style={{ marginTop: 32 }}>Live scores, tables and verified records from campus courts to national leagues. One home for the fans, the organisers and the brands behind African sport.</p>
+            <div className="lp-actions">
+              <Link to="/competitions" className="lp-btn primary">Explore competitions <ArrowRight size={17} /></Link>
+              <Link to="/partnerships" className="lp-btn ghost">Partner with SKOR</Link>
             </div>
-            <a href={botUrl} target="_blank" rel="noopener noreferrer" className="lp-more" style={{ marginTop: 24 }}><Send size={16} color={TG} fill={TG} /> Live alerts on Telegram</a>
+            <a href={botUrl} target="_blank" rel="noopener noreferrer" className="lp-more" style={{ marginTop: 22 }}><Send size={16} color={TG} fill={TG} /> Live alerts on Telegram</a>
           </div>
+          <FeaturedMatch live={live} upcoming={upcoming} completed={completed} />
         </div>
       </section>
 
@@ -217,6 +227,17 @@ export default function Landing() {
           </div>
         </section>
       )}
+
+      {/* LIVE PULSE: latest goals and in-form players */}
+      <section className="lp-section" aria-labelledby="lp-pulse">
+        <div className="lp-wrap">
+          <div className="lp-head"><div><Eyebrow>Right now</Eyebrow><h2 id="lp-pulse" className="lp-h2">The pulse of the game.</h2></div><Link to="/live" className="lp-more">Live centre <ArrowRight size={16} /></Link></div>
+          <div className="lh-grid">
+            <JustInGoals hide={(g) => isWaug({ name: g.competition })} />
+            <InFormPlayers players={home.top_players || []} />
+          </div>
+        </div>
+      </section>
 
       {/* COMPETITIONS */}
       {competitions.length > 0 && (

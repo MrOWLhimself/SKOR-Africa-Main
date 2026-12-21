@@ -253,6 +253,7 @@ const AnimatedRoutesWrapper = () => {
         <AnimatedRoutes />
       </React.Suspense>
       <AfterIdle><React.Suspense fallback={null}><AppSetupSheet /></React.Suspense></AfterIdle>
+      <AppFeel />
     </>
   );
 };
@@ -503,6 +504,7 @@ const AppSetupSheet = React.lazy(() => import("@/components/pwa/AppSetupSheet"))
 const GetApp = React.lazy(() => import("@/pages/GetApp.jsx"));
 const Plans = React.lazy(() => import("@/pages/Plans.jsx"));
 import PWASplashScreen from "@/components/pwa/PWASplashScreen";
+import AppFeel from "@/components/pwa/AppFeel";
 const ClubManagerDashboard = React.lazy(
   () => import("@/pages/ClubManagerDashboard"),
 );
