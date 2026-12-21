@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ArrowUpRight, BarChart3, BellRing, CircleDot, Image as ImageIcon, Megaphone, Send, ShieldCheck, Trophy } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download, BarChart3, BellRing, CircleDot, Image as ImageIcon, Megaphone, Send, ShieldCheck, Trophy } from "lucide-react";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { getPublicHomepageSnapshot } from "@/lib/publicHomepageService";
 import { supabase } from "@/lib/supabase";
 import { prepareHomepageMatches, matchIsFinished } from "@/lib/homepagePresentation";
 import Footer from "@/components/layout/Footer";
 import NewsletterSignup from "@/components/marketing/NewsletterSignup";
+import { isStandaloneApp } from "@/lib/installPrompt";
 
 // SKOR Africa landing page: one idea per section, lots of air, the lime accent used sparingly.
 // Data comes from the public homepage snapshot; every section hides itself when it has nothing real to show.
@@ -58,6 +59,8 @@ function CompetitionTile({ c }) {
 }
 
 export default function Landing() {
+  const [standalone, setStandalone] = useState(true);
+  useEffect(() => { setStandalone(isStandaloneApp()); }, []);
   usePageMeta({
     title: "SKOR Africa | African Sport Lives Here",
     description: "Live scores, tables, player statistics and verified records from competitions across Africa. Run your competition on SKOR, follow it on Telegram, and reach the fans with your brand.",
@@ -258,6 +261,24 @@ export default function Landing() {
       </section>
 
       {/* TELEGRAM */}
+      {!standalone && (
+      <section className="lp-section" aria-labelledby="lp-app">
+        <div className="lp-wrap">
+          <div className="lp-tg">
+            <div>
+              <p className="lp-eyebrow">The SKOR app</p>
+              <h2 id="lp-app" className="lp-h2">SKOR on your Home Screen.</h2>
+              <p className="lp-lead">Install SKOR free, straight from the browser. No app store, under 2 MB, and it keeps working when the network is weak.</p>
+              <ul className="lp-tg-list"><li>Android</li><li>iPhone</li><li>Computer</li><li>Goal alerts</li></ul>
+            </div>
+            <div className="lp-tg-actions">
+              <Link to="/app" className="lp-btn primary"><Download size={17} /> Get the app</Link>
+            </div>
+          </div>
+        </div>
+      </section>
+      )}
+
       <section className="lp-section" aria-labelledby="lp-tg">
         <div className="lp-wrap">
           <div className="lp-tg">

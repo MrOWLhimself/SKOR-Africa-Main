@@ -1,7 +1,7 @@
 import { SPORT_ENGINES } from '@/data/sportEngines';
 import React from "react";
 import { Link } from "react-router-dom";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, Download } from "lucide-react";
 import SocialLinks from "@/components/brand/SocialLinks";
 
 function SkorLogo({ size = 24 }) {
@@ -35,6 +35,9 @@ export default function Footer({hideWaug = false}) {
             <a href="https://whatsapp.com/channel/0029Vb8dT5O7T8be1i1YDk2I" target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2.5 text-[11px] font-black !text-black hover:opacity-90">
               <MessageCircle className="w-4 h-4" /> JOIN WHATSAPP CHANNEL
             </a>
+            <Link to="/app" className="mt-3 flex w-fit items-center gap-2 rounded-full border border-[#BFFE00]/40 px-4 py-2.5 text-[11px] font-black tracking-wide text-[#BFFE00] hover:bg-[#BFFE00]/10">
+              <Download className="w-4 h-4" /> GET THE SKOR APP
+            </Link>
             <p className="text-xs text-white/60 mt-4">Instagram · TikTok · Facebook · X</p>
             <p className="text-xs font-bold text-white mt-1">@skor.africa</p>
           </div>

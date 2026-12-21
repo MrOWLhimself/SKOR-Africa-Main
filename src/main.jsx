@@ -1,3 +1,5 @@
+import { installPromptListeners } from '@/lib/installPrompt';
+installPromptListeners();
 import { installStaleMatchRecovery } from '@/lib/staleMatchRecovery';
 import { installStaleAssetRecovery } from '@/lib/staleAssetRecovery';
 import React from 'react'

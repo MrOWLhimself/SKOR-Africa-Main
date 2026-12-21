@@ -500,6 +500,7 @@ const FanZone = React.lazy(() => import("@/pages/FanZone"));
 const Players = React.lazy(() => import("@/pages/Players"));
 const Clubs = React.lazy(() => import("@/pages/Clubs"));
 const AppSetupSheet = React.lazy(() => import("@/components/pwa/AppSetupSheet"));
+const GetApp = React.lazy(() => import("@/pages/GetApp.jsx"));
 import PWASplashScreen from "@/components/pwa/PWASplashScreen";
 const ClubManagerDashboard = React.lazy(
   () => import("@/pages/ClubManagerDashboard"),
@@ -561,9 +562,6 @@ const AdminSystemHealth = React.lazy(() => import("@/pages/AdminSystemHealth"));
 const AdminIntegrityOperations = React.lazy(() => import("@/pages/AdminIntegrityOperations"));
 const MatchDataIntegrity = React.lazy(
   () => import("@/pages/MatchDataIntegrity"),
-);
-const OperationsAccessHub = React.lazy(
-  () => import("@/pages/OperationsAccessHub"),
 );
 const SupportAccessDiagnostics = React.lazy(
   () => import("@/pages/SupportAccessDiagnostics"),
@@ -1069,6 +1067,9 @@ const AnimatedRoutes = () => {
             <Route path="/venues" element={<Venues />} />
             <Route path="/venue/:slug" element={<VenuePage />} />
             <Route path="/records" element={<RecordsHub />} />
+            <Route path="/app" element={<GetApp />} />
+            <Route path="/download" element={<Navigate to="/app" replace />} />
+            <Route path="/install" element={<Navigate to="/app" replace />} />
             <Route path="/records/motm" element={<MOTMRecords />} />
             <Route path="/sport-history" element={<SportHistoryCenter />} />
             <Route path="/season-review" element={<SeasonReview />} />
@@ -2052,11 +2053,8 @@ const AnimatedRoutes = () => {
                   isSuperAdmin(user) ? <MatchDataIntegrity /> : <PageNotFound />
                 }
               />
-              <Route path="/operations" element={<OperationsAccessHub />} />
-              <Route
-                path="/operations/assignments"
-                element={<OperationsAccessHub />}
-              />
+              <Route path="/operations" element={<Navigate to="/dashboard?choose=1" replace />} />
+              <Route path="/operations/assignments" element={<Navigate to="/dashboard?choose=1" replace />} />
               <Route
                 path="/support/access-diagnostics"
                 element={<SupportAccessDiagnostics />}

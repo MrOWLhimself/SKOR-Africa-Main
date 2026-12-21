@@ -6,15 +6,15 @@ declare(strict_types=1);
 // seo-render.php instead, which has its own 404 handling.
 // Keep KNOWN in step with the top-level routes in src/App.jsx (tests/unit/spaFallback.test.mjs checks it).
 const KNOWN = [
-  'about', 'account-security', 'admin', 'advanced-features', 'ambassadors', 'analyst', 'analyst-dashboard', 'analytics', 'association', 'athlete', 
+  'about', 'account-security', 'admin', 'advanced-features', 'ambassadors', 'analyst', 'analyst-dashboard', 'analytics', 'app', 'association', 'athlete', 
   'athletes', 'athletics', 'auth', 'author', 'awards', 'babcock', 'ballers', 'basketball', 'blog', 'book-demo', 'brand-console', 'campus-reps', 'card', 'cast', 
   'case-studies', 'certificate', 'certificates', 'check-in', 'checkin', 'checkin-poster', 'claim', 'club', 'club-analysis', 'club-embed', 
   'club-manager-dashboard', 'club-os', 'club-pricing', 'club-pro', 'clubs', 'coach', 'coaches', 'community-guidelines', 'compare', 'competition', 
   'competition-automation', 'competition-flow', 'competition-intelligence', 'competition-operations', 'competitions', 'confirm-official', 'contact', 
-  'contributor-studio', 'cookies', 'copyright', 'create', 'credential', 'dashboard', 'data-distribution', 'demo', 'developers', 'discover', 'earnings', 
+  'contributor-studio', 'cookies', 'copyright', 'create', 'credential', 'dashboard', 'data-distribution', 'demo', 'developers', 'discover', 'download', 'earnings', 
   'editorial-policy', 'eko-2026', 'eko2026', 'email-logs', 'embed', 'explore', 'fan', 'fan-leaderboard', 'fan-leaderboards', 'fan-league', 
   'fan-missions', 'fan-zone', 'fans', 'fantasy', 'fasu', 'fixtures', 'football-command', 'forgot-password', 'games', 'gate', 'gatig', 'gatig-2026', 
-  'gatig-command', 'graphics', 'hall-of-fame', 'help', 'help-centre', 'how-it-works', 'id', 'identity', 'institution', 'institution-compare', 
+  'gatig-command', 'graphics', 'hall-of-fame', 'help', 'help-centre', 'how-it-works', 'id', 'identity', 'install', 'institution', 'institution-compare', 
   'institution-console', 'institution-leaderboards', 'institution-rankings', 'institutions', 'join', 'lineup-dashboard', 'live', 'login', 'manager', 
   'match', 'match-centre', 'match-data-integrity', 'match-day', 'match-desk', 'match-documents', 'match-event', 'match-operator', 'match-preparation', 
   'match-sheet-entry', 'match-video', 'matches', 'media', 'media-command', 'my-cards', 'my-club', 'my-skor', 'my-teams', 'news', 'newsroom', 'nfpl', 

@@ -1,18 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
+import { getInstallPrompt, installPromptListeners, onInstallAvailability, promptInstall } from "@/lib/installPrompt";
 
-let pendingInstallPrompt = null;
-const INSTALL_EVENT = 'skor-install-availability';
-if (typeof window !== 'undefined') {
-  window.addEventListener('beforeinstallprompt', event => {
-    event.preventDefault();
-    pendingInstallPrompt = event;
-    window.dispatchEvent(new Event(INSTALL_EVENT));
-  });
-  window.addEventListener('appinstalled', () => {
-    pendingInstallPrompt = null;
-    window.dispatchEvent(new Event(INSTALL_EVENT));
-  });
-}
+installPromptListeners();
 
 const storage = {
   get: key => { try { return localStorage.getItem(key); } catch { return null; } },
@@ -47,7 +36,7 @@ function wasDismissedRecently() {
 }
 
 export function usePWAInstall() {
-  const [deferredPrompt, setDeferredPrompt] = useState(pendingInstallPrompt);
+  const [deferredPrompt, setDeferredPrompt] = useState(getInstallPrompt());
   const [showPrompt, setShowPrompt] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
   const [platform, setPlatform] = useState("unknown"); // "ios" | "android" | "desktop"
@@ -68,13 +57,13 @@ export function usePWAInstall() {
 
   // All install surfaces share the browser's single-use prompt.
   useEffect(() => {
-    const sync = () => setDeferredPrompt(pendingInstallPrompt);
+    const sync = () => setDeferredPrompt(getInstallPrompt());
     const installed = () => { setIsInstalled(true); setShowPrompt(false); };
     sync();
-    window.addEventListener(INSTALL_EVENT, sync);
+    const off = onInstallAvailability(sync);
     window.addEventListener('appinstalled', installed);
     return () => {
-      window.removeEventListener(INSTALL_EVENT, sync);
+      off();
       window.removeEventListener('appinstalled', installed);
     };
   }, []);
@@ -109,18 +98,10 @@ export function usePWAInstall() {
   }, []);
 
   const installAndroid = useCallback(async () => {
-    const prompt = pendingInstallPrompt;
-    if (!prompt) return "unavailable";
-    pendingInstallPrompt = null;
-    window.dispatchEvent(new Event(INSTALL_EVENT));
-    try {
-      await prompt.prompt();
-      const { outcome } = await prompt.userChoice;
-      setShowPrompt(false);
-      return outcome;
-    } catch {
-      return "unavailable";
-    } finally { setDeferredPrompt(null); }
+    const outcome = await promptInstall();
+    if (outcome !== "unavailable") setShowPrompt(false);
+    setDeferredPrompt(null);
+    return outcome;
   }, []);
 
   return {
