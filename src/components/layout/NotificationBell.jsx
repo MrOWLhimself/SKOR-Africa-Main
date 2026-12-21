@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { countUnreadNotifications } from "@/lib/notificationsV51";
 import { supabase } from "@/lib/supabase";
 import { healPush } from "@/lib/webPush";
+import { setAppBadgeCount, shareUnreadWithServiceWorker, clearAppBadge } from "@/lib/appBadge";
 
 // Browsers only allow sound after the person has interacted with the page, so the audio engine is unlocked on the
 // first tap/click anywhere and reused for every chime after that.
@@ -63,6 +64,13 @@ export default function NotificationBell({ className = "" }) {
   // Repair this device's phone-alert subscription if it was made with an old key (runs once per sign-in, silently).
   useEffect(() => { if (user?.id) { const t = setTimeout(() => healPush(user.id), 4000); return () => clearTimeout(t); } return undefined; }, [user?.id]);
 
+  // Red count on the installed app icon follows the bell; cleared when signed out.
+  useEffect(() => {
+    if (!user?.id) { clearAppBadge(); return; }
+    setAppBadgeCount(unread);
+    shareUnreadWithServiceWorker(unread);
+  }, [unread, user?.id]);
+
   useEffect(() => {
     const opts = { passive: true };
     UNLOCK_EVENTS.forEach((e) => window.addEventListener(e, unlockAudio, opts));
@@ -100,7 +108,7 @@ export default function NotificationBell({ className = "" }) {
       <Bell className={`h-5 w-5 ${ring ? "animate-[skor-ring_0.9s_ease-in-out] text-primary" : ""}`} />
       <style>{"@keyframes skor-ring{0%,100%{transform:rotate(0)}15%{transform:rotate(18deg)}30%{transform:rotate(-16deg)}45%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}75%{transform:rotate(4deg)}}"}</style>
       {unread > 0 && (
-        <span aria-hidden="true" className="absolute right-1 top-1 min-w-[18px] rounded-full bg-primary px-1 text-center text-[10px] font-black leading-[18px] text-primary-foreground">
+        <span aria-hidden="true" className="absolute right-0.5 top-0.5 min-w-[18px] rounded-full bg-[#FF3B30] px-1 text-center text-[10px] font-black leading-[18px] text-white shadow-[0_0_0_2px_hsl(var(--background))]">
           {unread > 99 ? "99+" : unread}
         </span>
       )}

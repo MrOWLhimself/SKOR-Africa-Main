@@ -276,3 +276,26 @@
 .ap .sn-house span { font-size: 13px; color: var(--text-2); }
 .ap .sn-house em { font-style: normal; font-size: 12px; font-weight: 900; padding: 8px 14px; border-radius: 999px; background: var(--lime); color: #0B0E0F; }
 .ap-row-cov { flex: none; color: var(--muted); }
+
+/* ---------- Profile tiers ---------- */
+/* Verified (ID checked by SKOR): gold-lime frame, seal on the photo and name, warmer hero glow. */
+.ap-hero--verified { background: radial-gradient(ellipse at 18% 10%, rgba(242,201,76,.16), transparent 50%), radial-gradient(ellipse at 85% 0%, rgba(200,240,49,.14), transparent 55%), var(--bg); border-bottom-color: rgba(242,201,76,.35); }
+.ap-hero--verified::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, #F2C94C, var(--lime), transparent); }
+.ap-hero--verified .ap-photo { border-color: #F2C94C; box-shadow: 0 0 0 2px #F2C94C, 0 0 0 6px rgba(200,240,49,.18), 0 18px 60px -18px rgba(242,201,76,.55); overflow: visible; }
+.ap-hero--verified .ap-photo > img, .ap-hero--verified .ap-photo > .ap-initials { border-radius: inherit; }
+.ap-seal { position: absolute; z-index: 2; right: -10px; top: -10px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #0B0E0F; background: linear-gradient(135deg, #F7DC7A, #F2C94C 55%, #B8912C); box-shadow: 0 0 0 3px var(--bg), 0 6px 18px rgba(242,201,76,.5); }
+.ap-seal svg { width: 20px; height: 20px; }
+.ap-badge--verified { color: #0B0E0F; background: linear-gradient(90deg, #F7DC7A, #F2C94C); box-shadow: 0 4px 16px -4px rgba(242,201,76,.6); }
+.ap-name-seal { display: inline-grid; place-items: center; width: .42em; height: .42em; margin-left: .14em; vertical-align: .32em; border-radius: 50%; color: #0B0E0F; background: linear-gradient(135deg, #F7DC7A, #F2C94C 55%, #B8912C); }
+.ap-name-seal svg { width: 62%; height: 62%; }
+.ap-verified-line { margin: 10px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #F2C94C; }
+.ap-verify-cta { display: inline-flex; align-items: center; min-height: 36px; margin-top: 10px; padding: 6px 14px; border-radius: 999px; border: 1px dashed rgba(242,201,76,.55); color: #F2C94C; font-size: 12px; font-weight: 800; text-decoration: none; }
+.ap-verify-cta:hover { background: rgba(242,201,76,.08); }
+/* Not claimed yet: flatter, greyed photo frame so verified and claimed profiles stand out. */
+.ap-hero--open { background: var(--bg); }
+.ap-hero--open .ap-photo { border-style: dashed; }
+@media (max-width: 767px) {
+  .ap-seal { width: 30px; height: 30px; right: -7px; top: -7px; }
+  .ap-seal svg { width: 15px; height: 15px; }
+  .ap-verify-cta { font-size: 11px; padding: 6px 10px; min-height: 32px; }
+}

@@ -81,6 +81,8 @@ export default function PlayerPage({ profileRef }) {
   const kind = isKeeper(p.position) ? "gk" : isDefender(p.position) ? "def" : "att";
   const honour = topHonour(data?.awards || []);
   const verifiedRecord = !!p.verified || all.apps > 0;
+  // Profile tier: ID-checked by SKOR, claimed by the player, or not yet claimed. Verified profiles get the premium look.
+  const tier = p.verified ? "verified" : p.claimed ? "claimed" : "open";
   const settings = data?.settings || {};
   const tabTitle = tab === "overview" ? "" : ` ${TABS.find(([k]) => k === tab)[1]} ·`;
 
@@ -124,7 +126,7 @@ export default function PlayerPage({ profileRef }) {
     );
   }
 
-  const ctx = { data, p, name, base, t, all, kind, scoped, matches, seasons, season, setSeason, honour, verifiedRecord, settings };
+  const ctx = { data, p, name, base, t, all, kind, scoped, matches, seasons, season, setSeason, honour, verifiedRecord, settings, tier };
   return (
     <div className="ap">
       <Hero {...ctx} />
@@ -154,7 +156,7 @@ export default function PlayerPage({ profileRef }) {
 }
 
 /* ---------- Hero ---------- */
-function Hero({ data, p, name, base, all, honour, verifiedRecord, settings }) {
+function Hero({ data, p, name, base, all, honour, verifiedRecord, settings, tier }) {
   const photo = data.cutout || p.photo;
   const best = data.best;
   const facts = [
@@ -163,11 +165,12 @@ function Hero({ data, p, name, base, all, honour, verifiedRecord, settings }) {
     ...(p.age ? [["Age", String(p.age)]] : []),
   ].filter(([, v]) => v);
   return (
-    <header className="ap-hero">
+    <header className={`ap-hero ap-hero--${tier}`}>
       {p.number && <span className="ap-watermark" aria-hidden="true">{p.number}</span>}
       <button type="button" className="ap-back" onClick={() => window.history.back()} aria-label="Back">{I.back}</button>
       <div className="ap-wrap ap-hero-in">
         <div className={`ap-photo ${data.cutout ? "ap-photo--cutout" : ""}`}>
+          {tier === "verified" && <span className="ap-seal" title="Identity verified by SKOR">{I.check}</span>}
           {photo ? (
             <img src={imgUrl(photo, 680)} srcSet={imgSrcSet(photo)} sizes="(max-width: 767px) 150px, (max-width: 1100px) 260px, 340px"
               alt={`${name}`} width="340" height="425" fetchPriority="high" decoding="async" />
@@ -181,10 +184,14 @@ function Hero({ data, p, name, base, all, honour, verifiedRecord, settings }) {
         <div className="ap-hero-text">
           <div className="ap-hero-head">
             <div className="ap-badges">
-              {verifiedRecord && <span className="ap-badge ap-badge--lime">{I.check}SKOR verified record</span>}
+              {tier === "verified" && <span className="ap-badge ap-badge--verified">{I.check}Verified athlete</span>}
+              {tier === "claimed" && <span className="ap-badge ap-badge--line">Claimed profile</span>}
+              {verifiedRecord && <span className={`ap-badge ${tier === "verified" ? "ap-badge--line" : "ap-badge--lime"}`}>{tier === "verified" ? null : I.check}SKOR match record</span>}
               {honour && <span className="ap-badge ap-badge--honour">{honour}</span>}
             </div>
-            <h1 className="ap-name">{name}</h1>
+            <h1 className="ap-name">{name}{tier === "verified" && <span className="ap-name-seal" role="img" aria-label="Verified athlete" title="Identity verified by SKOR">{I.check}</span>}</h1>
+            {tier === "verified" && <p className="ap-verified-line">Identity and age checked by SKOR</p>}
+            {tier === "claimed" && p.is_owner && <Link to={`/player/cv/${encodeURIComponent(p.slug)}#verify`} className="ap-verify-cta">Get verified: upload your ID</Link>}
             {p.nickname && <p className="ap-nick">“{p.nickname}”</p>}
           </div>
           {facts.length > 0 && <dl className="ap-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd title={k === "Competition" ? p.competition : undefined}>{v}</dd></div>)}</dl>}

@@ -1,6 +1,6 @@
 import TelegramAccountLink from "@/components/notifications/TelegramAccountLink";
 import React,{useEffect,useState}from'react';
-import{Bell,CheckCheck,Mail,Smartphone}from'lucide-react';
+import{Bell,CheckCheck,Mail,Smartphone,Goal,Flag,Timer,ClipboardList,Trophy,Newspaper,ShieldAlert,CalendarClock,Sparkles,ChevronRight}from'lucide-react';
 import{useAuth}from'@/lib/AuthContext';
 import{getNotificationPreferences,listNotifications,markNotification,markAllNotifications,saveNotificationPreferences}from'@/lib/notificationsV51';
 import{useQueryClient}from'@tanstack/react-query';
@@ -24,7 +24,37 @@ function Inbox({ items, open }) {
     <div className="flex gap-2 overflow-x-auto border-b border-white/10 px-5 py-3">{[["all", "All", unread(items)], ["action", "Needs action", unread(action)], ["matches", "Matches", unread(matches)]].map(([k, l, c]) => <button key={k} type="button" onClick={() => setTab(k)} className={`min-h-9 shrink-0 rounded-full px-3 text-xs font-bold ${tab === k ? "bg-[#BFFE00] text-black" : "border border-white/15 text-white/60"}`}>{l}{c ? ` (${c})` : ""}</button>)}</div>
     {groups.map(([title, list]) => list.length ? <div key={title}>
       <p className="bg-white/[.02] px-5 py-2 text-[10px] font-black uppercase tracking-[.18em] text-white/40">{title}</p>
-      <div className="divide-y divide-white/8">{list.map(n => <button key={n.id} type="button" onClick={() => open(n)} className={`w-full p-5 text-left hover:bg-white/[.03] ${isActionAlert(n.type) && !n.read_at ? "border-l-2 border-[#BFFE00]" : ""}`}><div className="flex items-start justify-between gap-4"><div><p className={`font-bold ${n.read_at ? "text-white/60" : "text-white"}`}>{n.title}</p><p className="mt-1 text-sm text-white/40">{n.body}</p><p className="mt-2 text-[10px] uppercase tracking-wider text-white/25">{new Date(n.created_at).toLocaleString()}</p></div>{!n.read_at && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#BFFE00]" />}</div></button>)}</div>
+      <div className="divide-y divide-white/[.06]">{list.map(n => { const look = alertLook(n.type); const Icon = look.icon; const fresh = !n.read_at; return <button key={n.id} type="button" onClick={() => open(n)} className={`group flex w-full items-start gap-3 px-4 py-4 text-left transition-colors hover:bg-white/[.035] sm:px-5 ${fresh ? "bg-white/[.02]" : ""}`}>
+        <span className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-2xl border ${fresh ? look.ring : "border-white/10 bg-white/[.03] text-white/35"}`}><Icon size={18} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2"><span className={`text-[9px] font-black uppercase tracking-[.18em] ${fresh ? look.text : "text-white/30"}`}>{look.label}</span><span className="text-[10px] text-white/30">· {timeAgo(n.created_at)}</span></span>
+          <span className={`mt-0.5 block font-bold leading-snug ${fresh ? "text-white" : "text-white/55"}`}>{n.title}</span>
+          {n.body && <span className="mt-1 block text-sm leading-5 text-white/40 line-clamp-2">{n.body}</span>}
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-2 pt-1">{fresh && <span className="h-2.5 w-2.5 rounded-full bg-[#FF3B30] shadow-[0_0_10px_rgba(255,59,48,.6)]" />}{n.action_url && <ChevronRight size={16} className="text-white/20 group-hover:text-white/50" />}</span>
+      </button>; })}</div>
     </div> : (tab !== "all" ? <p key={title} className="p-8 text-center text-sm text-white/35">Nothing here.</p> : null))}
   </div>;
+}
+
+// Icon, colour and short label for each alert type in the inbox.
+const LOOKS = [
+  [/^match_goals?$/, { icon: Goal, label: "Goal", ring: "border-[#BFFE00]/40 bg-[#BFFE00]/10 text-[#BFFE00]", text: "text-[#BFFE00]" }],
+  [/^match_(live|halftime|fulltime)$/, { icon: Timer, label: "Match", ring: "border-sky-400/40 bg-sky-400/10 text-sky-300", text: "text-sky-300" }],
+  [/^discipline_/, { icon: ShieldAlert, label: "Discipline", ring: "border-amber-400/40 bg-amber-400/10 text-amber-300", text: "text-amber-300" }],
+  [/^(lineup_|squad_|team_registered|team_joined|registration|transfer|club_role|club_claim|match_desk|assignment|referee_)/, { icon: ClipboardList, label: "Action needed", ring: "border-[#FF3B30]/40 bg-[#FF3B30]/10 text-[#FF6B61]", text: "text-[#FF6B61]" }],
+  [/(reminder|deadline)/, { icon: CalendarClock, label: "Coming up", ring: "border-violet-400/40 bg-violet-400/10 text-violet-300", text: "text-violet-300" }],
+  [/^(totw|potm|fan_motm|certificate|prediction|acca)/, { icon: Trophy, label: "Awards & fan", ring: "border-yellow-400/40 bg-yellow-400/10 text-yellow-300", text: "text-yellow-300" }],
+  [/^(publication|news|story)/, { icon: Newspaper, label: "News", ring: "border-white/25 bg-white/10 text-white", text: "text-white/70" }],
+  [/^weekly_recap$/, { icon: Sparkles, label: "Your week", ring: "border-[#BFFE00]/40 bg-[#BFFE00]/10 text-[#BFFE00]", text: "text-[#BFFE00]" }],
+];
+const DEFAULT_LOOK = { icon: Flag, label: "SKOR", ring: "border-white/20 bg-white/[.06] text-white/80", text: "text-white/60" };
+export const alertLook = (t = "") => (LOOKS.find(([re]) => re.test(t)) || [null, DEFAULT_LOOK])[1];
+function timeAgo(at) {
+  const s = Math.max(0, (Date.now() - new Date(at).getTime()) / 1000);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  if (s < 604800) return `${Math.floor(s / 86400)}d ago`;
+  return new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }

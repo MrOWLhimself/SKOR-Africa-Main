@@ -100,7 +100,7 @@ export default function PlayerCV() {
         </div>
       </div>
 
-      {p.is_owner && !p.verified && <RequestVerification profileId={p.id} defaultName={p.name} />}
+      {p.is_owner && !p.verified && <div id="verify"><RequestVerification profileId={p.id} defaultName={p.name} /></div>}
 
       <article id="skor-cv" className="mx-auto max-w-[820px] rounded-xl bg-white p-5 shadow-lg sm:p-8">
         <div className="cv-masthead"><span>SKOR AFRICA</span><span>Football curriculum vitae</span></div>

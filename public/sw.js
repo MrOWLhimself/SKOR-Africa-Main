@@ -1,4 +1,4 @@
-const RELEASE = 'v74.6.377';
+const RELEASE = 'v74.6.378';
 const SHELL_CACHE = `skor-${RELEASE}-shell`;
 const PAGE_CACHE = `skor-${RELEASE}-pages`;
 const RUNTIME_CACHE = `skor-${RELEASE}-runtime`;
@@ -10,6 +10,7 @@ const CORE_ASSETS = [
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png',
+  '/badge-96.png',
   '/favicon.png',
   '/fonts/dm-sans-latin-wght-normal.woff2',
   '/fonts/bebas-neue-latin-400-normal.woff2',
@@ -102,6 +103,7 @@ self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
   if (event.data?.type === 'WARM_SHELL') event.waitUntil(warmProductionShell());
   if (event.data?.type === 'PURGE_SHELL') event.waitUntil(purgeSavedShells());
+  if (event.data?.type === 'skor-unread') event.waitUntil(saveUnread(event.data.count));
 });
 
 async function networkFirstNavigation(request, event) {
@@ -194,29 +196,98 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(networkFirstRuntime(request));
 });
 
+// ---- Phone alerts -------------------------------------------------------------------------------------------
+// The unread count lives in a small cache (not a 'skor-' one, so release clean-up keeps it). The app sends the real
+// number whenever it checks; each push adds one so the red count on the app icon is right while the app is closed.
+const BADGE_STORE = 'skorbadge-meta';
+async function readUnread() {
+  try { const r = await (await caches.open(BADGE_STORE)).match('/__unread'); return r ? Number(await r.text()) || 0 : 0; }
+  catch (_) { return 0; }
+}
+async function saveUnread(count) {
+  const n = Math.max(0, Number(count) || 0);
+  try { await (await caches.open(BADGE_STORE)).put('/__unread', new Response(String(n))); } catch (_) { /* storage full */ }
+  try {
+    if (n > 0 && self.navigator?.setAppBadge) await self.navigator.setAppBadge(n);
+    else if (self.navigator?.clearAppBadge) await self.navigator.clearAppBadge();
+  } catch (_) { /* badge not supported */ }
+}
+
+// Work out what kind of alert this is from the payload, its tag (skor-<event key>) or its link, so older senders
+// that only send title/body/url still get the right look and buttons.
+function alertKind(data) {
+  const key = String(data.type || data.tag || '').toLowerCase();
+  const title = String(data.title || '').toLowerCase();
+  const url = String(data.url || '');
+  if (/goal/.test(key) || /^goal\b/.test(title)) return 'goal';
+  if (/fulltime|full_time/.test(key) || /^(full time|walkover)/.test(title)) return 'fulltime';
+  if (/halftime|half_time/.test(key) || /^half time/.test(title)) return 'halftime';
+  if (/follower:live|match_live/.test(key) || /^kick-?off/.test(title)) return 'kickoff';
+  if (/card|discipline/.test(key) || /(red|yellow) card/.test(title)) return 'card';
+  if (/lineup|squad|registration|team_registered|assignment|match_desk|club_claim|club_role|transfer/.test(key)) return 'action';
+  if (/reminder/.test(key)) return 'reminder';
+  if (/totw|potm|motm|award|certificate/.test(key)) return 'award';
+  if (/^\/news\//.test(new URL(url || '/', self.location.origin).pathname) || /news|story/.test(key)) return 'news';
+  if (/\/match(es)?\//.test(url)) return 'match';
+  return 'general';
+}
+const KIND = {
+  goal: { mark: '⚽', label: 'GOAL', button: 'Watch live', vibrate: [120, 60, 120, 60, 320] },
+  kickoff: { mark: '🟢', label: 'KICK-OFF', button: 'Follow live', vibrate: [160, 80, 160] },
+  halftime: { mark: '⏸', label: 'HALF TIME', button: 'Open match', vibrate: [160, 80, 160] },
+  fulltime: { mark: '🏁', label: 'FULL TIME', button: 'See result', vibrate: [200, 100, 200] },
+  card: { mark: '🟨', label: 'CARD', button: 'Open match', vibrate: [160, 80, 160] },
+  match: { mark: '⚽', label: 'MATCH', button: 'Open match', vibrate: [160, 80, 160] },
+  reminder: { mark: '⏰', label: 'COMING UP', button: 'Open match', vibrate: [200, 100, 200] },
+  action: { mark: '📋', label: 'ACTION NEEDED', button: 'Open', vibrate: [220, 90, 220, 90, 320], sticky: true },
+  award: { mark: '🏆', label: 'AWARDS', button: 'See it', vibrate: [160, 80, 160] },
+  news: { mark: '📰', label: 'SKOR NEWS', button: 'Read story', vibrate: [120, 60, 120] },
+  general: { mark: '', label: '', button: 'Open', vibrate: [160, 80, 160] },
+};
+// One alert per match: the kick-off is replaced by the goal, the goal by half time, and so on.
+function alertTag(data, kind) {
+  const m = String(data.url || '').match(/\/match(?:es)?\/([0-9a-f-]{36})/i);
+  if (m && ['goal', 'kickoff', 'halftime', 'fulltime', 'card', 'match'].includes(kind)) return 'skor-match-' + m[1];
+  return data.tag || 'skor-notification';
+}
+
 self.addEventListener('push', (event) => {
   if (!event.data) return;
   let data;
   try { data = event.data.json(); }
-  catch (_) { data = { title: 'Skôr Africa', body: event.data.text() }; }
+  catch (_) { data = { title: 'SKOR Africa', body: event.data.text() }; }
 
-  event.waitUntil(self.registration.showNotification(data.title || 'Skôr Africa', {
+  const kind = alertKind(data);
+  const look = KIND[kind];
+  const rawTitle = data.title || 'SKOR Africa';
+  const title = look.mark && !rawTitle.startsWith(look.mark) ? `${look.mark} ${rawTitle}` : rawTitle;
+  const options = {
     body: data.body || '',
-    icon: '/icon-192.png',
-    badge: '/icon-192.png',
-    vibrate: [200, 100, 200],
-    data: { url: data.url || '/' },
-    tag: data.tag || 'skor-notification',
+    icon: data.icon || '/icon-192.png',
+    badge: '/badge-96.png',
+    vibrate: look.vibrate,
+    timestamp: Number(data.timestamp) || Date.now(),
+    data: { url: data.url || '/', kind },
+    tag: alertTag(data, kind),
     renotify: true,
+    requireInteraction: !!look.sticky,
     actions: [
-      { action: 'view', title: 'View Match' },
+      { action: 'view', title: data.actionTitle || look.button },
       { action: 'dismiss', title: 'Dismiss' },
     ],
-  }));
+  };
+  if (data.image) options.image = data.image;
+  if (look.label && !options.body.startsWith(look.label)) options.body = options.body ? `${look.label} · ${options.body}` : look.label;
+
+  event.waitUntil(Promise.all([
+    self.registration.showNotification(title, options),
+    readUnread().then((n) => saveUnread(n + 1)),
+  ]));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  event.waitUntil(readUnread().then((n) => saveUnread(Math.max(0, n - 1))));
   if (event.action === 'dismiss') return;
   const target = new URL(event.notification.data?.url || '/', self.location.origin).href;
   event.waitUntil((async () => {
