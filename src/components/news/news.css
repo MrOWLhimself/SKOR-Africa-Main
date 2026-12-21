@@ -326,3 +326,27 @@
 .sn-card.is-row .sn-mv-mid strong { font-size:16px; }
 .sn-card.is-row .sn-mv-mid em { display:none; }
 .sn-card.is-row .sn-mv { padding:6px; }
+
+/* [score-chart] widget */
+.sc { padding:18px 18px 14px; }
+.sc-title { font-size:13px; font-weight:700; color:var(--soft,#cfd3cc); margin:0 0 14px; }
+.sc-head { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding-bottom:16px; margin-bottom:12px; border-bottom:1px solid var(--line,rgba(255,255,255,.1)); }
+.sc-team { display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; min-width:0; }
+.sc-crest { width:56px; height:56px; border-radius:14px; object-fit:contain; background:#fff; padding:4px; }
+.sc-crest.is-blank { display:flex; align-items:center; justify-content:center; background:var(--panel2,#1b2129); color:var(--soft,#ccc); font-weight:900; font-size:22px; padding:0; }
+.sc-name { font-size:15px; font-weight:800; margin-top:4px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sc-score { font-size:28px; font-weight:900; line-height:1.1; font-variant-numeric:tabular-nums; }
+.sc-note { font-size:12px; color:var(--soft,#cfd3cc); }
+.sc-svg { display:block; width:100%; height:auto; overflow:visible; }
+.sc-grid { stroke:rgba(255,255,255,.09); stroke-dasharray:3 4; }
+.sc-base { stroke:rgba(255,255,255,.22); }
+.sc-tick { fill:var(--mute,#8a8f88); font-size:12px; }
+.sc-label { fill:var(--text,#f3f5f1); font-size:14px; font-weight:700; }
+.sc-val { fill:var(--soft,#cfd3cc); font-size:12px; font-weight:800; font-variant-numeric:tabular-nums; }
+.sc-bar { transform-box:fill-box; }
+@media (prefers-reduced-motion:no-preference) { .sc-bar rect { transform-origin:bottom; transform-box:fill-box; animation:scGrow .6s cubic-bezier(.2,.8,.2,1) both; animation-delay:var(--d); } }
+@keyframes scGrow { from { transform:scaleY(0); } to { transform:scaleY(1); } }
+.sc-legend { display:flex; justify-content:center; flex-wrap:wrap; gap:18px; margin-top:10px; font-size:13px; font-weight:600; }
+.sc-legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:7px; vertical-align:-1px; }
+.sc-caption { margin:14px 0 0; padding-top:12px; border-top:1px solid var(--line,rgba(255,255,255,.1)); font-size:12.5px; color:var(--soft,#cfd3cc); }
+@media (max-width:480px) { .sc { padding:14px 12px 12px; } .sc-crest { width:46px; height:46px; } .sc-score { font-size:24px; } .sc-label { font-size:13px; } .sc-val { font-size:12px; } .sc-tick { font-size:11px; } }

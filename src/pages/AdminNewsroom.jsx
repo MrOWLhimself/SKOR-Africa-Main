@@ -1,5 +1,5 @@
 import MediaLibrary from '@/components/media/MediaLibrary';
-import NewsroomSocial from '@/components/newsroom/NewsroomSocial';
+import NewsroomSocial, { ShareToSocialDialog } from '@/components/newsroom/NewsroomSocial';
 import React, { useState, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { useNewsroomDesk, canPublish } from "@/components/newsroom/NewsroomDeskGate";
@@ -30,6 +30,7 @@ import {
   Users,
   ClipboardCheck,
   RefreshCw,
+  Instagram,
 } from "lucide-react";
 import NewsroomPostEditor from "@/components/newsroom/NewsroomPostEditor";
 import { clubPlatformService } from "@/lib/clubPlatformService";
@@ -84,6 +85,7 @@ export default function AdminNewsroom() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeSection, setActiveSection] = useState(() => searchParams.has("social_session") || searchParams.get("section") === "social" || searchParams.has("social_error") ? "social" : searchParams.get("section") === "media" ? "media" : "all");
   const [search, setSearch] = useState("");
+  const [sharePost, setSharePost] = useState(null);
   const [editingPost, setEditingPost] = useState(null); // null = list, {} = new, {...post} = edit
   const qc = useQueryClient();
   const desk = useNewsroomDesk();
@@ -666,6 +668,16 @@ export default function AdminNewsroom() {
                               </Button>
                             </a>
                           )}
+                          {role === "publisher" && st(post) === "Published" && <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7 hover:text-pink-400"
+                            onClick={() => setSharePost(post)}
+                            title="Share to Instagram"
+                            aria-label="Share to Instagram"
+                          >
+                            <Instagram className="w-3.5 h-3.5" />
+                          </Button>}
                           <Button
                             size="icon"
                             variant="ghost"
@@ -693,6 +705,7 @@ export default function AdminNewsroom() {
           </div>
         )}
       </div>
+      <ShareToSocialDialog post={sharePost} open={!!sharePost} onClose={() => setSharePost(null)} />
     </div>
   );
 }

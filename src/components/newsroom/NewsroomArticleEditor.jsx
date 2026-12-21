@@ -1,13 +1,14 @@
 import React, { useMemo, useRef, useState } from "react";
 import ReactQuill, { Quill } from "react-quill";
 import "react-quill/dist/quill.snow.css";
-import { Eye, Image, Link2, Table2 } from "lucide-react";
+import { BarChart3, Eye, Image, Link2, Table2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import ImageUploadOrUrl from "@/components/media/ImageUploadOrUrl";
 import { isArticleUrl, sanitizeHtml } from "@/lib/sanitizeHtml";
 import { matchTable, readTable, tableFormat } from "./newsroomTable";
+import NewsroomChartDialog, { CHART_LINE_RE, fieldsFromShortcode } from "./NewsroomChartDialog";
 import "./newsroomArticle.css";
 
 const Delta = Quill.import("delta");
@@ -62,6 +63,7 @@ export default function NewsroomArticleEditor({ value, onChange, readOnly }) {
   const [panel, setPanel] = useState(null);
   const [fields, setFields] = useState({});
   const [error, setError] = useState("");
+  const [chart, setChart] = useState(null);
   const modules = useMemo(() => ({ toolbar, clipboard: { matchers: [["TABLE", matchTable]] } }), []);
   const previewHtml = useMemo(() => preview ? sanitizeHtml(value, { scrollTables: true }) : "", [value, preview]);
 
@@ -92,6 +94,39 @@ export default function NewsroomArticleEditor({ value, onChange, readOnly }) {
     };
     if (kind === "image") activeImagePanel.current = nextPanel;
     setPanel(nextPanel);
+  }
+
+  // Charts are stored as a [score-chart …] line in the story. Put the cursor on that line and press Chart to edit it.
+  function openChart() {
+    const quill = editor.current.getEditor();
+    const range = quill.getSelection() || selection.current || { index: quill.getLength() - 1, length: 0 };
+    const [line] = quill.getLine(range.index);
+    const text = line?.domNode?.textContent || "";
+    const at = line ? quill.getIndex(line) : range.index;
+    const len = line ? line.length() : 1;
+    const existing = CHART_LINE_RE.test(text);
+    setChart({ key: Date.now(), existing, at, len, empty: !text.trim(), initial: existing ? fieldsFromShortcode(text) : null });
+  }
+
+  function applyChart(code) {
+    const quill = editor.current.getEditor();
+    const { at, len, existing, empty } = chart;
+    let change = new Delta().retain(at);
+    let cursor;
+    if (existing) { change = change.delete(len - 1).insert(code); cursor = at + code.length; }
+    else if (empty) { change = change.insert(code); cursor = at + code.length; }
+    else { change = change.retain(len - 1).insert(`\n${code}`); cursor = at + len + code.length; }
+    quill.history.cutoff();
+    quill.updateContents(change, "user");
+    quill.history.cutoff();
+    selection.current = { index: cursor, length: 0 };
+    setChart(null);
+  }
+
+  function removeChart() {
+    const quill = editor.current.getEditor();
+    quill.updateContents(new Delta().retain(chart.at).delete(chart.len), "user");
+    setChart(null);
   }
 
   function closePanel() {
@@ -148,6 +183,7 @@ export default function NewsroomArticleEditor({ value, onChange, readOnly }) {
         <Button type="button" variant="ghost" size="sm" onClick={() => open("table")}><Table2 size={16} /> Table</Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => open("image")}><Image size={16} /> Image</Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => open("link")}><Link2 size={16} /> Link</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={openChart}><BarChart3 size={16} /> Chart</Button>
       </>}
       <Button type="button" variant="ghost" size="sm" aria-pressed={preview} onClick={() => setPreview((current) => !current)}>
         <Eye size={16} /> {preview ? "Back to writing" : "Preview article body"}
@@ -167,6 +203,8 @@ export default function NewsroomArticleEditor({ value, onChange, readOnly }) {
         readOnly={readOnly} onChangeSelection={(range) => { if (range) selection.current = range; }}
         placeholder="Start writing your article…" />
     </div>
+    {chart && <NewsroomChartDialog key={chart.key} open existing={chart.existing} initial={chart.initial}
+      onClose={() => setChart(null)} onInsert={applyChart} onRemove={removeChart} />}
     {preview && <div className="article-body min-h-48 p-4" dangerouslySetInnerHTML={{ __html: previewHtml }} />}
     <Dialog open={Boolean(panel)} onOpenChange={(next) => { if (!next) closePanel(); }}>
       {panel && <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">

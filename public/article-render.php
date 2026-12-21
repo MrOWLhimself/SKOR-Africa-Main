@@ -88,7 +88,7 @@ function article_document(array $post, ?array $profile, string $template): strin
   $image = article_absolute((string) (($post['cover_image'] ?? '') ?: ($post['cover_image_url'] ?? '')), $canonical);
   $imageAlt = ($post['cover_image_alt'] ?? '') ?: $title;
   // Widget shortcodes ([match-card id=…]) are drawn by the app; the server copy leaves them out.
-  $body = article_clean_html(preg_replace('~<p>\s*\[(?:match-card|lineups|timeline|team-stats|standings|top-scorers|player-card|form-guide|bracket|potm|team-of-week)[^\]]*\]\s*</p>|\[(?:match-card|lineups|timeline|team-stats|standings|top-scorers|player-card|form-guide|bracket|potm|team-of-week)[^\]]*\]~i', '', (string) ($post['content'] ?? '')) ?? '');
+  $body = article_clean_html(preg_replace('~<p>\s*\[(?:match-card|lineups|timeline|team-stats|standings|top-scorers|player-card|form-guide|bracket|potm|team-of-week|score-chart)[^\]]*\]\s*</p>|\[(?:match-card|lineups|timeline|team-stats|standings|top-scorers|player-card|form-guide|bracket|potm|team-of-week|score-chart)[^\]]*\]~i', '', (string) ($post['content'] ?? '')) ?? '');
   $text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace('<', ' <', $body)), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
   $headline = ($post['seo_title'] ?? '') ?: $title;
   $description = ($post['seo_description'] ?? '') ?: (($post['excerpt'] ?? '') ?: (preg_match('/^.{0,160}/us', $text, $summary) ? $summary[0] : $title));

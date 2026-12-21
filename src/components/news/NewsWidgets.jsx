@@ -4,14 +4,16 @@ import { useQuery } from "@tanstack/react-query";
 import { trackCustomEvent } from "@/components/analytics/AnalyticsTracker";
 import FanMotmVote from "@/components/matchday/FanMotmVote";
 import { fmtDate } from "@/lib/newsroom";
+import { ScoreChartWidget } from "./ScoreChart";
 import { NEWS, rpc, matchHref, kickoffText, displayName } from "@/lib/news";
 
 // Shortcodes an editor (or the report generator) can drop into a story:
 // [match-card id=…] [lineups id=…] [timeline id=…] [team-stats id=…] [standings id=…|competition=…]
 // [top-scorers competition=…] [player-card id=…] [form-guide id=…] [bracket id=…] [potm id=…]
 // [team-of-week competition=… from=YYYY-MM-DD to=YYYY-MM-DD]
+// [score-chart …] two-team bar chart per period, see ScoreChart.jsx
 // Every widget hides itself when its data is missing, and ends with a link to the full page on SKOR.
-export const SHORTCODE_RE = /\[(match-card|lineups|timeline|team-stats|standings|top-scorers|player-card|form-guide|bracket|potm|team-of-week)((?:\s+[a-z_]+=(?:"[^"]*"|[^\s\]]+))*)\s*\]/gi;
+export const SHORTCODE_RE = /\[(match-card|lineups|timeline|team-stats|standings|top-scorers|player-card|form-guide|bracket|potm|team-of-week|score-chart)((?:\s+[a-z_]+=(?:"[^"]*"|[^\s\]]+))*)\s*\]/gi;
 export function parseAttrs(s = "") {
   const out = {};
   for (const m of String(s).matchAll(/([a-z_]+)=(?:"([^"]*)"|([^\s\]]+))/gi)) out[m[1].toLowerCase()] = m[2] ?? m[3];
@@ -176,6 +178,7 @@ export function Widget({ name, attrs }) {
     case "bracket": return <BracketWidget id={id} />;
     case "potm": return <PotmWidget id={id} />;
     case "team-of-week": return <TeamOfWeekWidget competition={attrs.competition} from={attrs.from} to={attrs.to} />;
+    case "score-chart": return <ScoreChartWidget attrs={attrs} />;
     default: return null;
   }
 }

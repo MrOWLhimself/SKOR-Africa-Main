@@ -138,6 +138,40 @@ Deno.serve(async(req)=>{
    publisher(); await checked(db.from('social_connections').delete().eq('platform',body.platform));
    await checked(db.from('social_publish_jobs').update({status:'cancelled',error:'Account disconnected'}).eq('platform',body.platform).in('status',['queued','waiting'])); return json({ok:true});
   }
+  if(body.action==='post_status') {
+   const id=String(body.post_id||''); if(!id) throw new Error('Missing story');
+   const jobs=await checked(db.from('social_publish_jobs').select('id,platform,status,caption,image_url,remote_url,error,created_at,published_at').eq('post_id',id));
+   const connections=await checked(db.from('social_connections').select('platform,enabled,auto_share,account_name'));
+   return json({jobs,connections:connections.map((c:any)=>({platform:c.platform,enabled:c.enabled,auto_share:c.auto_share,account_name:c.account_name}))});
+  }
+  if(body.action==='share_now') {
+   // Manual, one-story share. The scheduled worker delivers it within about a minute.
+   publisher();
+   const platform=String(body.platform||''); if(!['facebook','instagram'].includes(platform)) throw new Error('Invalid platform');
+   const connection=await checked(db.from('social_connections').select('platform,account_id,enabled').eq('platform',platform).maybeSingle());
+   if(!connection) throw new Error(`Connect ${platform==='instagram'?'Instagram':'Facebook'} in Social publishing first.`);
+   if(!connection.enabled) throw new Error(`Publishing to ${platform==='instagram'?'Instagram':'Facebook'} is switched off in Social publishing.`);
+   const post=await checked(db.from('blog_posts').select('id,status,slug,title,excerpt,cover_image,cover_image_url,cover_image_alt,updated_at').eq('id',String(body.post_id||'')).maybeSingle());
+   if(!post) throw new Error('Story not found');
+   if(String(post.status||'').toLowerCase()!=='published'||!post.slug) throw new Error('Publish the story on SKOR before sharing it.');
+   const existing=await checked(db.from('social_publish_jobs').select('id,status').eq('post_id',post.id).eq('platform',platform).maybeSingle());
+   if(existing&&['published','uncertain'].includes(existing.status)) throw new Error(existing.status==='published'?'This story is already on '+(platform==='instagram'?'Instagram':'Facebook')+'.':'A previous attempt may have posted. Check the account before trying again.');
+   if(existing&&['queued','waiting','processing'].includes(existing.status)) throw new Error('This story is already being shared.');
+   let caption=String(body.caption||'').trim();
+   if(!caption) { caption=post.title+(post.excerpt?`\n\n${post.excerpt}`:''); if(platform==='instagram') caption=caption.slice(0,2100)+'\n\nRead the full story through the link in our bio.'; }
+   if(caption.length>2200) throw new Error('Caption is longer than 2,200 characters.');
+   const cards=['window','fade','story','lime'];
+   const card=String(body.card||'window');
+   const own=String(body.image_url||'').trim();
+   if(own&&!own.startsWith('https://')) throw new Error('The image must be a public https:// link.');
+   const version=Math.floor(new Date(post.updated_at||Date.now()).getTime()/1000);
+   const image=own||(platform==='instagram'&&card!=='cover'?`${site}/news-card.php?slug=${encodeURIComponent(post.slug)}&t=${cards.includes(card)?card:'window'}&v=${version}`:(post.cover_image_url||post.cover_image||null));
+   if(platform==='instagram'&&!image) throw new Error('Instagram needs an image. Pick a card design or add a featured image.');
+   const row={caption,image_url:image,image_alt:post.cover_image_alt||null,article_url:`${site}/news/${post.slug}`,account_id:connection.account_id,status:'queued',attempts:0,available_at:new Date().toISOString(),error:null,container_id:null,remote_id:null,remote_url:null,published_at:null};
+   if(existing) await checked(db.from('social_publish_jobs').update(row).eq('id',existing.id).in('status',['failed','cancelled']));
+   else await checked(db.from('social_publish_jobs').insert({...row,post_id:post.id,platform}));
+   return json({ok:true,queued:true});
+  }
   if(body.action==='retry') {
    await checked(db.from('social_publish_jobs').update({status:'queued',attempts:0,available_at:new Date().toISOString(),error:null,container_id:null}).eq('id',body.id).eq('status','failed')); return json({ok:true});
   }
