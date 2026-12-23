@@ -1,4 +1,4 @@
-const RELEASE = 'v74.6.383';
+const RELEASE = 'v74.6.384';
 const SHELL_CACHE = `skor-${RELEASE}-shell`;
 const PAGE_CACHE = `skor-${RELEASE}-pages`;
 const RUNTIME_CACHE = `skor-${RELEASE}-runtime`;
@@ -16,13 +16,43 @@ const CORE_ASSETS = [
   '/fonts/bebas-neue-latin-400-normal.woff2',
 ];
 
+// A SKOR page is HTML. A page address answered with anything else (December 2026: a CDN served a PHP file as
+// image/jpeg for "/") must never be saved as the app shell or shown as the page.
+const isHtml = (response) => !!response && /text\/html/i.test(response.headers.get('content-type') || '');
+const isPageAddress = (url) => url.origin === self.location.origin && !/\.[a-z0-9]{1,12}$/i.test(url.pathname);
+
 function cacheableAsset(request, response) {
   if (!response || !response.ok) return false;
-  const path = new URL(typeof request === 'string' ? request : request.url, self.location.origin).pathname;
+  const url = new URL(typeof request === 'string' ? request : request.url, self.location.origin);
+  const path = url.pathname;
   const type = response.headers.get('content-type') || '';
   if (path.endsWith('.js')) return /(?:javascript|ecmascript)/i.test(type);
   if (path.endsWith('.css')) return /text\/css/i.test(type);
+  if (isPageAddress(url) || path.endsWith('.html')) return isHtml(response);
   return true;
+}
+
+// Ask again past any shared cache: a unique query string is a different cache key at the CDN.
+function freshUrl(input) {
+  const url = new URL(typeof input === 'string' ? input : input.url, self.location.origin);
+  url.searchParams.set('_skor', String(Date.now()));
+  return url.toString();
+}
+
+// Remove any saved page that is not HTML (left by an earlier release that did not check).
+async function dropNonHtmlPages() {
+  try {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => /^skor-.*-(shell|pages)$/.test(k)).map(async (k) => {
+      const cache = await caches.open(k);
+      for (const req of await cache.keys()) {
+        const url = new URL(req.url);
+        if (!isPageAddress(url) && !url.pathname.endsWith('.html')) continue;
+        const res = await cache.match(req);
+        if (!isHtml(res)) await cache.delete(req);
+      }
+    }));
+  } catch (_) {}
 }
 
 async function cachedResponse(request, options) {
@@ -55,7 +85,17 @@ async function purgeSavedShells() {
 async function fetchNavigation(request) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
-  try { return await fetch(request, { cache: 'no-store', signal: controller.signal }); }
+  try {
+    const response = await fetch(request, { cache: 'no-store', signal: controller.signal });
+    // A page address that comes back as something other than HTML is a bad cached copy upstream: ask again past it.
+    if (response.ok && !isHtml(response) && isPageAddress(new URL(request.url))) {
+      try {
+        const retry = await fetch(freshUrl(request), { cache: 'no-store', credentials: 'same-origin', signal: controller.signal });
+        if (retry.ok && isHtml(retry)) return retry;
+      } catch (_) {}
+    }
+    return response;
+  }
   finally { clearTimeout(timer); }
 }
 
@@ -69,8 +109,9 @@ async function warmProductionShell() {
   // launchable offline after installation rather than only after every chunk
   // happens to have been visited once.
   try {
-    const response = await fetch('/', { cache: 'no-store' });
-    if (!response.ok) return;
+    let response = await fetch('/', { cache: 'no-store' });
+    if (response.ok && !isHtml(response)) response = await fetch(freshUrl('/'), { cache: 'no-store' });
+    if (!response.ok || !isHtml(response)) return;
     const html = await response.clone().text();
     await cache.put('/', response);
     const assets = [...html.matchAll(/(?:src|href)=["'](\/assets\/[^"']+)["']/g)]
@@ -95,6 +136,7 @@ self.addEventListener('activate', (event) => {
     await Promise.all(keys
       .filter((key) => key.startsWith('skor-') && !ACTIVE_CACHES.has(key) && !key.startsWith(previousRelease + '-'))
       .map((key) => caches.delete(key)));
+    await dropNonHtmlPages();
     await self.clients.claim();
   })());
 });
@@ -114,7 +156,7 @@ async function networkFirstNavigation(request, event) {
     if (response.ok && /text\/html/i.test(response.headers.get('content-type') || '')) {
       await cacheResponse(PAGE_CACHE, request, response);
       await cacheResponse(SHELL_CACHE, '/', response);
-    } else if (response.status >= 500) {
+    } else if (response.status >= 500 || (response.ok && !isHtml(response) && isPageAddress(new URL(request.url)))) {
       return (await fallback()) || response;
     }
     return response;

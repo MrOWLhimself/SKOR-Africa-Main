@@ -122,6 +122,12 @@
 </IfModule>
 
 <IfModule mod_headers.c>
+  # Pages (addresses with no file extension, outside the static folders) must never be stored by a
+  # shared cache. If PHP ever fails and a script is sent as a plain file, that response must not
+  # become the cached homepage for every visitor (December 2026: the CDN served social-meta.php
+  # source as image/jpeg for "/"). Matched on the original request line, not the rewritten path.
+  Header set Cache-Control "private, no-store, no-cache, must-revalidate, max-age=0" "expr=%{THE_REQUEST} !~ m#^\S+\s+/(assets|fonts|icons|images|media|uploads)/# && %{THE_REQUEST} !~ m#^\S+\s+[^\s?]+\.[A-Za-z0-9]{1,12}(\?\S*)?\s#"
+  Header unset Expires "expr=%{THE_REQUEST} !~ m#^\S+\s+/(assets|fonts|icons|images|media|uploads)/# && %{THE_REQUEST} !~ m#^\S+\s+[^\s?]+\.[A-Za-z0-9]{1,12}(\?\S*)?\s#"
   Header always set X-Robots-Tag "noindex, nofollow" "expr=%{REQUEST_URI} =~ m#^/news/(preview|search)# || %{THE_REQUEST} =~ m#^[A-Z]+\s+/news/(preview|search)#"
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Robots-Tag "noindex, nofollow" "expr=%{REQUEST_URI} =~ m#^/cast/#"
