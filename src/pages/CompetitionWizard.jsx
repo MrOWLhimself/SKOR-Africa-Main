@@ -1,4 +1,5 @@
-import { normalizeCompetitionWhatsApp } from "@/lib/competitionContact";
+import { normalizeCompetitionWhatsApp, COMPETITION_WHATSAPP_ERROR } from "@/lib/competitionContact";
+import { isValidMobile } from "@/lib/phone";
 import React, { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -98,10 +99,13 @@ export default function CompetitionWizard() {
 
   const needsGroups = form.format === "group_knockout";
   const needsPlayoff = ["league_knockout", "league_playoff"].includes(form.format);
-  const canContinue = step === 1 ? !!(form.name && form.sport) : step === 2 ? !!form.format : true;
+  const whatsappOk = isValidMobile(form.organizer_whatsapp);
+  const step1Missing = [!form.name && "competition name", !form.sport && "sport", !whatsappOk && "a valid organiser WhatsApp number"].filter(Boolean);
+  const canContinue = step === 1 ? step1Missing.length === 0 : step === 2 ? !!form.format : true;
+  const [msgIsError, setMsgIsError] = useState(false);
 
   const create = async () => {
-    setBusy(true); setMsg("");
+    setBusy(true); setMsg(""); setMsgIsError(false);
     try {
       const organizerWhatsApp = normalizeCompetitionWhatsApp(form.organizer_whatsapp);
       if (!user) throw new Error("Sign in first");
@@ -154,7 +158,12 @@ export default function CompetitionWizard() {
       qc.invalidateQueries();
       setMsg("Competition created. Opening your workspace…");
       setTimeout(() => nav(`/organizer/competition?id=${data.competition_id}&welcome=1`), 500);
-    } catch (e) { setMsg(e.message || String(e)); } finally { setBusy(false); }
+    } catch (e) {
+      const text = e.message || String(e);
+      setMsg(text); setMsgIsError(true);
+      // Details live on step 1: take the organiser back to the field that needs fixing.
+      if (text === COMPETITION_WHATSAPP_ERROR || /name and sport|end date/i.test(text)) setStep(1);
+    } finally { setBusy(false); }
   };
 
   const steps = ["Details", "Format", "Setup"];
@@ -176,7 +185,7 @@ export default function CompetitionWizard() {
           {isFootball && <div className="rounded-2xl border border-border p-4"><p className="font-black">Football format</p><p className="mb-3 text-xs text-muted-foreground">Sets players on the pitch, squad size, substitutions and match length. Choose Customise to change any rule.</p><FootballFormatPicker value={fmt} onChange={chooseFormat}/></div>}
           <div className="grid sm:grid-cols-2 gap-4"><Field label="Start date"><input type="date" className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.start} onChange={(e)=>setForm({...form,start:e.target.value})}/></Field><Field label="End date"><input type="date" className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.end} onChange={(e)=>setForm({...form,end:e.target.value})}/></Field></div>
           <div className="grid sm:grid-cols-3 gap-4"><Field label="City"><input className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.city} onChange={(e)=>setForm({...form,city:e.target.value})}/></Field><Field label="State / region"><input className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.state} onChange={(e)=>setForm({...form,state:e.target.value})}/></Field><Field label="Maximum teams / participants"><input type="number" min="2" className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.max} onChange={(e)=>setForm({...form,max:e.target.value})} placeholder="Optional"/></Field></div>
-          <Field label="Organiser WhatsApp number *"><input type="tel" required className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.organizer_whatsapp || ""} onChange={e=>setForm({...form,organizer_whatsapp:e.target.value})} placeholder="+2348012345678"/><span className="text-xs text-muted-foreground">Include the country code so we can contact you about this competition.</span></Field>
+          <Field label="Organiser WhatsApp number *"><input type="tel" required className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.organizer_whatsapp || ""} onChange={e=>setForm({...form,organizer_whatsapp:e.target.value})} placeholder="0803 123 4567"/>{form.organizer_whatsapp && !whatsappOk ? <span role="alert" className="text-xs font-bold text-red-400">{COMPETITION_WHATSAPP_ERROR}</span> : <span className="text-xs text-muted-foreground">So we can contact you about this competition. Local numbers like 0803 123 4567 are fine.</span>}</Field>
           <Field label="Organizer"><input className="mt-1 w-full rounded-xl border border-border bg-background p-3" value={form.organizer} onChange={(e)=>setForm({...form,organizer:e.target.value})} placeholder="Organizer or governing body"/></Field>
           <Field label="Description"><textarea className="mt-1 w-full min-h-24 rounded-xl border border-border bg-background p-3" value={form.description} onChange={(e)=>setForm({...form,description:e.target.value})}/></Field>
         </div>}
@@ -207,7 +216,8 @@ export default function CompetitionWizard() {
           <div className="rounded-xl border border-border bg-muted/20 p-4 text-sm"><p className="font-black">After creation</p><p className="text-muted-foreground mt-1">You will land in the Competition Workspace to add teams, generate fixtures and open Match Centre. SKOR keeps previous stages visible as the competition progresses.</p></div>
         </div>}
 
-        {msg&&<p className="mt-5 rounded-xl border border-border bg-muted/20 p-3 text-sm text-muted-foreground">{msg}</p>}
+        {msg&&<p role={msgIsError?"alert":"status"} className={`mt-5 rounded-xl border p-3 text-sm ${msgIsError?"border-red-500/40 bg-red-500/10 font-bold text-red-300":"border-border bg-muted/20 text-muted-foreground"}`}>{msg}</p>}
+        {step===1&&step1Missing.length>0&&<p className="mt-5 text-xs text-muted-foreground">To continue, add {step1Missing.join(", ")}.</p>}
         <div className="mt-7 flex items-center justify-between gap-3"><button disabled={step===1||busy} onClick={()=>setStep((s)=>Math.max(1,s-1))} className="rounded-xl border border-border px-4 py-3 font-bold disabled:opacity-30 flex items-center gap-2"><ChevronLeft size={17}/> Back</button>{step<3?<button disabled={!canContinue} onClick={()=>setStep((s)=>Math.min(3,s+1))} className="rounded-xl bg-primary text-primary-foreground px-5 py-3 font-black disabled:opacity-40 flex items-center gap-2">Continue <ChevronRight size={17}/></button>:<button disabled={busy} onClick={create} className="rounded-xl bg-primary text-primary-foreground px-5 py-3 font-black flex items-center gap-2">{busy?"Creating…":"Create competition"}<ChevronRight size={17}/></button>}</div>
       </section>
       <div className="mt-4 text-xs text-muted-foreground flex items-center gap-2"><Trophy size={14} className="text-primary"/>{selected ? `${selected.name} · ${selected.engine_family || selected.engine_key || "SKOR engine"}` : "Your sport engine is attached automatically."}</div>
