@@ -11,8 +11,8 @@ import OfficialBanner from "@/components/referees/OfficialBanner";
 
 /**
  * /dashboard is the signed-in front door. It no longer has its own copy of the organiser,
- * club and player screens: it sends people to the one workspace they use (or the one they
- * used last) and otherwise lets them choose. Add ?choose=1 to always show the chooser.
+ * club and player screens: it opens the one workspace someone uses, or lists them all (last used first)
+ * when there are several. Add ?choose=1 to always show the list.
  */
 export default function Dashboard() {
   const { user, isLoadingAuth } = useAuth();
@@ -35,15 +35,16 @@ export default function Dashboard() {
   if (home.newsroom) extra.push({ key: "newsroom", label: "Newsroom", sub: "Write and publish stories", to: "/admin?tab=newsroom", icon: Newspaper });
   const all = [...items, ...extra];
 
-  if (!choose) {
-    const pref = home.preferred;
-    const preferred = pref && all.find((it) => (pref.workspace_type === "club" ? it.key === `club:${pref.workspace_id}` : it.key === pref.workspace_type));
-    if (preferred) return <Navigate to={preferred.to} replace />;
-    if (all.length === 1) return <Navigate to={all[0].to} replace />;
-  }
+  // With one workspace, open it. With two or more (e.g. a fan who is also a player and moderates a
+  // competition), always show the list: jumping to the last-used one hid the others. The last-used
+  // workspace is listed first and marked.
+  const pref = home.preferred;
+  const preferredKey = pref ? (pref.workspace_type === "club" ? `club:${pref.workspace_id}` : pref.workspace_type) : null;
+  if (!choose && all.length === 1) return <Navigate to={all[0].to} replace />;
+  all.sort((a, b) => (b.key === preferredKey) - (a.key === preferredKey));
 
   const first = (user.full_name || user.email || "").split(/[\s@]/)[0];
-  const describe = (it) => it.sub && it.key.startsWith("club:") ? `Club · ${String(it.sub).replaceAll("_", " ")}` : it.key === "organizer" ? "Competitions, fixtures, match day and results" : it.key === "player" ? "Your player profile, stats and SKOR ID" : it.sub;
+  const describe = (it) => it.sub && it.key.startsWith("club:") ? `Club · ${String(it.sub).replaceAll("_", " ")}` : it.key === "organizer" ? "Competitions you run or moderate: fixtures, match day and results" : it.key === "player" ? "Your player profile, stats and SKOR ID" : it.sub;
   const remember = (it) => {
     const [type, id] = it.key.split(":");
     if (["organizer", "player", "club"].includes(type)) import("@/lib/clubPlatformService").then(({ clubPlatformService }) => clubPlatformService.setWorkspace(type, id || null)).catch(() => {});
@@ -55,7 +56,7 @@ export default function Dashboard() {
       <header>
         <p className="text-xs font-black uppercase tracking-[.2em] text-primary">Your SKOR</p>
         <h1 className="mt-1 font-heading text-4xl sm:text-5xl">{first ? `Welcome, ${first}` : "Welcome"}</h1>
-        <p className="mt-2 text-muted-foreground">{all.length ? "Choose where you want to work. We remember your choice for next time." : "Pick what you want to do first. You can add more later from this page."}</p>
+        <p className="mt-2 text-muted-foreground">{all.length ? "Choose where you want to work." : "Pick what you want to do first. You can add more later from this page."}</p>
       </header>
 
       {!!all.length && (
@@ -65,7 +66,7 @@ export default function Dashboard() {
             return (
               <Link key={it.key} to={it.to} onClick={() => remember(it)} className="group flex min-h-24 items-center gap-4 rounded-2xl border border-border bg-card p-5 transition hover:border-primary/50">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="h-6 w-6" /></span>
-                <span className="min-w-0 flex-1"><span className="block truncate font-heading text-2xl">{it.label}</span><span className="block text-sm text-muted-foreground">{describe(it)}</span></span>
+                <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><span className="truncate font-heading text-2xl">{it.label}</span>{it.key === preferredKey && all.length > 1 && <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-primary">Last used</span>}</span><span className="block text-sm text-muted-foreground">{describe(it)}</span></span>
                 <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary" />
               </Link>
             );
