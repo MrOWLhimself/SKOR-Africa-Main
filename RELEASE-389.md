@@ -24,4 +24,4 @@
 ## Fix
 - Leaderboards in mid-width columns (e.g. the Live Centre middle column) drop the picture so it no longer spills out.
 
-Order is unchanged: paid campaign, then Google ad (news), then family ad. Ad-free plans see none. No database changes. The new slot keys show family ads now; to sell them to sponsors later they need rows in `commercial_placements` (a migration).
+Order is unchanged: paid campaign, then Google ad (news), then family ad. Ad-free plans see none. **Database:** migration `v389_register_family_ad_page_slots` (applied) registers the 7 new slots in `commercial_placements` (Home and club pages were already registered), so they appear in the campaign tools. They have no price set; set one when you sell them.
