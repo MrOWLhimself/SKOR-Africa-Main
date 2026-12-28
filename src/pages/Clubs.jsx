@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Crown, Shield, Users, Trophy, Heart, Search, SlidersHorizontal, BadgeCheck, MapPin } from 'lucide-react';
 import { getPublicSportsRows } from '@/lib/publicSportsCatalog';
+import CommercialSponsorSlot from "@/components/sponsors/CommercialSponsorSlot";
 
 const safe = async (p, f = []) => { try { return await p; } catch { return f; } };
 const slugify = (v = '') => v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -60,6 +61,8 @@ export default function Clubs() {
         <p className="text-muted-foreground max-w-2xl mt-3 text-base leading-7">Follow clubs, check squads and results, or contact an official when a club is open to new players.</p>
         <div className="mt-6 flex flex-wrap gap-3"><a href="#club-list" className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-black text-primary-foreground">Find a club <ArrowRight className="h-4 w-4"/></a><Link to="/register" className="rounded-xl border border-white/15 px-5 py-3 text-sm font-black">Register a club</Link></div>
       </section>
+
+      <CommercialSponsorSlot placementKey="clubs_directory_inline" />
 
       {!!trending.length && <section><div className="mb-4 flex items-end justify-between"><div><p className="text-[10px] font-black uppercase tracking-[.18em] text-primary">Fan favourites</p><h2 className="mt-1 text-2xl font-black">Trending clubs</h2></div><p className="text-xs text-muted-foreground">Ranked by followers and form</p></div><div className="grid gap-3 md:grid-cols-3">{trending.map((club, index) => { const logo = club.logo_url || club.badge_url; const clubSlug = club.slug || club.subdomain || slugify(club.name); return <Link key={club.id} to={`/club/${clubSlug}`} className="group flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[.035] p-4 hover:border-primary/35"><div className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white p-1">{logo ? <img src={logo} alt="" className="h-full w-full object-contain"/> : <Shield className="text-black"/>}<span className="absolute -left-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-primary text-[10px] font-black text-black">{index + 1}</span></div><div className="min-w-0"><p className="truncate text-lg font-black group-hover:text-primary">{club.name}</p><p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><Heart className="h-3 w-3"/> {followerCount(club.id)} followers</p></div>{index === 0 && <Crown className="ml-auto h-5 w-5 text-primary"/>}</Link>; })}</div></section>}
 

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Building2, CheckCircle2, Search, ShieldCheck, Users } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { compareInstitutions, institutionDirectory, myOpportunityMatches, mySkorFeed, networkAthletes, networkLeaderboard, networkOpportunities, networkRankings, networkResults, networkSchedule, networkSearch, trendingAthletes } from '@/lib/networkPhase6';
+import CommercialSponsorSlot from "@/components/sponsors/CommercialSponsorSlot";
 
 const nav = [
   ['/institutions','Institutions'],['/sports-schedule','Schedule'],['/results','Results'],['/athletes','Athletes'],
@@ -14,7 +15,7 @@ const Empty = ({ children }) => <div className="rounded-3xl border border-white/
 const Loading = () => <div className="grid gap-4 md:grid-cols-3">{[1,2,3].map(x=><div key={x} className="h-40 animate-pulse rounded-3xl bg-white/5"/>)}</div>;
 
 function Frame({ eyebrow, title, copy, children }) {
-  return <div className="min-h-screen bg-[#06110c] text-white"><section className="border-b border-white/10 bg-[radial-gradient(circle_at_80%_0%,rgba(190,255,0,.12),transparent_35%)]"><div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16"><p className="text-xs font-black tracking-[.22em] text-[#BFFE00]">{eyebrow}</p><h1 className="mt-4 max-w-4xl text-4xl font-black tracking-[-.045em] sm:text-6xl">{title}</h1><p className="mt-5 max-w-3xl text-base leading-7 text-white/55">{copy}</p><div className="mt-8 flex gap-2 overflow-x-auto pb-2">{nav.map(([to,label])=><Link key={to} to={to} className="whitespace-nowrap rounded-full border border-white/10 bg-black/20 px-4 py-2 text-xs font-bold hover:border-[#BFFE00]/40">{label}</Link>)}</div></div></section><main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">{children}</main></div>;
+  return <div className="min-h-screen bg-[#06110c] text-white"><section className="border-b border-white/10 bg-[radial-gradient(circle_at_80%_0%,rgba(190,255,0,.12),transparent_35%)]"><div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16"><p className="text-xs font-black tracking-[.22em] text-[#BFFE00]">{eyebrow}</p><h1 className="mt-4 max-w-4xl text-4xl font-black tracking-[-.045em] sm:text-6xl">{title}</h1><p className="mt-5 max-w-3xl text-base leading-7 text-white/55">{copy}</p><div className="mt-8 flex gap-2 overflow-x-auto pb-2">{nav.map(([to,label])=><Link key={to} to={to} className="whitespace-nowrap rounded-full border border-white/10 bg-black/20 px-4 py-2 text-xs font-bold hover:border-[#BFFE00]/40">{label}</Link>)}</div></div></section><main className="mx-auto max-w-7xl px-4 py-10 sm:px-6"><div className="mb-8"><CommercialSponsorSlot placementKey="network_inline" /></div>{children}</main></div>;
 }
 
 function Institutions() {

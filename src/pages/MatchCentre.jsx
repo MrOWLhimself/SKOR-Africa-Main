@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import usePersistentMatchClock from "@/hooks/usePersistentMatchClock";
 import { getFanHome, getMatchReactions, reactToMatch, REACTIONS } from "@/lib/fanLeague";
+import CommercialSponsorSlot from "@/components/sponsors/CommercialSponsorSlot";
 
 // Live Centre: date strip, live games first, then every match of the day grouped by competition.
 const FIELDS = "id,sport,tournament_id,competition_id,home_team_id,away_team_id,home_team_name,away_team_name,home_score,away_score,status,match_date,match_time,venue,round_name,stage,group_name,home_penalty_score,away_penalty_score,match_minute,match_clock_second,match_clock_anchor_at,match_clock_running,match_period,man_of_match_name";
@@ -212,6 +213,7 @@ export default function MatchCentre() {
 
   const RightRail = (
     <div className="space-y-3">
+      <div className="hidden lg:block"><CommercialSponsorSlot placementKey="match_centre_rail" houseFormat="rectangle" /></div>
       <Featured m={featured} teams={teams} comp={featured ? tournaments[featured.tournament_id] : null} onOpen={setSheet} />
       {predictMatch && (
         <Link to={`/predict`} className="relative block overflow-hidden rounded-3xl border border-[#BFFE00]/25 bg-[linear-gradient(120deg,#101F15,#073B29)] p-4">
@@ -285,6 +287,8 @@ export default function MatchCentre() {
                 <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-2 lg:overflow-visible lg:px-0 2xl:grid-cols-3">{liveNow.map((m) => <LiveCard key={m.id} m={m} teams={teams} comp={tournaments[m.tournament_id]} onOpen={setSheet} />)}</div>
               </section>
             )}
+
+            <CommercialSponsorSlot placementKey="match_centre_list_inline" />
 
             <div className="lg:hidden"><Featured m={!liveNow.length ? featured : null} teams={teams} comp={featured ? tournaments[featured.tournament_id] : null} onOpen={setSheet} /></div>
 

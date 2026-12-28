@@ -1,4 +1,4 @@
-/* global URL */
+/* global URL, sessionStorage */
 // House adverts for the SKOR family of platforms. They fill ad slots that have no paid campaign, so a slot is
 // never an empty hole. Copy comes from each platform's own site (ticketpass.ng, blankroom.online, sellaris.app).
 
@@ -51,7 +51,7 @@ export const FAMILY_FORMATS = {
   anchor: { desktop: [320, 50], mobile: [320, 50] },
 };
 
-const BANNER_KEYS = new Set(["competition_fixtures_inline", "competition_standings_inline", "match_lineup_inline", "match_statistics_inline", "discover_inline", "games_hub_inline", "home_feed_inline", "tournament_overview_inline", "newsroom_article_inline"]);
+const BANNER_KEYS = new Set(["competition_fixtures_inline", "competition_standings_inline", "match_lineup_inline", "match_statistics_inline", "discover_inline", "games_hub_inline", "home_feed_inline", "tournament_overview_inline", "newsroom_article_inline", "match_centre_list_inline", "network_inline", "clubs_directory_inline", "predict_inline", "fan_zone_inline", "sports_hub_inline"]);
 export function familyFormatForPlacement(key = "") {
   if (/_hero$/.test(key)) return "billboard";
   if (BANNER_KEYS.has(key)) return "leaderboard";
@@ -59,19 +59,21 @@ export function familyFormatForPlacement(key = "") {
 }
 
 // One brand per slot, rotating daily, and different slots on the same page show different brands.
-const pageCounters = new Map();
+// One rotation for the whole visit: each advert shown takes the next brand, so slots on a page differ and the
+// next page starts where the last one stopped. Each brand alternates its two messages.
+const STORE = "skor_family_ad_rotation";
+let memory = { n: 0, b: {} };
+const read = () => { try { return JSON.parse(sessionStorage.getItem(STORE) || "null") || memory; } catch { return memory; } };
+const save = (st) => { memory = st; try { sessionStorage.setItem(STORE, JSON.stringify(st)); } catch { /* storage can be unavailable */ } };
 export function pickFamilyAd({ slot = "", brand = null, page = "" } = {}) {
-  let id = brand && FAMILY_BRANDS[brand] ? brand : null;
-  if (!id) {
-    const n = pageCounters.get(page) || 0;
-    pageCounters.set(page, n + 1);
-    const day = Math.floor(Date.now() / 864e5);
-    id = FAMILY_ORDER[(day + n) % FAMILY_ORDER.length];
-  }
-  const b = FAMILY_BRANDS[id];
   const day = Math.floor(Date.now() / 864e5);
-  const message = b.messages[(day + slot.length) % b.messages.length];
-  return { id, brand: b, message };
+  const st = read();
+  let id = brand && FAMILY_BRANDS[brand] ? brand : null;
+  if (!id) { id = FAMILY_ORDER[(day + st.n) % FAMILY_ORDER.length]; st.n += 1; }
+  const b = FAMILY_BRANDS[id];
+  const k = st.b[id] || 0; st.b[id] = k + 1; save(st);
+  const message = b.messages[(day + k) % b.messages.length];
+  return { id, brand: b, message, slot, page };
 }
 
 export function familyHref(message, brandId, slot) {

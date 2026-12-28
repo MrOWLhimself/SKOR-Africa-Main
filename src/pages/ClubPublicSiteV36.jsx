@@ -36,6 +36,7 @@ import { toast } from "sonner";
 import ClubTransferHistory from "@/components/transfers/ClubTransferHistory";
 import { submitPublicContactRequest } from "@/lib/publicSportsCatalog";
 import EntityLink from "@/components/navigation/EntityLink";
+import CommercialSponsorSlot from "@/components/sponsors/CommercialSponsorSlot";
 
 const n = (value) => Number(value || 0);
 const date = (value) =>
@@ -739,6 +740,8 @@ export default function ClubPublicSiteV36({ overrideSlug } = {}) {
           </div>
         )}
         <section className="mx-auto max-w-7xl px-5 py-10">
+          {/* Premium clubs paid for their own space: no SKOR-family adverts there. */}
+          <div className="mb-8"><CommercialSponsorSlot placementKey="club_profile_inline" clubId={club.id} houseFallback={!isPremium} /></div>
           {tab === "overview" && (
             <div className="space-y-10">
               <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-8">

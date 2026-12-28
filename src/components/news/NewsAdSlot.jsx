@@ -13,7 +13,7 @@ export const NEWS_SLOTS = {
   left_rail: { desktop: 250, mobile: 0, format: "rectangle", house: true },
   article_after_lead: { desktop: 250, mobile: 250, format: "rectangle", house: true },
   article_mid_1: { desktop: 250, mobile: 250, format: "inline", house: true },
-  article_mid_2: { desktop: 250, mobile: 250, format: "inline", house: false },
+  article_mid_2: { desktop: 250, mobile: 250, format: "inline", house: true },
   article_end: { desktop: 90, mobile: 250, format: "leaderboard", house: true },
   hub_between_blocks: { desktop: 250, mobile: 250, format: "leaderboard", house: true },
   feed_native: { desktop: 0, mobile: 0, format: "inline", house: true },
@@ -58,7 +58,7 @@ export default function NewsAdSlot({ slot, competitionId = null, tournamentId = 
     : null;
   return <aside ref={ref} className={`sn-ad ${slot === "mobile_anchor" ? "sn-anchor" : ""} ${className}`} aria-label="Advertisement" data-news-slot={slot}>
     <span className="sn-ad-label">Advertisement</span>
-    <div className="sn-ad-box" style={{ minHeight: height || undefined, maxWidth: cfg.format === "skyscraper" || cfg.format === "rectangle" ? 300 : 970, margin: "0 auto" }}>
+    <div className="sn-ad-box" style={{ minHeight: stage === "house" ? undefined : height || undefined, maxWidth: cfg.format === "skyscraper" || cfg.format === "rectangle" ? 300 : 970, margin: "0 auto" }}>
       {body}
     </div>
   </aside>;

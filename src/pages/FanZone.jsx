@@ -15,6 +15,7 @@ import { Heart, Flame, MessageCircle, Star, Users, Send, Radio, Target, Crown } 
 import PredictionButton from '@/components/fan/PredictionButton';
 import { saveMatchPrediction } from '@/lib/predictions';
 import { getPublicFanPredictionCount } from '@/lib/publicFanData';
+import CommercialSponsorSlot from "@/components/sponsors/CommercialSponsorSlot";
 
 const safe = async (p, fallback = []) => { try { return await p; } catch { return fallback; } };
 
@@ -68,6 +69,8 @@ export default function FanZone() {
         <Button variant="outline" asChild><Link to="/fan-leaderboard"><Crown className="w-4 h-4 mr-2"/>Leaderboard</Link></Button><Button variant="outline" asChild><Link to="/fan-missions">Missions</Link></Button><Button variant="outline" asChild><Link to="/pulse">SKOR Pulse</Link></Button>
       </div>
     </section>
+
+    <CommercialSponsorSlot placementKey="fan_zone_inline" />
 
     <LiveDataEnginePanel state={state} />
 

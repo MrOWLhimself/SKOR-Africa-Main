@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { MORE_SPORTS, PLATFORM_FEATURES, SPORT_ENGINES } from "@/data/sportEngines";
+import CommercialSponsorSlot from "@/components/sponsors/CommercialSponsorSlot";
 
 export function useSportsSummary() {
   return useQuery({ queryKey: ["sports-summary"], staleTime: 300000, queryFn: async () => { const { data, error } = await supabase.rpc("skor_sports_summary"); return error ? [] : data || []; } });
@@ -40,6 +41,7 @@ export default function SportsHub() {
         </div>
       </section>
 
+      <div className="mx-auto max-w-6xl px-4 pt-10"><CommercialSponsorSlot placementKey="sports_hub_inline" /></div>
       <section className="mx-auto max-w-6xl px-4 py-14">
         <h2 className="font-heading text-3xl uppercase">Choose a sport</h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

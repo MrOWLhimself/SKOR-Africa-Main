@@ -14,6 +14,7 @@ import PredictLeaderboard from "@/components/predict/PredictLeaderboard";
 import PredictLeagues from "@/components/predict/PredictLeagues";
 import PredictAcca from "@/components/predict/PredictAcca";
 import PredictH2H from "@/components/predict/PredictH2H";
+import CommercialSponsorSlot from "@/components/sponsors/CommercialSponsorSlot";
 
 const safe = async (p, fb = []) => { try { return await p; } catch { return fb; } };
 const TONE = { win: "text-[#BFFE00]", loss: "text-red-300", void: "text-white/45", pending: "text-white/55" };
@@ -96,6 +97,8 @@ export default function PredictionCenter() {
             <div className="flex gap-2"><button type="button" onClick={() => setTab("leaderboard")} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-bold"><Crown className="h-4 w-4" />Leaderboard</button><button type="button" onClick={() => setTab("leagues")} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#BFFE00] px-4 text-sm font-black text-black"><Users className="h-4 w-4" />Leagues</button></div>
           </div>
         </section>
+
+        <div className="mb-6"><CommercialSponsorSlot placementKey="predict_inline" /></div>
 
         {user && (
           <div className="mb-6 grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">

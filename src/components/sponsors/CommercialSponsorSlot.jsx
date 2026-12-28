@@ -39,7 +39,7 @@ const markExposure = (campaign, session) => {
   } catch { /* storage can be unavailable */ }
 };
 
-export default function CommercialSponsorSlot({ placementKey, houseFallback = true, competitionId = null, seasonId = null, tournamentId = null, stageId = null, matchId = null, clubId = null, profileId = null, institutionId = null, institutionSlug = null, unitId = null, gameId = null, sportSlug = null, awardEditionId = null, className = "", onResolved = null }) {
+export default function CommercialSponsorSlot({ placementKey, houseFallback = true, houseFormat = null, competitionId = null, seasonId = null, tournamentId = null, stageId = null, matchId = null, clubId = null, profileId = null, institutionId = null, institutionSlug = null, unitId = null, gameId = null, sportSlug = null, awardEditionId = null, className = "", onResolved = null }) {
   const rootRef = useRef(null);
   const gateRef = useRef(null);
   const adFree = useMyPlans().has("ad_free");
@@ -149,7 +149,7 @@ export default function CommercialSponsorSlot({ placementKey, houseFallback = tr
   // fallback itself, and never for ad-free plans).
   if (!delivery) {
     const showHouse = houseFallback && !onResolved && !adFree && nearViewport && (isFetched || isError);
-    return <div ref={gateRef} data-ad-slot={placementKey}>{showHouse && <FamilyAd format={familyFormatForPlacement(placementKey)} slot={placementKey} className={className} />}</div>;
+    return <div ref={gateRef} data-ad-slot={placementKey}>{showHouse && <FamilyAd format={houseFormat || familyFormatForPlacement(placementKey)} slot={placementKey} className={className} />}</div>;
   }
   const { campaign, creative, sponsor } = delivery;
   const mediaUrl = creative?.metadata?.creative_url || creative?.media_url || null;

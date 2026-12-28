@@ -10,6 +10,7 @@ import Footer from "@/components/layout/Footer";
 import NewsletterSignup from "@/components/marketing/NewsletterSignup";
 import { isStandaloneApp } from "@/lib/installPrompt";
 import { FeaturedMatch, InFormPlayers, JustInGoals, LIVE_HOME_CSS, LiveTicker } from "@/components/home/LiveHome";
+import CommercialSponsorSlot from "@/components/sponsors/CommercialSponsorSlot";
 
 // SKOR Africa landing page: one idea per section, lots of air, the lime accent used sparingly.
 // Data comes from the public homepage snapshot; every section hides itself when it has nothing real to show.
@@ -238,6 +239,8 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <div className="lp-wrap" style={{ paddingBlock: 12 }}><CommercialSponsorSlot placementKey="home_feed_inline" /></div>
 
       {/* COMPETITIONS */}
       {competitions.length > 0 && (
