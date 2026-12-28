@@ -37,7 +37,7 @@ export default function DailyStreakPrompt() {
     } catch (e) { toast.error(e.message); setShow(false); } finally { setBusy(false); }
   };
   return (
-    <div className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[60] flex justify-center px-4">
+    <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 md:bottom-[max(1rem,env(safe-area-inset-bottom))]">
       <div className="flex w-full max-w-sm items-center gap-3 rounded-2xl border border-orange-400/40 bg-[#14100A]/95 p-2.5 pl-3 text-white shadow-2xl shadow-black/50 backdrop-blur">
         <span className="text-2xl">🔥</span>
         <p className="min-w-0 flex-1 text-xs leading-tight"><b className="block text-sm">Keep your streak alive</b><span className="text-white/60">Daily check-in · +5 points</span></p>

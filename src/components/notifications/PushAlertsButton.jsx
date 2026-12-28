@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { disablePush, enablePush, getPushState } from "@/lib/webPush";
 
 // Turns lock-screen alerts on or off for this device (standard web push, no Firebase).
-export default function PushAlertsButton({ className = "", compact = false }) {
+export default function PushAlertsButton({ className = "", compact = false, onChange }) {
   const { user } = useAuth();
   const [state, setState] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -22,15 +22,15 @@ export default function PushAlertsButton({ className = "", compact = false }) {
   }
   const turnOn = async () => {
     setBusy(true);
-    try { await enablePush(user.id); toast.success("Phone alerts are on for this device."); }
+    try { await enablePush(user.id); toast.success("Phone alerts are on. Goals, kick-off and results will reach your lock screen."); }
     catch (e) { toast.error(e?.message || "Phone alerts could not be turned on."); }
-    finally { setBusy(false); refresh(); }
+    finally { setBusy(false); refresh(); onChange?.(); }
   };
   const turnOff = async () => {
     setBusy(true);
     try { await disablePush(); toast.success("Phone alerts are off for this device."); }
     catch (e) { toast.error(e?.message || "Phone alerts could not be turned off."); }
-    finally { setBusy(false); refresh(); }
+    finally { setBusy(false); refresh(); onChange?.(); }
   };
   if (state.subscribed) {
     return (

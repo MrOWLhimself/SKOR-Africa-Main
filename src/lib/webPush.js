@@ -57,6 +57,7 @@ export async function enablePush(userId) {
   const reg = await registration();
   const serverKey = keyBytes(await publicKey());
   let sub = await reg.pushManager.getSubscription();
+  const freshDevice = !sub;
   // A subscription made with an older server key can never receive pushes (VapidPkHashMismatch): replace it.
   if (sub && !sameKey(sub.options?.applicationServerKey, serverKey)) {
     await supabase.from('push_subscriptions').update({ is_active: false, updated_at: new Date().toISOString() }).eq('provider', 'webpush').eq('token', JSON.stringify(sub.toJSON()));
@@ -72,7 +73,9 @@ export async function enablePush(userId) {
   );
   if (error) throw error;
   // Make sure the account-level switch is on, so alerts are not filtered out.
-  await supabase.from('notification_preferences').upsert({ user_id: userId, web_push: true, updated_at: now }, { onConflict: 'user_id' });
+  // When someone turns alerts on for a new device they want the match itself, not only the final score, so goals,
+  // kick-off and half time are switched on too. They can switch live alerts off on the notifications page.
+  await supabase.from('notification_preferences').upsert({ user_id: userId, web_push: true, ...(freshDevice ? { push_live: true } : {}), updated_at: now }, { onConflict: 'user_id' });
   return true;
 }
 

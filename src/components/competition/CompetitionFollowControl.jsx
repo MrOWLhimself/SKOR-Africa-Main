@@ -6,6 +6,7 @@ import { skor } from "@/api/skorClient";
 import { supabase } from "@/lib/supabase";
 import { Bell, BellRing, ChevronDown, Loader2, Mail, Radio, Smartphone, X } from "lucide-react";
 import { toast } from "sonner";
+import { enablePush, getPushState } from "@/lib/webPush";
 import { trackCustomEvent } from "@/components/analytics/AnalyticsTracker";
 
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -67,7 +68,10 @@ export default function CompetitionFollowControl({ competitionId, tournamentId, 
         ...prefs,
       });
     },
-    onSuccess: (record) => { if (record) { trackCustomEvent("competition_follow", { entity_type: "competition", entity_id: competitionId, tournament_id: tournamentId || null }); toast.success("Competition followed"); setOpen(true); refresh(); } },
+    onSuccess: (record) => { if (record) { trackCustomEvent("competition_follow", { entity_type: "competition", entity_id: competitionId, tournament_id: tournamentId || null }); getPushState().then((st) => {
+          if (st.supported && !st.subscribed && st.permission !== "denied") toast.success("Competition followed", { description: "Get goals and results on your lock screen?", duration: 10000, action: { label: "Turn on", onClick: () => enablePush(user?.id).then(() => toast.success("Phone alerts are on."), (e) => toast.error(e?.message || "Phone alerts could not be turned on.")) } });
+          else toast.success("Competition followed");
+        }, () => toast.success("Competition followed")); setOpen(true); refresh(); } },
     onError: (error) => toast.error(error?.message || "Could not follow competition"),
   });
   const unfollow = useMutation({
