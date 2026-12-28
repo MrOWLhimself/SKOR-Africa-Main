@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import CommercialSponsorSlot from "@/components/sponsors/CommercialSponsorSlot";
 import AdSlot from "@/components/ads/AdSlot";
 import { useMyPlans } from "@/hooks/useMyPlans";
-import { trackCustomEvent } from "@/components/analytics/AnalyticsTracker";
+import FamilyAd from "@/components/ads/FamilyAd";
 
 // Every SKOR News slot: manual campaign -> AdSense unit -> SKOR house promo -> collapse.
 // The box keeps its height from the first paint so the page never jumps (CLS), and loads only near the viewport.
@@ -17,16 +16,12 @@ export const NEWS_SLOTS = {
   article_mid_2: { desktop: 250, mobile: 250, format: "inline", house: false },
   article_end: { desktop: 90, mobile: 250, format: "leaderboard", house: true },
   hub_between_blocks: { desktop: 250, mobile: 250, format: "leaderboard", house: true },
-  feed_native: { desktop: 0, mobile: 0, format: "inline", house: false },
+  feed_native: { desktop: 0, mobile: 0, format: "inline", house: true },
   mobile_anchor: { desktop: 0, mobile: 50, format: "banner", house: false },
 };
 
-const HOUSE = [
-  { title: "Run your competition on SKOR", text: "Fixtures, live scores, tables and match reports in one place.", cta: "Start free", to: "/how-it-works" },
-  { title: "Every score from the ground up", text: "Follow live campus and grassroots matches in the Match Centre.", cta: "Open Match Centre", to: "/match-centre" },
-  { title: "Advertise on SKOR News", text: "Reach fans of African campus and grassroots sport.", cta: "Talk to us", to: "/partnerships" },
-  { title: "Write for SKOR", text: "Campus reps and reporters cover the games nobody else does.", cta: "Join the newsroom", to: "/write-for-skor" },
-];
+// Shape of the SKOR-family advert used when a news slot has no campaign and no Google ad.
+const FAMILY_SHAPE = { header_leaderboard: "leaderboard", rail_top: "rectangle", rail_sticky: "halfpage", left_rail: "rectangle", article_after_lead: "rectangle", article_mid_1: "rectangle", article_mid_2: "rectangle", article_end: "leaderboard", hub_between_blocks: "billboard", feed_native: "native", mobile_anchor: "anchor" };
 
 function useIsMobile() {
   const [m, setM] = useState(() => typeof window !== "undefined" && window.matchMedia?.("(max-width: 767px)").matches);
@@ -56,11 +51,10 @@ export default function NewsAdSlot({ slot, competitionId = null, tournamentId = 
   const adFree = useMyPlans().has("ad_free");
   if (adFree || disabled || (!height && slot !== "feed_native") || stage === "collapsed") return null;
   const key = `news_${slot}`;
-  const promo = HOUSE[(slot.length + new Date().getDate()) % HOUSE.length];
   const body = !near ? null
     : stage === "manual" ? <CommercialSponsorSlot placementKey={key} competitionId={competitionId} tournamentId={tournamentId} matchId={matchId} onResolved={onManual} />
     : stage === "adsense" ? <AdSlot placement={key} format={cfg.format} showLabel={false} height={height || undefined} onResolved={onAdsense} />
-    : stage === "house" ? <Link to={promo.to} className="sn-house" onClick={() => trackCustomEvent("house_promo_click", { slot, to: promo.to })}><strong>{promo.title}</strong><span>{promo.text}</span><em>{promo.cta}</em></Link>
+    : stage === "house" ? <FamilyAd format={FAMILY_SHAPE[slot] || "rectangle"} slot={key} />
     : null;
   return <aside ref={ref} className={`sn-ad ${slot === "mobile_anchor" ? "sn-anchor" : ""} ${className}`} aria-label="Advertisement" data-news-slot={slot}>
     <span className="sn-ad-label">Advertisement</span>

@@ -3,6 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { skor } from "@/api/skorClient";
 import { commercialIsDeliverable } from "@/lib/commercialEligibility";
+import FamilyAd from "@/components/ads/FamilyAd";
+import { familyFormatForPlacement } from "@/lib/familyAds";
+import { useMyPlans } from "@/hooks/useMyPlans";
 
 const SESSION_KEY = "skor_commercial_session_v1";
 const getSession = () => {
@@ -36,9 +39,10 @@ const markExposure = (campaign, session) => {
   } catch { /* storage can be unavailable */ }
 };
 
-export default function CommercialSponsorSlot({ placementKey, competitionId = null, seasonId = null, tournamentId = null, stageId = null, matchId = null, clubId = null, profileId = null, institutionId = null, institutionSlug = null, unitId = null, gameId = null, sportSlug = null, awardEditionId = null, className = "", onResolved = null }) {
+export default function CommercialSponsorSlot({ placementKey, houseFallback = true, competitionId = null, seasonId = null, tournamentId = null, stageId = null, matchId = null, clubId = null, profileId = null, institutionId = null, institutionSlug = null, unitId = null, gameId = null, sportSlug = null, awardEditionId = null, className = "", onResolved = null }) {
   const rootRef = useRef(null);
   const gateRef = useRef(null);
+  const adFree = useMyPlans().has("ad_free");
   const [nearViewport, setNearViewport] = useState(false);
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") { setNearViewport(true); return; }
@@ -141,7 +145,12 @@ export default function CommercialSponsorSlot({ placementKey, competitionId = nu
     return () => { observer.disconnect(); if (timer) clearTimeout(timer); };
   }, [delivery?.assignment?.id, delivery?.creative?.id]);
 
-  if (!delivery) return <div ref={gateRef} data-ad-slot={placementKey}/>;
+  // No paid campaign here: show a SKOR-family advert instead of an empty gap (not when a parent handles the
+  // fallback itself, and never for ad-free plans).
+  if (!delivery) {
+    const showHouse = houseFallback && !onResolved && !adFree && nearViewport && (isFetched || isError);
+    return <div ref={gateRef} data-ad-slot={placementKey}>{showHouse && <FamilyAd format={familyFormatForPlacement(placementKey)} slot={placementKey} className={className} />}</div>;
+  }
   const { campaign, creative, sponsor } = delivery;
   const mediaUrl = creative?.metadata?.creative_url || creative?.media_url || null;
   const href = creative?.destination_url || sponsor?.website_url || null;

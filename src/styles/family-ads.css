@@ -1,0 +1,128 @@
+/* SKOR family house adverts. Seven shapes, four brand skins, CSS only (no images beyond tiny brand marks). */
+.fa-wrap{container-type:inline-size;width:100%;margin-inline:auto}
+.fa-s-only{display:none}
+.fa-wrap--rectangle,.fa-wrap--halfpage{max-width:300px}
+.fa-wrap--billboard{max-width:970px}.fa-wrap--leaderboard{max-width:970px}.fa-wrap--inline{max-width:728px}.fa-wrap--native{max-width:640px}
+.fa{position:relative;display:grid;overflow:hidden;isolation:isolate;border-radius:18px;text-decoration:none!important;color:var(--ink);background:var(--bg);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 18px 40px -24px rgba(0,0,0,.8);font-family:inherit;-webkit-tap-highlight-color:transparent;transition:transform .2s ease,box-shadow .2s ease}
+.fa:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 22px 50px -22px rgba(0,0,0,.9)}
+.fa:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.fa::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--glow);pointer-events:none}
+.fa::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.07;background-image:radial-gradient(rgba(255,255,255,.9) 1px,transparent 1px);background-size:14px 14px}
+
+/* Brand skins */
+.fa--skor{--bg:linear-gradient(135deg,#0b120c 0%,#070B08 60%);--glow:radial-gradient(70% 120% at 85% 50%,rgba(191,254,0,.22),transparent 60%);--ink:#fff;--muted:rgba(255,255,255,.66);--accent:#BFFE00;--accent-ink:#0a0f00}
+.fa--ticketpass{--bg:linear-gradient(135deg,#1a0d36 0%,#120A24 55%,#2a1556 100%);--glow:radial-gradient(70% 130% at 85% 40%,rgba(138,92,230,.45),transparent 62%);--ink:#fff;--muted:rgba(255,255,255,.7);--accent:#F6C453;--accent-ink:#1a0d36}
+.fa--blankroom{--bg:linear-gradient(135deg,#ff2958 0%,#d91a45 45%,#3d0716 100%);--glow:radial-gradient(60% 110% at 82% 45%,rgba(255,244,238,.25),transparent 60%);--ink:#fff4ee;--muted:rgba(255,244,238,.8);--accent:#fff4ee;--accent-ink:#b0102f}
+.fa--sellaris{--bg:linear-gradient(135deg,#1A1F2E 0%,#0F1117 70%);--glow:radial-gradient(70% 130% at 85% 50%,rgba(16,185,129,.28),transparent 62%);--ink:#fff;--muted:rgba(255,255,255,.66);--accent:#10B981;--accent-ink:#03140d}
+
+/* Parts */
+.fa-tag{position:absolute;top:8px;right:10px;z-index:3;font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);opacity:.75}
+.fa-copy{grid-area:copy;display:flex;flex-direction:column;justify-content:center;min-width:0;gap:4px}
+.fa-logo{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:900;letter-spacing:.02em;color:var(--ink)}
+.fa-logo img{display:block;object-fit:contain}
+.fa-s{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:900}
+.fa-eyebrow{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.fa--blankroom .fa-eyebrow{color:#fff4ee;opacity:.85}
+.fa-head{font-weight:900;line-height:1.05;letter-spacing:-.01em;color:var(--ink);text-wrap:balance}
+.fa-line{color:var(--muted);line-height:1.4}
+.fa-cta{grid-area:cta;align-self:center;justify-self:start;display:inline-flex;align-items:center;white-space:nowrap;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:900;
+  box-shadow:0 10px 24px -10px var(--accent);transition:transform .2s ease}
+.fa:hover .fa-cta{transform:translateX(2px)}
+.fa-art{grid-area:art;position:relative;display:grid;place-items:center;min-width:0}
+
+/* Art: SKOR pitch + scoreboard */
+.fa-pitch{position:absolute;inset:10% -20% 10% 8%;border:2px solid rgba(191,254,0,.25);border-radius:12px}
+.fa-pitch::before{content:"";position:absolute;left:50%;top:50%;width:38%;aspect-ratio:1;border:2px solid rgba(191,254,0,.25);border-radius:50%;transform:translate(-50%,-50%)}
+.fa-pitch::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid rgba(191,254,0,.25)}
+.fa-score{position:relative;display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:14px;background:rgba(0,0,0,.6);box-shadow:inset 0 0 0 1px rgba(191,254,0,.35),0 0 40px rgba(191,254,0,.25);backdrop-filter:blur(4px)}
+.fa-score b{font-size:30px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
+.fa-score i{font-style:normal;font-size:13px;font-weight:800;color:#BFFE00}
+.fa-live{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:900;letter-spacing:.12em;color:#fff}
+.fa-live::before{content:"";width:8px;height:8px;border-radius:50%;background:#FF3B30;box-shadow:0 0 0 0 rgba(255,59,48,.7);animation:fa-pulse 1.6s infinite}
+@keyframes fa-pulse{0%{box-shadow:0 0 0 0 rgba(255,59,48,.7)}70%{box-shadow:0 0 0 8px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
+
+/* Art: TicketPass ticket */
+.fa-ticket{position:relative;display:flex;align-items:center;gap:10px;padding:14px 16px 14px 14px;border-radius:12px;background:#fff;color:#1a0d36;transform:rotate(-6deg);
+  box-shadow:0 20px 40px -12px rgba(0,0,0,.6),0 0 0 6px rgba(255,255,255,.06);
+  -webkit-mask:radial-gradient(circle 9px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 9px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat}
+.fa-ticket-txt{display:flex;flex-direction:column;padding-right:10px;border-right:2px dashed rgba(26,13,54,.25)}
+.fa-ticket-txt b{font-size:13px;font-weight:900;letter-spacing:.12em}
+.fa-ticket-txt i{font-style:normal;font-size:10px;color:#6A3CB5;font-weight:700}
+.fa-qr{width:38px;height:38px;border-radius:4px;background:
+  conic-gradient(from 90deg at 30% 30%,#1a0d36 25%,transparent 0) 0 0/12px 12px,
+  linear-gradient(#1a0d36 0 0) 0 0/10px 10px no-repeat,linear-gradient(#1a0d36 0 0) 100% 0/10px 10px no-repeat,linear-gradient(#1a0d36 0 0) 0 100%/10px 10px no-repeat;opacity:.9}
+
+/* Art: BlankRoom mask */
+.fa-art--mask img{width:auto;height:78%;max-height:150px;transform:rotate(8deg);filter:drop-shadow(0 18px 24px rgba(61,7,22,.55))}
+.fa-bubble{position:absolute;top:12%;right:18%;display:grid;place-items:center;width:34px;height:34px;border-radius:50% 50% 50% 6px;background:#fff4ee;color:#d91a45;font-weight:900;font-size:20px;box-shadow:0 8px 20px rgba(61,7,22,.4);animation:fa-float 3s ease-in-out infinite}
+@keyframes fa-float{50%{transform:translateY(-6px)}}
+
+/* Art: Sellaris receipt */
+.fa-receipt{display:flex;flex-direction:column;gap:5px;width:150px;padding:12px 12px 10px;border-radius:10px 10px 4px 4px;background:#f8fafc;color:#0F1117;transform:rotate(5deg);box-shadow:0 20px 40px -12px rgba(0,0,0,.7);font-size:11px}
+.fa-receipt b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#475569}
+.fa-receipt span{display:flex;justify-content:space-between;gap:8px}
+.fa-receipt i{font-style:normal}
+.fa-total{padding-top:5px;border-top:1px dashed #94a3b8;font-weight:900}
+.fa-receipt em{margin-top:2px;font-style:normal;font-weight:800;color:#059669;font-size:10px}
+
+/* ── Shapes ─────────────────────────────────────────────── */
+/* Billboard 970×250 */
+.fa--billboard{height:250px;grid-template-columns:minmax(0,1fr) 38%;grid-template-areas:"copy art" "cta art";grid-template-rows:1fr auto;padding:28px 0 28px 36px;column-gap:20px}
+.fa--billboard .fa-head{font-size:clamp(26px,3.6cqi,40px)}.fa--billboard .fa-line{font-size:15px;max-width:52ch}.fa--billboard .fa-cta{padding:12px 20px;font-size:14px;margin-top:6px}
+/* Leaderboard 728×90 */
+.fa--leaderboard{height:90px;grid-template-columns:130px minmax(0,1fr) auto;grid-template-areas:"art copy cta";align-items:center;padding:0 20px 0 0;column-gap:14px}
+.fa--leaderboard .fa-copy{gap:2px}.fa--leaderboard .fa-eyebrow,.fa--leaderboard .fa-logo{display:none}
+.fa--leaderboard .fa-head{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fa--leaderboard .fa-line{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fa--leaderboard .fa-cta{padding:10px 16px;font-size:13px}
+.fa--leaderboard{grid-template-rows:100%}
+.fa--leaderboard .fa-art{height:100%;overflow:hidden}
+.fa--leaderboard .fa-art>*{transform:scale(.55)}
+.fa--leaderboard .fa-art--mask img{height:64px;transform:rotate(8deg)}
+.fa--leaderboard .fa-art--mask .fa-bubble{display:none}
+/* Inline 600×300 */
+.fa--inline{height:300px;grid-template-columns:minmax(0,1fr) 40%;grid-template-areas:"copy art" "cta art";grid-template-rows:1fr auto;padding:28px 0 28px 30px;column-gap:16px}
+.fa--inline .fa-head{font-size:clamp(24px,4.6cqi,32px)}.fa--inline .fa-line{font-size:14px}.fa--inline .fa-cta{padding:12px 18px;font-size:14px;margin-top:4px}
+/* Rectangle 300×250 and Half page 300×600 */
+.fa--rectangle{height:250px;grid-template-columns:1fr;grid-template-areas:"copy" "cta";grid-template-rows:1fr auto;padding:18px}
+.fa--rectangle .fa-art{position:absolute;right:-48px;top:auto;bottom:58px;transform:scale(.72) rotate(-4deg);opacity:.11;z-index:-1;filter:saturate(.6)}
+.fa--rectangle .fa-head{font-size:23px;max-width:92%}.fa--rectangle .fa-line{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fa--rectangle .fa-cta{justify-self:stretch;justify-content:center;padding:11px;font-size:13px;margin-top:8px}
+.fa--rectangle .fa-copy{justify-content:flex-end}
+.fa--halfpage{height:600px;grid-template-columns:1fr;grid-template-areas:"art" "copy" "cta";grid-template-rows:240px 1fr auto;padding:22px}
+.fa--halfpage .fa-head{font-size:30px}.fa--halfpage .fa-line{font-size:14px}.fa--halfpage .fa-cta{justify-self:stretch;justify-content:center;padding:14px;font-size:14px}
+.fa--halfpage .fa-art{transform:scale(1.15)}
+/* Native 16:9 feed card */
+.fa--native{aspect-ratio:16/9;grid-template-columns:minmax(0,1fr) 42%;grid-template-areas:"copy art" "cta art";grid-template-rows:1fr auto;padding:22px 0 22px 24px;column-gap:10px}
+.fa--native .fa-head{font-size:clamp(20px,4.4cqi,28px)}.fa--native .fa-line{font-size:13px}.fa--native .fa-cta{padding:10px 16px;font-size:13px}
+/* Anchor 320×50 */
+.fa--anchor{height:50px;border-radius:12px;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"copy cta";align-items:center;padding:0 8px 0 12px;column-gap:8px}
+.fa--anchor .fa-art,.fa--anchor .fa-eyebrow,.fa--anchor .fa-line,.fa--anchor .fa-tag{display:none}
+.fa--anchor .fa-copy{flex-direction:row;align-items:center;gap:8px}
+.fa--anchor .fa-logo{font-size:0;gap:0}.fa--anchor .fa-head{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fa--anchor .fa-cta{padding:7px 12px;font-size:11.5px;box-shadow:none}
+
+/* Phones: billboard and leaderboard become a 320×100 banner; inline becomes 300×250 */
+@container (max-width:640px){
+  .fa--billboard .fa-l,.fa--leaderboard .fa-l{display:none}.fa--billboard .fa-s-only,.fa--leaderboard .fa-s-only{display:inline}
+  .fa--billboard,.fa--leaderboard{height:100px;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"copy cta";grid-template-rows:1fr;align-items:center;padding:0 12px 0 16px;column-gap:10px}
+  .fa--billboard .fa-art,.fa--leaderboard .fa-art{display:none}
+  .fa--billboard .fa-line,.fa--leaderboard .fa-line{display:none}
+  .fa--billboard .fa-logo,.fa--leaderboard .fa-logo{display:inline-flex;font-size:11px}
+  .fa--billboard .fa-eyebrow,.fa--leaderboard .fa-eyebrow{display:none}
+  .fa--billboard .fa-head,.fa--leaderboard .fa-head{font-size:16px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .fa--billboard .fa-cta,.fa--leaderboard .fa-cta{padding:9px 12px;font-size:12px;margin:0;}
+}
+@container (max-width:520px){
+  .fa--inline{height:250px;grid-template-columns:1fr;grid-template-areas:"copy" "cta";grid-template-rows:1fr auto;padding:18px}
+  .fa--inline .fa-art{position:absolute;right:-48px;top:auto;bottom:58px;transform:scale(.72) rotate(-4deg);opacity:.11;z-index:-1;filter:saturate(.6)}
+  .fa--inline .fa-copy{justify-content:flex-end}.fa--inline .fa-head{font-size:23px;max-width:92%}
+  .fa--inline .fa-line{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .fa--inline .fa-cta{justify-self:stretch;justify-content:center;padding:11px;font-size:13px;margin-top:8px}
+  .fa--native{aspect-ratio:auto;height:250px;grid-template-columns:1fr;grid-template-areas:"copy" "cta";padding:18px}
+  .fa--native .fa-art{position:absolute;right:-48px;top:auto;bottom:58px;transform:scale(.72) rotate(-4deg);opacity:.11;z-index:-1;filter:saturate(.6)}
+  .fa--native .fa-copy{justify-content:flex-end}
+  .fa--native .fa-cta{justify-self:stretch;justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){.fa,.fa-cta,.fa-live::before,.fa-bubble{animation:none!important;transition:none!important}}

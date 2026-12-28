@@ -66,7 +66,7 @@ const exact = {
 };
 
 const noindexPrefixes = [
-  '/dashboard','/admin','/partner-growth','/partner-activation','/data-distribution','/platform-control','/embed/','/partner-demo/','/competition-operations','/media-command','/production-security','/gatig-command','/profile','/wallet','/earnings','/analytics','/reports','/settings','/tournament-dashboard','/create/','/manage','/organizer-','/sponsor-command','/referee-dashboard','/scout-dashboard','/lineup-dashboard','/contributor-studio','/login','/register','/forgot-password','/reset-password','/select-role','/claim','/check-in','/squad','/match/manage','/match/create','/npfl/pitch','/slplu/pitch','/nuga28/pitch','/nuga28/presentation','/nuga28/pilot','/nuga28/meeting','/nuga28/command','/eko2026/pitch','/eko2026/presentation','/eko2026/command'
+  '/dashboard','/ads/','/admin','/partner-growth','/partner-activation','/data-distribution','/platform-control','/embed/','/partner-demo/','/competition-operations','/media-command','/production-security','/gatig-command','/profile','/wallet','/earnings','/analytics','/reports','/settings','/tournament-dashboard','/create/','/manage','/organizer-','/sponsor-command','/referee-dashboard','/scout-dashboard','/lineup-dashboard','/contributor-studio','/login','/register','/forgot-password','/reset-password','/select-role','/claim','/check-in','/squad','/match/manage','/match/create','/npfl/pitch','/slplu/pitch','/nuga28/pitch','/nuga28/presentation','/nuga28/pilot','/nuga28/meeting','/nuga28/command','/eko2026/pitch','/eko2026/presentation','/eko2026/command'
 ];
 
 export function routeMeta(pathname='/', origin=SITE_URL) {

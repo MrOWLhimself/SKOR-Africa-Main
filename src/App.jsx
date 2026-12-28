@@ -282,6 +282,7 @@ const Discover = React.lazy(() => import("@/pages/Discover"));
 const SearchResults = React.lazy(() => import("@/pages/SearchResults"));
 const TournamentView = React.lazy(() => import("@/pages/TournamentView"));
 const Dashboard = React.lazy(() => import("@/pages/Dashboard"));
+const FamilyAdsPreview = React.lazy(() => import("@/pages/FamilyAdsPreview"));
 const Profile = React.lazy(() => import("@/pages/Profile"));
 const PublicUserProfile = React.lazy(() => import("@/pages/PublicUserProfile"));
 const Scout = React.lazy(() => import("@/pages/ScoutingPro"));
@@ -1082,6 +1083,7 @@ const AnimatedRoutes = () => {
             <Route path="/id/:type/:id" element={<DigitalIdentity />} />
             <Route path="/sponsor-portal" element={<SponsorPortal />} />
             <Route path="/partnerships" element={<Partnerships />} />
+            <Route path="/ads/family" element={<FamilyAdsPreview />} />
             <Route path="/sponsor-report" element={<SponsorReport />} />
             <Route path="/identity" element={<IdentityCommandCenter />} />
             <Route path="/football-command" element={<FootballCommand />} />

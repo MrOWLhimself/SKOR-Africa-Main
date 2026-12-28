@@ -105,7 +105,6 @@ export default function Discover() {
 
   return (
     <div className="min-h-screen bg-[#080b0d] text-white">
-      <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6"><CommercialSponsorSlot placementKey="discover_inline" /></div>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
         <header className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[#11161d] p-6 sm:p-10">
           <div className="pointer-events-none absolute inset-y-0 right-0 w-2/3 bg-[radial-gradient(circle_at_center,rgba(191,254,0,.16),transparent_65%)]" />
@@ -116,6 +115,7 @@ export default function Discover() {
             <label className="mt-6 flex items-center gap-2 rounded-2xl border border-white/10 bg-black/30 px-4"><Search className="h-4 w-4 text-white/40" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search competitions, teams or cities" className="min-h-12 w-full bg-transparent text-base outline-none" /></label>
           </div>
         </header>
+        <div className="mt-6"><CommercialSponsorSlot placementKey="discover_inline" /></div>
 
         <nav aria-label="Sports" className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
           <button type="button" onClick={() => setSport("all")} className={`shrink-0 rounded-2xl border px-4 py-2.5 text-sm font-black ${sport === "all" ? "border-[#BFFE00] bg-[#BFFE00] text-black" : "border-white/10 bg-white/[.03] text-white/75"}`}>All sports</button>
